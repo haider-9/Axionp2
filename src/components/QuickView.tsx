@@ -92,6 +92,11 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
     setSelectedVariants(updated);
   };
 
+  // Helper function to calculate sale price
+  const calculateSalePrice = (price: number, discountPercent: number) => {
+    return price - (price * discountPercent) / 100;
+  };
+
   // Calculate the final price including all variant price modifiers
   const finalPrice = useMemo(() => {
     if (!product) return 0;
@@ -198,10 +203,6 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
   const isAdmin = user?.role === 'admin';
 
   if (!product) return null;
-
-  const calculateSalePrice = (price: number, discountPercent: number) => {
-    return price - (price * discountPercent) / 100;
-  };
 
   const handleAddToCart = async () => {
     if (!product) return;
