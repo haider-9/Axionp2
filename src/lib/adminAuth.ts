@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getToken } from 'next-auth/jwt';
+import { auth } from '@/lib/auth';
 
 type RouteContext = {
   params?: Record<string, string>;
@@ -7,18 +7,19 @@ type RouteContext = {
 
 export async function requireAdmin(request: NextRequest) {
   try {
-    // Use JWT token verification instead of session for API routes
-    const token = await getToken({ req: request });
+    // Use the same auth method as the verify endpoint
+    const session = await auth();
 
-    if (!token) {
+    if (!session?.user) {
       return NextResponse.json(
         { success: false, error: 'Authentication required' },
         { status: 401 },
       );
     }
 
-    const isAdmin = token.isAdmin || token.role === 'admin' || token.role === 'dev admin';
-    const isOrderAdmin = token.role === 'order admin';
+    const user = session.user;
+    const isAdmin = user.isAdmin || user.role === 'admin' || user.role === 'dev admin';
+    const isOrderAdmin = user.role === 'order admin';
 
     if (!isAdmin && !isOrderAdmin) {
       return NextResponse.json({ success: false, error: 'Admin access required' }, { status: 403 });
