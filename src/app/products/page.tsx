@@ -68,8 +68,8 @@ const ProductsPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
-  console.log(totalItems)
-  // Removed unused imports and state
+  console.log(totalItems, categories);
+
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
   // Filter state
@@ -244,12 +244,6 @@ const ProductsPage: React.FC = () => {
   // For display, we use the sorted products
   const currentProducts = sortedProducts;
 
-  // Filter handlers
-  const handleCategoryChange = (value: string) => {
-    setFilters((f) => ({ ...f, selectedCategory: value }));
-    setCurrentPage(1); // Reset to first page when category changes
-  };
-
   const handlePriceBucketChange = (value: string) => {
     console.log('Price bucket changed to:', value);
     const bucket = priceOptions.find((opt) => opt.value === value);
@@ -285,7 +279,6 @@ const ProductsPage: React.FC = () => {
               {/* Left: title + counts */}
               <div className="flex items-center gap-3">
                 <h2 className="text-xl font-semibold tracking-tight">Products</h2>
-
               </div>
 
               {/* Right: filters + action */}
@@ -387,7 +380,18 @@ const ProductsPage: React.FC = () => {
                         variant="outline"
                         className="inline-flex items-center"
                       >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4 mr-2">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-4 w-4 mr-2"
+                        >
                           <path d="M18 6L6 18M6 6l12 12" />
                         </svg>
                         Clear all filters
@@ -404,19 +408,14 @@ const ProductsPage: React.FC = () => {
               totalPages={totalPages}
               onPageChange={setCurrentPage}
             />
-
           </div>
         </div>
       </div>
 
       {/* Quick View Component */}
-      <QuickView
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-      />
+      <QuickView product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
     </div>
   );
 };
-
 
 export default ProductsPage;

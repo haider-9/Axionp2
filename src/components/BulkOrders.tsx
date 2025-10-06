@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from './ui/button';
-import { AnimatePresence,motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 
 // Gallery images from Unsplash
 const galleryImages = [
@@ -58,7 +58,7 @@ export default function ServicesSection() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
-  console.log(isMobile)
+  console.log(isMobile);
   useEffect(() => {
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 720);
@@ -75,7 +75,7 @@ export default function ServicesSection() {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [galleryImages.length]);
+  }, []);
 
   const bulkOrderNumber = process.env.NEXT_PUBLIC_CONTACT_BULK_ORDER;
   const servicesNumber = process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES;
@@ -89,23 +89,23 @@ export default function ServicesSection() {
   const bulkOrderWhatsappLink = `https://wa.me/${bulkOrderNumber}?text=${bulkOrderMessage}`;
 
   return (
-    <div className='p-2'>
+    <div className="p-2">
       <div className="w-full mx-auto">
         <div className="flex flex-col-reverse md:flex-row gap-8 md:items-start">
           {/* Image Gallery - Now appears first on mobile/tablet */}
-
           <div className="flex gap-1 sm:gap-2 md:gap-1 flex-1 md:justify-start lg:justify-end overflow-x-auto md:overflow-x-visible order-1 md:order-2">
             {galleryImages.map((image, index) => (
               <div
                 key={image.id}
-                className={`relative cursor-pointer transition-all duration-500 ease-in-out flex-shrink-0 rounded-2xl overflow-hidden ${selectedImage === index
+                className={`relative cursor-pointer transition-all duration-500 ease-in-out flex-shrink-0 rounded-2xl overflow-hidden ${
+                  selectedImage === index
                     ? 'w-48 sm:w-56 md:w-60 lg:w-80 h-56 sm:h-64 md:h-72 lg:h-80'
                     : 'w-6 sm:w-8 md:w-10 h-56 sm:h-64 md:h-72 lg:h-80'
-                  }`}
+                }`}
               >
                 <div
                   className="w-full h-full bg-cover bg-center relative"
-                  style={{ backgroundImage: `url(${image.url})` }}
+                  style={{ backgroundImage: `url(${image.url}) ` }}
                 >
                   <div className="absolute inset-0 bg-black/40"></div>
                   <AnimatePresence>
@@ -113,8 +113,14 @@ export default function ServicesSection() {
                       <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 20 }}
-                        transition={{ duration: 0.6, delay: 0.3 }}
+                        exit={{
+                          opacity: 0,
+                          transition: { duration: 0 },
+                        }}
+                        transition={{
+                          duration: 0.6,
+                          delay: 0.3,
+                        }}
                         className="absolute bottom-4 left-4 right-4 text-white z-10"
                       >
                         <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2">
