@@ -291,7 +291,7 @@ const ProductsPage: React.FC = () => {
               {/* Right: filters + action */}
               <div className="flex flex-wrap items-center gap-4 md:gap-5 w-full md:w-auto">
                 {/* Category */}
-                <div className="flex items-center gap-2">
+                {/* <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-gray-700">Category:</span>
                   <Select value={filters.selectedCategory} onValueChange={handleCategoryChange}>
                     <SelectTrigger className="w-56">
@@ -306,7 +306,7 @@ const ProductsPage: React.FC = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </div> */}
 
                 {/* Price */}
                 <div className="flex items-center gap-2">

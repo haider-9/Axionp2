@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from './ui/button';
+import { AnimatePresence,motion } from 'framer-motion';
 
 // Gallery images from Unsplash
 const galleryImages = [
@@ -68,6 +69,13 @@ export default function ServicesSection() {
 
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setSelectedImage((prev) => (prev + 1) % galleryImages.length);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [galleryImages.length]);
 
   const bulkOrderNumber = process.env.NEXT_PUBLIC_CONTACT_BULK_ORDER;
   const servicesNumber = process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES;
@@ -85,39 +93,46 @@ export default function ServicesSection() {
       <div className="w-full mx-auto">
         <div className="flex flex-col-reverse md:flex-row gap-8 md:items-start">
           {/* Image Gallery - Now appears first on mobile/tablet */}
+
           <div className="flex gap-1 sm:gap-2 md:gap-1 flex-1 md:justify-start lg:justify-end overflow-x-auto md:overflow-x-visible order-1 md:order-2">
             {galleryImages.map((image, index) => (
               <div
                 key={image.id}
-                className={`relative cursor-pointer transition-all duration-500 ease-in-out flex-shrink-0 rounded-2xl overflow-hidden ${
-                  selectedImage === index
+                className={`relative cursor-pointer transition-all duration-500 ease-in-out flex-shrink-0 rounded-2xl overflow-hidden ${selectedImage === index
                     ? 'w-48 sm:w-56 md:w-60 lg:w-80 h-56 sm:h-64 md:h-72 lg:h-80'
                     : 'w-6 sm:w-8 md:w-10 h-56 sm:h-64 md:h-72 lg:h-80'
-                }`}
-                onClick={() => setSelectedImage(index)}
+                  }`}
               >
                 <div
                   className="w-full h-full bg-cover bg-center relative"
                   style={{ backgroundImage: `url(${image.url})` }}
                 >
                   <div className="absolute inset-0 bg-black/40"></div>
-                  {selectedImage === index && (
-                    <div className="absolute bottom-4 left-4 right-4 text-white z-10">
-                      <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2">
-                        {image.title}
-                      </h3>
-                      <p className="text-white/90 text-xs sm:text-sm leading-relaxed">
-                        {image.description}
-                      </p>
-                    </div>
-                  )}
+                  <AnimatePresence>
+                    {selectedImage === index && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 20 }}
+                        transition={{ duration: 0.6, delay: 0.3 }}
+                        className="absolute bottom-4 left-4 right-4 text-white z-10"
+                      >
+                        <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2">
+                          {image.title}
+                        </h3>
+                        <p className="text-white/90 text-xs sm:text-sm leading-relaxed">
+                          {image.description}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
             ))}
           </div>
 
           {/* Text and Buttons - Now appears second on mobile/tablet */}
-          <div className="flex-shrink-0 w-full md:max-w-md lg:max-w-xl order-2 md:order-1">
+          <div className="flex-shrink-0 flex flex-col justify-center w-full md:max-w-md lg:max-w-xl order-2 md:order-1">
             <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 mb-4">Core Services</h2>
             <p className="text-gray-600 mb-6 sm:mb-8 text-sm sm:text-base">
               Discover our range of professional lighting solutions designed to elevate every space.

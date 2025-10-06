@@ -24,10 +24,13 @@ export default function App() {
       <SaleSection />
       <TestimonialsSection />
       <HowItWorksSection />
+      <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
+
+        <BulkOrder />
+      </div>
       <BlogSection />
       {/* <TeamSection /> */}
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
-        <BulkOrder />
         <NewsletterSection />
       </div>
     </>

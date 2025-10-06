@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, JSX } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Star, Heart, Minus, Plus, ShoppingCart, MessageCircle } from 'lucide-react';
+import { Star, Heart, Minus, Plus, ShoppingCart } from 'lucide-react';
 import { ReviewImageUpload } from '@/components/ReviewImageUpload';
 
 interface ReviewType {
@@ -53,6 +53,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import { FaWhatsapp } from 'react-icons/fa';
 
 // /data/products.ts
 
@@ -1147,17 +1148,17 @@ const ProductPage = () => {
                   {/* Bulk Order Button */}
                   <Button
                     variant="outline"
-                    className="w-full border-green-500 hover:text-green-500 text-green-600 hover:bg-green-50 hover:border-green-600"
+                    className="w-full py-3 hover:bg-green-500 group text-Black"
                     asChild
                   >
                     <a
                       href={bulkOrderWhatsappLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-2"
+                      className="flex items-center justify-start gap-2"
                     >
-                      <MessageCircle className="h-4 w-4" />
-                      Make bulk order and get a discount
+                      <FaWhatsapp className="size-6 group-hover:text-white text-green-500" />
+                     Message Now and get discounts on Bulk Orders
                     </a>
                   </Button>
                 </div>

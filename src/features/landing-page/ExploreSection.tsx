@@ -47,10 +47,10 @@ const ExploreSection = () => {
 
               
               <Link
-                href="/about"
+                href="/projects"
                 className="inline-flex items-center bg-white text-slate-900 hover:bg-slate-100 px-5 sm:px-6 py-2.5 rounded-lg font-medium shadow-md w-full justify-center sm:w-auto transition-colors group text-sm sm:text-md"
               >
-                Explore Our Story
+                Explore Our Projects
                 <span className="ml-2 inline-block transform transition-transform duration-300 group-hover:translate-x-1">
                   <ArrowRight className="w-4 h-4" />
                 </span>

@@ -262,6 +262,10 @@ const SaleSection = () => {
     );
   }
 
+  if (products.length === 0) {
+    return null;
+  }
+
   return (
     <div className="px-4 sm:px-5 py-6 sm:py-8 bg-gray-50">
       <div className="max-w-[85rem] mx-auto px-4">
@@ -273,23 +277,7 @@ const SaleSection = () => {
             Limited-time deals on our best lights, don&apos;t miss out
           </p>
         </div>
-
-        {products.length === 0 ? (
-          <div className="text-center py-12 max-w-[85rem] mx-auto">
-            <div className="rounded-lg p-8">
-              <h3 className="text-xl font-semibold mb-4">No Active Sales</h3>
-              <p className="text-gray-600 mb-6">Check back later for amazing deals</p>
-              {user?.isAdmin && (
-                <Button
-                  className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90"
-                  onClick={() => router.push('/sale')}
-                >
-                  Create Sale
-                </Button>
-              )}
-            </div>
-          </div>
-        ) : (
+        {(
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-8 sm:mb-10">
               {products.map((product) => {
