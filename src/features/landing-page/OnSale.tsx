@@ -3,10 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/AuthContext';
 import ProductCard from '@/components/ProductCard';
-import { Button } from '@/components/ui/button';
 import QuickView from '@/components/QuickView';
 
 interface ProductVariant {
@@ -53,8 +50,6 @@ interface SaleConfig {
 type SaleMap = Record<string, { percent: number; endsAt: string; saleId: string }>;
 
 const SaleSection = () => {
-  const router = useRouter();
-  const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [saleMap, setSaleMap] = useState<SaleMap>({});

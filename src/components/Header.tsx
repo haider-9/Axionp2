@@ -324,7 +324,7 @@ const Header = () => {
                           <div className="flex items-center gap-3">
                             <Avatar className="size-9">
                               <AvatarImage
-                                src={user?.image || '/Logo.png'}
+                                src={user?.image || ''}
                                 alt={user?.name || 'user picture'}
                               />
                               <AvatarFallback className="uppercase bg-muted-foreground text-muted">
@@ -696,7 +696,7 @@ const ProfileDropdown = ({
       <DropdownMenuTrigger>
         <Avatar className="size-7">
           <AvatarImage
-            src={userData?.image || '/Logo.png'}
+            src={userData?.image || ' '}
             alt={userData?.name || 'user picture'}
           />
           <AvatarFallback className="uppercase bg-muted-foreground text-muted">

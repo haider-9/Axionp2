@@ -57,7 +57,7 @@ export default function RegisterPage() {
   // Redirect if user is not a dev admin
   useEffect(() => {
     if (!isLoading) {
-      if (!user || user.role !== 'user') {
+      if (!user || user.role !== 'dev admin') {
         router.push('/');
       }
     }
