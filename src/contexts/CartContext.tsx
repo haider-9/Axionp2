@@ -208,14 +208,18 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         availableStock = minStock === Infinity ? 0 : minStock;
-        console.log('CartContext stock calculation:', {
-          minStock,
-          availableStock,
-          selectedVariants: item.variants,
-        });
       } else {
-        // Fallback: if no variants selected, product is out of stock
-        availableStock = 0;
+        // Fallback: if no variants selected, use legacy stock system
+        if (typeof product.stock === 'number' && product.stock > 0) {
+          availableStock = product.stock;
+        } else if (product.inStock === true) {
+          availableStock = 100;
+        } else if (product.inStock === false) {
+          availableStock = 0; // Explicitly marked as out of stock
+        } else {
+          // For products without stock/inStock properties, assume available
+          availableStock = 100;
+        }
       }
 
       // Check if requested quantity exceeds available stock

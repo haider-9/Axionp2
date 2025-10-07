@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
+import Link from 'next/link';
 
 const NewsletterSection = () => {
   return (
@@ -27,8 +28,8 @@ const NewsletterSection = () => {
           Contact us today to discuss your bulk order requirements and receive a customized quote
           tailored to your needs.
         </p>
-        <Button size="lg" className="bg-(--color-logo) hover:bg-(--color-logo)/90 ">
-          Get in touch
+        <Button asChild size="lg" className="bg-(--color-logo) hover:bg-(--color-logo)/90 ">
+          <Link href={'/contact'}>Get in touch</Link>
         </Button>
       </div>
     </section>
