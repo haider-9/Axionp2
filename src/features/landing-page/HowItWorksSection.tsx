@@ -55,7 +55,7 @@ const HowItWorksSection = () => {
                 {/* Step Icon */}
                 <div className="relative mb-3 md:mb-6">
                   <div className="size-12 md:size-16 mx-auto rounded-full flex items-center justify-center">
-                    <IconComponent className="size-8 md:size-full text-[var(--color-logo)]" />
+                    <IconComponent className="size-8 stroke-1 md:size-full text-[var(--color-logo)]" />
                   </div>
                   {/* Step Number */}
                 </div>

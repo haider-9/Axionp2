@@ -328,12 +328,18 @@ export default function NewBlogPage() {
                     <SelectValue placeholder="Select Category" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="technology">Technology</SelectItem>
-                    <SelectItem value="design">Design</SelectItem>
-                    <SelectItem value="business">Business</SelectItem>
-                    <SelectItem value="lifestyle">Lifestyle</SelectItem>
-                    <SelectItem value="travel">Travel</SelectItem>
-                    <SelectItem value="food">Food</SelectItem>
+                    <SelectItem value="lighting-design">Lighting Design</SelectItem>
+                    <SelectItem value="interior-lighting">Interior Lighting</SelectItem>
+                    <SelectItem value="outdoor-lighting">Outdoor Lighting</SelectItem>
+                    <SelectItem value="commercial-lighting">Commercial Lighting</SelectItem>
+                    <SelectItem value="residential-lighting">Residential Lighting</SelectItem>
+                    <SelectItem value="smart-lighting">Smart Lighting</SelectItem>
+                    <SelectItem value="led-technology">LED Technology</SelectItem>
+                    <SelectItem value="energy-efficiency">Energy Efficiency</SelectItem>
+                    <SelectItem value="lighting-trends">Lighting Trends</SelectItem>
+                    <SelectItem value="installation-tips">Installation Tips</SelectItem>
+                    <SelectItem value="maintenance">Maintenance</SelectItem>
+                    <SelectItem value="case-studies">Case Studies</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

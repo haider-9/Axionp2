@@ -48,9 +48,19 @@ export async function GET(
         );
       }
 
+      const productData = product.toObject();
+      
+      // Ensure consistent data structure for QuickView
+      const transformedProduct = {
+        ...productData,
+        // Add default values for missing properties
+        inStock: productData.inStock !== undefined ? productData.inStock : true,
+        stock: productData.stock !== undefined ? productData.stock : 100
+      };
+
       return NextResponse.json({
         success: true,
-        data: product.toObject(),
+        data: transformedProduct,
       });
     } catch (populationError) {
       console.warn('Population failed, trying without:', populationError);
@@ -65,9 +75,19 @@ export async function GET(
         );
       }
 
+      const productData = product.toObject();
+      
+      // Ensure consistent data structure for QuickView
+      const transformedProduct = {
+        ...productData,
+        // Add default values for missing properties
+        inStock: productData.inStock !== undefined ? productData.inStock : true,
+        stock: productData.stock !== undefined ? productData.stock : 100
+      };
+
       return NextResponse.json({
         success: true,
-        data: product.toObject(),
+        data: transformedProduct,
         warning: 'Fetched without category population due to error'
       });
     }

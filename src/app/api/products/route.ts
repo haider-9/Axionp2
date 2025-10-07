@@ -107,7 +107,7 @@ export async function GET(request: NextRequest) {
 
     const query: {
       featured?: boolean;
-      'category.slug'?: string;
+      category?: [];
       price?: {
         $gte?: number;
         $lte?: number;
@@ -187,8 +187,8 @@ export async function GET(request: NextRequest) {
         // Find category by slug
         const categoryDoc = await Category.findOne({ slug: category });
         if (categoryDoc) {
-          // Use the correct query format for category filter
-          query['category.slug'] = categoryDoc.slug;
+          // Use the category ObjectId for filtering
+          query.category = categoryDoc._id;
         } else {
           // Return empty array if category not found
           return NextResponse.json({
@@ -209,6 +209,7 @@ export async function GET(request: NextRequest) {
 
     try {
       let productsQuery = Product.find(query)
+        .select('name slug price images featured inStock stock rating numReviews category description variants')
         .populate({
           path: 'category',
           select: 'name slug',
@@ -248,7 +249,9 @@ export async function GET(request: NextRequest) {
       console.warn('Query with population failed, trying without:', queryError);
 
       // Fallback: try without population
-      let productsQuery = Product.find(query).sort({ createdAt: -1 });
+      let productsQuery = Product.find(query)
+        .select('name slug price images featured inStock stock rating numReviews category description variants')
+        .sort({ createdAt: -1 });
 
       // Apply pagination
       if (page && limit) {

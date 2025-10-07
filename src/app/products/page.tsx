@@ -50,7 +50,7 @@ interface Product {
   price: number;
   category: Category;
   image: string;
-  inStock: boolean;
+  inStock?: boolean;
   images: string[];
   slug: string;
   saleInfo?: {
@@ -258,8 +258,38 @@ const ProductsPage: React.FC = () => {
 
   const handleSortChange = (value: string) => setFilters((f) => ({ ...f, sortBy: value }));
 
-  const handleQuickView = (product: Product) => {
-    setQuickViewProduct(product);
+  const handleQuickView = async (product: Product) => {
+    try {
+      // Fetch complete product data including variants
+      const response = await fetch(`/api/products/${product.slug}`);
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success && result.data) {
+          // Ensure the product has the required properties for QuickView
+          const productData = {
+            ...result.data,
+            // Ensure inStock is properly set
+            inStock:
+              result.data.inStock !== undefined
+                ? result.data.inStock
+                : result.data.stock !== undefined
+                  ? result.data.stock > 0
+                  : true,
+            // Ensure stock has a default value
+            stock: result.data.stock !== undefined ? result.data.stock : 100,
+          };
+
+          setQuickViewProduct(productData);
+        } else {
+          setQuickViewProduct(product);
+        }
+      } else {
+        setQuickViewProduct(product);
+      }
+    } catch (error) {
+      console.error('Error fetching product details:', error);
+      setQuickViewProduct(product);
+    }
   };
 
   const resetFilters = () => {
@@ -284,9 +314,15 @@ const ProductsPage: React.FC = () => {
               {/* Right: filters + action */}
               <div className="flex flex-wrap items-center gap-4 md:gap-5 w-full md:w-auto">
                 {/* Category */}
-                {/* <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-gray-700">Category:</span>
-                  <Select value={filters.selectedCategory} onValueChange={handleCategoryChange}>
+                  <Select
+                    value={filters.selectedCategory}
+                    onValueChange={(value) => {
+                      setFilters((f) => ({ ...f, selectedCategory: value }));
+                      setCurrentPage(1);
+                    }}
+                  >
                     <SelectTrigger className="w-56">
                       <SelectValue placeholder="All Categories" />
                     </SelectTrigger>
@@ -299,7 +335,7 @@ const ProductsPage: React.FC = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                </div> */}
+                </div>
 
                 {/* Price */}
                 <div className="flex items-center gap-2">
