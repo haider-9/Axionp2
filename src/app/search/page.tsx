@@ -181,19 +181,57 @@ function SearchComponent(): ReactElement {
       }
 
       try {
-        const [productsRes, categoriesRes] = await Promise.all([
+        const [productsRes, categoriesRes, saleRes] = await Promise.all([
           fetch('/api/products'),
           fetch('/api/categories'),
+          fetch('/api/sale'),
         ]);
 
-        const [productsJson, categoriesJson] = await Promise.all([
+        const [productsJson, categoriesJson, saleJson] = await Promise.all([
           productsRes.json(),
           categoriesRes.json(),
+          saleRes.ok ? saleRes.json() : Promise.resolve({ success: false }),
         ]);
 
         if (!cancelled) {
-          const productsData = Array.isArray(productsJson.data) ? productsJson.data : [];
+          let productsData = Array.isArray(productsJson.data) ? productsJson.data : [];
           const categoriesData = Array.isArray(categoriesJson.data) ? categoriesJson.data : [];
+
+          // If there's an active sale, merge sale info into matching products
+          const saleData = saleJson && saleJson.success && saleJson.data ? saleJson.data : null;
+          if (
+            saleData &&
+            saleData.active &&
+            saleData.endsAt &&
+            new Date(saleData.endsAt) > new Date()
+          ) {
+            const salePercent = typeof saleData.discountPercent === 'number' ? saleData.discountPercent : 0;
+            // Normalize product IDs to strings to avoid type mismatches
+            const saleProductIds = Array.isArray(saleData.productIds) ? saleData.productIds.map(String) : [];
+            const saleCategorySlugs = Array.isArray(saleData.categorySlugs) ? saleData.categorySlugs : [];
+            
+            console.log('Active sale found:', { salePercent, productCount: saleProductIds.length });
+
+            productsData = productsData.map((p: Product) => {
+              const productId = String(p._id);
+              const inProductList = saleProductIds.includes(productId);
+              const inCategory = !!(p.category && saleCategorySlugs.includes(p.category.slug));
+              
+              if (inProductList || inCategory) {
+                console.log('Applying sale to product:', { 
+                  productId, 
+                  name: p.name, 
+                  discount: salePercent 
+                });
+                return {
+                  ...p,
+                  discount: salePercent,
+                  saleEndsAt: saleData.endsAt,
+                };
+              }
+              return p;
+            });
+          }
 
           setProducts(productsData);
           setCategories(categoriesData);

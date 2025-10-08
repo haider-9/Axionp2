@@ -182,52 +182,76 @@ const ProductPage = () => {
     });
   };
 
-  // Define variant type for better type safety
-  type ProductVariant = {
-    name: string;
-    options: Array<{ value: string; label?: string }>;
-  };
 
-  // Auto-select single variant option if only one exists (only for variants with truly one option)
+  // Auto-select first variant options and their sub-variants
   useEffect(() => {
     const product = fetchedproduct[0];
     if (!product?.variants) return;
 
-    // Group variants by name to get total options per variant name
-    const variantGroups: Record<string, Array<{ value: string; label?: string }>> = {};
-    (product.variants as ProductVariant[]).forEach((variant) => {
-      if (!variantGroups[variant.name]) {
-        variantGroups[variant.name] = [];
-      }
-      variantGroups[variant.name].push(...variant.options);
-    });
+    const newSelectedVariants: SelectedVariant[] = [];
 
-    setSelectedVariants((prev) => {
-      const newSelectedVariants = [...prev];
-      let hasChanges = false;
+    product.variants.forEach((variant: Variant) => {
+      // If variant has exactly one option or no selection exists, select first option
+      if (variant.options && (variant.options.length === 1 || !selectedVariants.some(v => v.variantName === variant.name))) {
+        const selectedOption = variant.options[0];
+        const variantSelection: SelectedVariant = {
+          variantName: variant.name,
+          optionValue: selectedOption.value,
+        };
 
-      // Only auto-select if the variant name has exactly one total option across all variants
-      Object.entries(variantGroups).forEach(([variantName, allOptions]) => {
-        if (allOptions.length === 1) {
-          const optionValue = allOptions[0].value;
-          const isAlreadySelected = newSelectedVariants.some(
-            (v) => v.variantName === variantName && v.optionValue === optionValue,
-          );
+        // Auto-select sub-variants if they exist
+        if (Array.isArray(selectedOption.subVariants) && selectedOption.subVariants.length > 0) {
+          variantSelection.subVariants = selectedOption.subVariants
+            .map((subVariant: { name: string; options: Array<{ value: string; label?: string; subSubVariants?: Array<{ name: string; options: Array<{ value: string }> }> }> }) => {
+              if (subVariant.options && subVariant.options.length > 0) {
+                const selectedSubOption = subVariant.options[0];
+                const subVariantSelection: {
+                  subVariantName: string;
+                  optionValue: string;
+                  subSubVariants?: Array<{
+                    subSubVariantName: string;
+                    optionValue: string;
+                  }>;
+                } = {
+                  subVariantName: subVariant.name,
+                  optionValue: selectedSubOption.value,
+                };
 
-          if (!isAlreadySelected) {
-            // Remove any existing selection for this variant
-            const filtered = newSelectedVariants.filter((v) => v.variantName !== variantName);
-            // Add the single option
-            newSelectedVariants.length = 0;
-            newSelectedVariants.push(...filtered, { variantName, optionValue });
-            hasChanges = true;
-          }
+                // Auto-select sub-sub-variants if they exist
+                if (Array.isArray(selectedSubOption.subSubVariants) && selectedSubOption.subSubVariants.length > 0) {
+                  subVariantSelection.subSubVariants = selectedSubOption.subSubVariants
+                    .map((subSubVariant: { name: string; options: Array<{ value: string }> }) => {
+                      if (subSubVariant.options && subSubVariant.options.length > 0) {
+                        return {
+                          subSubVariantName: subSubVariant.name,
+                          optionValue: subSubVariant.options[0].value,
+                        };
+                      }
+                      return null;
+                    })
+                    .filter((item): item is { subSubVariantName: string; optionValue: string } => item !== null);
+                }
+
+                return subVariantSelection;
+              }
+              return null;
+            })
+            .filter((item): item is NonNullable<typeof item> => item !== null);
         }
-      });
 
-      return hasChanges ? newSelectedVariants : prev;
+        newSelectedVariants.push(variantSelection);
+      }
     });
-  }, [fetchedproduct]); // Re-run when product data changes
+
+    if (newSelectedVariants.length > 0) {
+      setSelectedVariants(prev => {
+        // Keep any existing selections that don't conflict with new ones
+        const filtered = prev.filter(v => !newSelectedVariants.some(nv => nv.variantName === v.variantName));
+        return [...filtered, ...newSelectedVariants];
+      });
+      console.log('Preselected variants with all sub-levels:', newSelectedVariants);
+    }
+  }, [fetchedproduct, selectedVariants]); // Re-run when product data or selectedVariants changes
 
   const handleAddonChange = (addonName: string, optionLabel: string, quantity: number) => {
     setSelectedAddons((prev) => {
@@ -373,20 +397,58 @@ const ProductPage = () => {
           setSelectedSize('');
         }
 
-        // Auto-select variants if there's only one option for each variant
+        // Auto-select variants and all their sub-levels
         if (mapped.variants && mapped.variants.length > 0) {
           const newSelectedVariants: SelectedVariant[] = [];
 
           mapped.variants.forEach((variant) => {
-            if (variant.options && variant.options.length === 1) {
-              newSelectedVariants.push({
+            // Always select first option for each variant initially
+            if (variant.options && variant.options.length > 0) {
+              const selectedOption = variant.options[0];
+              const variantSelection: SelectedVariant = {
                 variantName: variant.name,
-                optionValue: variant.options[0].value,
-              });
+                optionValue: selectedOption.value,
+              };
+
+              // Handle sub-variants
+              if (typeof selectedOption.subVariants !== 'string' && Array.isArray(selectedOption.subVariants)) {
+                const subVariantSelections = selectedOption.subVariants
+                  .filter(subVar => subVar.options && subVar.options.length > 0)
+                  .map(subVar => {
+                    const subOption = subVar.options[0];
+                    const subSel = {
+                      subVariantName: subVar.name,
+                      optionValue: subOption.value,
+                    };
+
+                    // Handle sub-sub-variants
+                    if (subOption.subSubVariants && Array.isArray(subOption.subSubVariants)) {
+                      const subSubSelections = subOption.subSubVariants
+                        .filter(subSubVar => subSubVar.options && subSubVar.options.length > 0)
+                        .map(subSubVar => ({
+                          subSubVariantName: subSubVar.name,
+                          optionValue: subSubVar.options[0].value,
+                        }));
+
+                      if (subSubSelections.length > 0) {
+                        (subSel as { subSubVariants?: { subSubVariantName: string; optionValue: string }[] }).subSubVariants = subSubSelections;
+                      }
+                    }
+
+                    return subSel;
+                  });
+
+                if (subVariantSelections.length > 0) {
+                  variantSelection.subVariants = subVariantSelections;
+                }
+              }
+
+              newSelectedVariants.push(variantSelection);
             }
           });
 
           setSelectedVariants(newSelectedVariants);
+          console.log('Initialized variants with all levels:', newSelectedVariants);
         }
 
         // Fetch related products
@@ -1158,7 +1220,7 @@ const ProductPage = () => {
                       className="flex items-center justify-start gap-2"
                     >
                       <FaWhatsapp className="size-6 group-hover:text-white text-green-500" />
-                     Message Now and get discounts on Bulk Orders
+                      Message Now and get discounts on Bulk Orders
                     </a>
                   </Button>
                 </div>
