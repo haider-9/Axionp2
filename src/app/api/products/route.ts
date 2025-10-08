@@ -127,6 +127,7 @@ export async function GET(request: NextRequest) {
 
       try {
         const products = await Product.find({ _id: { $in: rawIds } })
+        .select('name slug price images featured inStock stock rating numReviews category description variants')
         .populate({
           path: 'category',
           select: 'name slug',
@@ -145,7 +146,9 @@ export async function GET(request: NextRequest) {
       } catch (idsError) {
         console.error('Error fetching products by IDs:', idsError);
         // Fallback: try without population
-        const products = await Product.find({ _id: { $in: rawIds } }).lean<ProductDTO[]>();
+        const products = await Product.find({ _id: { $in: rawIds } })
+        .select('name slug price images featured inStock stock rating numReviews category description variants')
+        .lean<ProductDTO[]>();
         return NextResponse.json({
           success: true,
           data: products,

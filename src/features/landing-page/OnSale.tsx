@@ -36,6 +36,10 @@ interface Product {
     name: string;
     slug: string;
   } | null;
+  variants?: ProductVariant[];
+  inStock?: boolean;
+  stock?: number;
+  numReviews?: number;
 }
 
 interface SaleConfig {
@@ -118,11 +122,11 @@ const SaleSection = () => {
           slug: product.category.slug,
         }
       : undefined,
-    inStock: true, // Default to true since we don't have stock info
-    stock: undefined,
+    inStock: product.inStock !== undefined ? product.inStock : true,
+    stock: product.stock,
     rating: product.rating,
-    numReviews: 0, // Default value
-    variants: undefined,
+    numReviews: product.numReviews || 0,
+    variants: product.variants,
     saleInfo: saleInfo
       ? {
           discountPercent: saleInfo.percent,
