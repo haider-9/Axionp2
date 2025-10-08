@@ -166,36 +166,82 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
 
   const isInStock = availableStock > 0;
 
-  // Auto-select single variant options if they have only one option
+  // Auto-select variant options and their sub-variants
   React.useEffect(() => {
     if (!product?.variants) return;
 
-    setSelectedVariants((prev) => {
-      const newSelectedVariants = [...prev];
-      let hasChanges = false;
+    const newSelectedVariants: SelectedVariant[] = [];
 
-      product.variants?.forEach((variant: ProductVariant) => {
-        // If variant has exactly one option and it's not already selected
-        if (variant.options.length === 1) {
-          const optionValue = variant.options[0].value;
-          const isAlreadySelected = newSelectedVariants.some(
-            (v) => v.variantName === variant.name && v.optionValue === optionValue,
-          );
+    product.variants.forEach((variant: ProductVariant) => {
+      // If variant has exactly one option or no selection exists, select first option
+      if (
+        variant.options &&
+        (variant.options.length === 1 ||
+          !selectedVariants.some((v) => v.variantName === variant.name))
+      ) {
+        const selectedOption = variant.options[0];
+        const variantSelection: SelectedVariant = {
+          variantName: variant.name,
+          optionValue: selectedOption.value,
+        };
 
-          if (!isAlreadySelected) {
-            // Remove any existing selection for this variant
-            const filtered = newSelectedVariants.filter((v) => v.variantName !== variant.name);
-            // Add the single option
-            newSelectedVariants.length = 0;
-            newSelectedVariants.push(...filtered, { variantName: variant.name, optionValue });
-            hasChanges = true;
-          }
+        // Auto-select sub-variants if they exist
+        if (Array.isArray(selectedOption.subVariants) && selectedOption.subVariants.length > 0) {
+          variantSelection.subVariants = selectedOption.subVariants
+            .map((subVariant: { name: string; options: Array<{ value: string; subSubVariants?: Array<{ name: string; options: Array<{ value: string }> }> }> }) => {
+              if (subVariant.options && subVariant.options.length > 0) {
+                const selectedSubOption = subVariant.options[0];
+                const subVariantSelection: {
+                  subVariantName: string;
+                  optionValue: string;
+                  subSubVariants?: Array<{
+                    subSubVariantName: string;
+                    optionValue: string;
+                  }>;
+                } = {
+                  subVariantName: subVariant.name,
+                  optionValue: selectedSubOption.value,
+                };
+
+                // Auto-select sub-sub-variants if they exist
+                if (
+                  Array.isArray(selectedSubOption.subSubVariants) &&
+                  selectedSubOption.subSubVariants.length > 0
+                ) {
+                  subVariantSelection.subSubVariants = selectedSubOption.subSubVariants
+                    .map((subSubVariant: { name: string; options: Array<{ value: string }> }) => {
+                      if (subSubVariant.options && subSubVariant.options.length > 0) {
+                        return {
+                          subSubVariantName: subSubVariant.name,
+                          optionValue: subSubVariant.options[0].value,
+                        };
+                      }
+                      return null;
+                    })
+                    .filter((item): item is { subSubVariantName: string; optionValue: string } => item !== null);
+                }
+
+                return subVariantSelection;
+              }
+              return null;
+            })
+            .filter((item): item is NonNullable<typeof item> => item !== null);
         }
-      });
 
-      return hasChanges ? newSelectedVariants : prev;
+        newSelectedVariants.push(variantSelection);
+      }
     });
-  }, [product?._id, product?.variants]);
+
+    if (newSelectedVariants.length > 0) {
+      setSelectedVariants((prev) => {
+        // Keep any existing selections that don't conflict with new ones
+        const filtered = prev.filter(
+          (v) => !newSelectedVariants.some((nv) => nv.variantName === v.variantName),
+        );
+        return [...filtered, ...newSelectedVariants];
+      });
+    }
+  }, [product?._id, product?.variants]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { addToCart } = useCart();
   const { user } = useAuth();
