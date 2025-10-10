@@ -2,12 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import PageHeader from '@/components/PageHeader';
 import { Upload, Save, Lock, Eye, EyeOff } from 'lucide-react';
 import { User } from '@/types';
@@ -227,7 +227,7 @@ export default function EditProfilePage() {
   };
 
   if (isLoading) {
-    return <div className='flex items-center justify-center min-h-screen'><Loading/></div>;
+    return <div className='flex items-center justify-center min-h-screen'><Loading /></div>;
   }
 
   return (
@@ -251,31 +251,21 @@ export default function EditProfilePage() {
                 <CardContent className="space-y-6">
                   {/* Avatar Upload */}
                   <div className="flex items-center gap-4">
-                    <div className="w-20 h-20 rounded-full overflow-hidden bg-gray-100 flex items-center justify-center">
-                      {formData.avatar ? (
-                        formData.avatar.startsWith('data:') ? (
-                          <Image
-                            src={formData.avatar}
-                            alt="Profile"
-                            width={80}
-                            height={80}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <Image
-                            src={formData.avatar}
-                            alt="Profile"
-                            width={80}
-                            height={80}
-                            className="w-full h-full object-cover"
-                          />
-                        )
-                      ) : (
-                        <div className="w-full h-full bg-gray-200 flex items-center justify-center text-gray-400">
-                          <Upload className="w-6 h-6" />
-                        </div>
-                      )}
-                    </div>
+                    <Avatar className="w-20 h-20">
+                      <AvatarImage
+                        src={formData.avatar}
+                        alt={`${formData.firstName} ${formData.lastName}`}
+                        className='object-cover'
+                      />
+                      <AvatarFallback className="bg-gray-100 text-gray-600 text-lg font-semibold">
+                        {formData.firstName && formData.lastName
+                          ? `${formData.firstName.charAt(0)}${formData.lastName.charAt(0)}`.toUpperCase()
+                          : formData.firstName
+                            ? formData.firstName.charAt(0).toUpperCase()
+                            : <Upload className="w-6 h-6 text-gray-400" />
+                        }
+                      </AvatarFallback>
+                    </Avatar>
                     <div className="relative">
                       <input
                         type="file"
@@ -437,10 +427,10 @@ export default function EditProfilePage() {
                           type={showPasswords.current ? 'text' : 'password'}
                           value={passwordData.currentPassword}
                           onChange={(e) => handlePasswordChange('currentPassword', e.target.value)}
-                          // 🔧 removed required
+                        // 🔧 removed required
                         />
                         <div
-                           className="absolute right-2 top-2 text-gray-500 hover:cursor-pointer p-0 h-auto"
+                          className="absolute right-2 top-2 text-gray-500 hover:cursor-pointer p-0 h-auto"
                           onClick={() => togglePasswordVisibility('current')}
                         >
                           {showPasswords.current ? (
@@ -460,10 +450,10 @@ export default function EditProfilePage() {
                           type={showPasswords.new ? 'text' : 'password'}
                           value={passwordData.newPassword}
                           onChange={(e) => handlePasswordChange('newPassword', e.target.value)}
-                          // 🔧 removed required
+                        // 🔧 removed required
                         />
                         <div
-                         className="absolute right-2 top-2 hover:cursor-pointer text-gray-500  p-0 h-auto"
+                          className="absolute right-2 top-2 hover:cursor-pointer text-gray-500  p-0 h-auto"
                           onClick={() => togglePasswordVisibility('new')}
                         >
                           {showPasswords.new ? (
@@ -483,7 +473,7 @@ export default function EditProfilePage() {
                           type={showPasswords.confirm ? 'text' : 'password'}
                           value={passwordData.confirmPassword}
                           onChange={(e) => handlePasswordChange('confirmPassword', e.target.value)}
-                          // 🔧 removed required
+                        // 🔧 removed required
                         />
                         <div
                           className="absolute right-2 top-2 hover:cursor-pointer text-gray-500 p-0 h-auto"
@@ -507,7 +497,7 @@ export default function EditProfilePage() {
                       >
                         {isChangingPassword ? (
                           <>
-                            
+
                             Changing...
                           </>
                         ) : (

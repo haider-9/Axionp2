@@ -507,9 +507,7 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
                         <span className="text-sm text-gray-500 line-through">
                           Rs. {basePrice.toFixed(2).replace(/\.00$/, '')}
                         </span>
-                        <span className="bg-red-100 text-red-800 text-xs font-medium px-2 py-0.5 rounded-full ml-2">
-                          {product.saleInfo.discountPercent}% OFF
-                        </span>
+                       
                       </div>
                       <div className="text-sm text-green-600 font-medium">
                         You save Rs. {discountAmount.toFixed(2).replace(/\.00$/, '')}

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
 import Pagination from '@/components/Pagination';
 import ProductCard from '@/components/ProductCard';
@@ -53,6 +54,38 @@ interface Product {
   inStock?: boolean;
   images: string[];
   slug: string;
+  variants?: Array<{
+    _id: string;
+    name: string;
+    type: 'color' | 'size' | 'text' | 'dropdown';
+    required: boolean;
+    options: Array<{
+      _id: string;
+      label: string;
+      value: string;
+      priceModifier: number;
+      stock: number;
+      image?: string;
+      sku?: string;
+      subVariants?: Array<{
+        _id: string;
+        name: string;
+        type: 'color' | 'text' | 'size' | 'dropdown';
+        required: boolean;
+        options: Array<{
+          _id: string;
+          label: string;
+          value: string;
+          priceModifier: number;
+          stock: number;
+          sku?: string;
+          specifications: Array<{ name: string; value: string }>;
+        }>;
+      }>;
+      customProperties?: Record<string, unknown>;
+      specifications: Array<{ name: string; value: string }>;
+    }>;
+  }>;
   saleInfo?: {
     discountPercent: number;
     endsAt: string;
@@ -61,6 +94,8 @@ interface Product {
 }
 
 const ProductsPage: React.FC = () => {
+  const searchParams = useSearchParams();
+
   // State
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -72,12 +107,23 @@ const ProductsPage: React.FC = () => {
 
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
-  // Filter state
+  // Filter state - initialize with URL parameters
   const [filters, setFilters] = useState<Filters>({
-    selectedCategory: 'all',
+    selectedCategory: searchParams.get('category') || 'all',
     priceBucket: 'all',
     sortBy: 'default',
   });
+
+  // Update filters when URL parameters change
+  useEffect(() => {
+    const categoryParam = searchParams.get('category');
+    if (categoryParam && categoryParam !== filters.selectedCategory) {
+      setFilters(prev => ({
+        ...prev,
+        selectedCategory: categoryParam
+      }));
+    }
+  }, [searchParams, filters.selectedCategory]);
   // Removed console.log
   // Price buckets - memoized to prevent infinite re-renders
   const priceOptions = useMemo(
@@ -398,6 +444,7 @@ const ProductsPage: React.FC = () => {
                           rating={product.rating}
                           discount={product.saleInfo?.discountPercent}
                           saleEndsAt={product.saleInfo?.endsAt}
+                          variants={product?.variants}
                           onQuickView={() => handleQuickView(product)}
                         />
                       ))}
@@ -454,4 +501,11 @@ const ProductsPage: React.FC = () => {
   );
 };
 
-export default ProductsPage;
+// Wrapper component with Suspense boundary
+export default function ProductsPageWrapper() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <ProductsPage />
+    </Suspense>
+  );
+}

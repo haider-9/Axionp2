@@ -160,7 +160,7 @@ const FeaturedProducts = () => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 max-w-[85rem] mx-auto sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-8 sm:mb-10">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3  gap-6">
               {products.map((product) => {
                 // Check if product is in current sale
                 const isInSale = currentSale && (
@@ -190,7 +190,7 @@ const FeaturedProducts = () => {
               })}
             </div>
 
-            <div className="flex justify-center">
+            <div className="flex mt-10 justify-center">
               <Link
                 href="/products"
                className="inline-flex items-center justify-center bg-[var(--color-logo)] text-white px-4 py-2 sm:px-6 sm:py-3 rounded-lg font-medium shadow-md transition-colors group text-sm sm:text-base"

@@ -586,7 +586,7 @@ export default function EditProductPage() {
               ) : (
                 <Save className="w-4 h-4 mr-2" />
               )}
-              Edit Product
+              Save Product
             </Button>
           </div>
         </form>

@@ -88,10 +88,23 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
 
   const isOrderAdmin = userData?.role === 'order admin';
 
-  const handleLogout = () => {
-    localStorage.clear();
-    sessionStorage.clear();
-    window.location.href = '/';
+  const handleLogout = async () => {
+    try {
+      // Clear local storage first
+      localStorage.clear();
+      sessionStorage.clear();
+
+      // Sign out from NextAuth
+      const { signOut } = await import('next-auth/react');
+      await signOut({ redirect: false });
+
+      // Redirect to home
+      window.location.href = '/';
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Fallback: just redirect
+      window.location.href = '/';
+    }
   };
 
   const changeTab = (tabKey: string) => {
@@ -109,6 +122,9 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
 
   const orderAdminSidebarItems = [
     { icon: ShoppingCart, label: 'Order', key: 'orders' },
+    { icon: FileText, label: 'Blogs', key: 'blogs' },
+    { icon: Briefcase, label: 'Projects', key: 'projects' },
+
     { icon: LogOut, label: 'Logout', key: 'logout' },
   ];
 
@@ -181,11 +197,10 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
                 <button
                   key={item.key}
                   onClick={() => (item.key === 'logout' ? handleLogout() : changeTab(item.key))}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors ${
-                    activeTab === item.key
-                      ? 'bg-blue-50 text-blue-600 border-r-2 border-blue-600'
-                      : 'text-gray-600 hover:bg-gray-50'
-                  }`}
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors ${activeTab === item.key
+                    ? 'bg-blue-50 text-blue-600 border-r-2 border-blue-600'
+                    : 'text-gray-600 hover:bg-gray-50'
+                    }`}
                 >
                   <item.icon className="w-5 h-5" />
                   <span className="font-medium">{item.label}</span>
@@ -224,11 +239,10 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
                   <button
                     key={item.key}
                     onClick={() => changeTab(item.key)}
-                    className={`flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm transition-colors ${
-                      activeTab === item.key
-                        ? 'bg-blue-50 text-blue-600'
-                        : 'text-gray-600 hover:bg-gray-50'
-                    }`}
+                    className={`flex items-center justify-center gap-2 py-2 px-3 rounded-md text-sm transition-colors ${activeTab === item.key
+                      ? 'bg-blue-50 text-blue-600'
+                      : 'text-gray-600 hover:bg-gray-50'
+                      }`}
                   >
                     <item.icon className="w-4 h-4" />
                     <span className="hidden xs:inline">{item.label}</span>
@@ -249,8 +263,8 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
           )}
           {activeTab === 'orders' && <OrdersManagement isOrderAdmin={isOrderAdmin} />}
           {activeTab === 'products' && !isOrderAdmin && <ProductsManagement />}
-          {activeTab === 'blogs' && !isOrderAdmin && <BlogsManagement />}
-          {activeTab === 'projects' && !isOrderAdmin && <ProjectManagement />}
+          {activeTab === 'blogs' && <BlogsManagement />}
+          {activeTab === 'projects' && <ProjectManagement />}
         </div>
       </div>
     </div>

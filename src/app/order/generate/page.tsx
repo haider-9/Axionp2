@@ -318,7 +318,7 @@ const OrderGeneratePage = () => {
                                 {/* Custom Properties */}
                                 {variant.optionDetails?.customProperties &&
                                   Object.keys(variant.optionDetails.customProperties).length >
-                                    0 && (
+                                  0 && (
                                     <div className="flex flex-wrap gap-2 mb-2">
                                       {Object.entries(variant.optionDetails.customProperties).map(
                                         ([key, value]: [string, unknown]) => (
@@ -359,11 +359,10 @@ const OrderGeneratePage = () => {
                                             'number' &&
                                             subVariant.optionDetails.priceModifier !== 0 && (
                                               <span
-                                                className={`px-2 py-0.5 rounded text-xs font-semibold ${
-                                                  (subVariant.optionDetails?.priceModifier ?? 0) > 0
-                                                    ? 'bg-orange-100 text-orange-700'
-                                                    : 'bg-cyan-100 text-cyan-700'
-                                                }`}
+                                                className={`px-2 py-0.5 rounded text-xs font-semibold ${(subVariant.optionDetails?.priceModifier ?? 0) > 0
+                                                  ? 'bg-orange-100 text-orange-700'
+                                                  : 'bg-cyan-100 text-cyan-700'
+                                                  }`}
                                               >
                                                 {(subVariant.optionDetails?.priceModifier ?? 0) > 0
                                                   ? '+'
@@ -398,14 +397,13 @@ const OrderGeneratePage = () => {
                                                     {typeof subSubVariant.optionDetails
                                                       ?.priceModifier === 'number' &&
                                                       subSubVariant.optionDetails.priceModifier !==
-                                                        0 && (
+                                                      0 && (
                                                         <span
-                                                          className={`px-1.5 py-0.5 rounded text-xs font-semibold ${
-                                                            (subSubVariant.optionDetails
-                                                              ?.priceModifier ?? 0) > 0
-                                                              ? 'bg-pink-100 text-pink-700'
-                                                              : 'bg-teal-100 text-teal-700'
-                                                          }`}
+                                                          className={`px-1.5 py-0.5 rounded text-xs font-semibold ${(subSubVariant.optionDetails
+                                                            ?.priceModifier ?? 0) > 0
+                                                            ? 'bg-pink-100 text-pink-700'
+                                                            : 'bg-teal-100 text-teal-700'
+                                                            }`}
                                                         >
                                                           {(subSubVariant.optionDetails
                                                             ?.priceModifier ?? 0) > 0
@@ -539,10 +537,17 @@ const OrderGeneratePage = () => {
                   <h3 className="font-semibold text-gray-900 mb-2">Bank Transfer Details</h3>
                   <div className="text-sm text-gray-700 space-y-1">
                     <p>
-                      <span className="font-medium">Bank:</span> HBL Bank
+                      <span className='font-medium'>Name:</span><span>JAWARIYA FAROOQ</span>
+                    </p>
+                    <p>
+                      <span className="font-medium">Bank:</span> Meezan Bank
                     </p>
                     <p>
                       <span className="font-medium">Account:</span>{' '}
+                      {process.env.NEXT_PUBLIC_BANK_ACCOUNT}
+                    </p>
+                    <p>
+                      <span className="font-medium">IABN:</span>PK42MEZN00
                       {process.env.NEXT_PUBLIC_BANK_ACCOUNT}
                     </p>
                   </div>

@@ -146,11 +146,10 @@ const Header = () => {
                 >
                   <Link
                     href={link.href}
-                    className={`relative px-1 py-2 block transition-colors ${
-                      isTarget
+                    className={`relative px-1 py-2 block transition-colors ${isTarget
                         ? 'text-[var(--color-logo)] font-semibold'
                         : 'text-slate-700 hover:text-[var(--color-logo)]'
-                    }`}
+                      }`}
                   >
                     {link.name}
                   </Link>
@@ -361,7 +360,7 @@ const Header = () => {
                         {/* Profile Links */}
                         <DropdownMenuItem asChild>
                           <Link
-                            href={verifiedAdmin ? '/dashboard' : '/profile'}
+                            href={verifiedAdmin ? '/profile/edit' : '/profile'}
                             onClick={() => setMobileMenuOpen(false)}
                             className="flex items-center gap-2 w-full transition-none px-2 py-2 rounded-md"
                           >
@@ -667,7 +666,7 @@ const ProfileDropdown = ({
   const menuItems = [
     {
       name: 'Profile',
-      href: userData?.isAdmin ? '/dashboard' : '/profile',
+      href: userData?.isAdmin ? '/profile/edit' : '/profile',
       icon: <UserRound size={16} />,
     },
     {
@@ -678,17 +677,17 @@ const ProfileDropdown = ({
     ...(userData?.isAdmin || isOrderAdmin
       ? []
       : [
-          {
-            name: 'Orders',
-            href: '/profile/orders',
-            icon: <Clock size={16} />,
-          },
-          {
-            name: 'Wishlist',
-            href: '/profile/wishlist',
-            icon: <Star size={16} />,
-          },
-        ]),
+        {
+          name: 'Orders',
+          href: '/profile/orders',
+          icon: <Clock size={16} />,
+        },
+        {
+          name: 'Wishlist',
+          href: '/profile/wishlist',
+          icon: <Star size={16} />,
+        },
+      ]),
   ];
 
   return (

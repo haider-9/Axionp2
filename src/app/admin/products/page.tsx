@@ -196,6 +196,7 @@ export default function ProductsPage() {
                   img={product.images || []}
                   href={`/product/${product.slug}`}
                   rating={product.rating}
+                  variants={product.variants}
                 />
                 
               </div>
