@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
         pathname: '/ddnzmcued/image/upload/**',
       },
       {
+        protocol: 'https',
+        hostname: 'res.cloudinary.com',
+        port: '',
+        pathname: '/dntncz9no/image/upload/**',
+      },
+      {
         protocol: 'http',
         hostname: 'localhost',
         port: '3000',

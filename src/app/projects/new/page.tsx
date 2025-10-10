@@ -483,18 +483,43 @@ export default function NewProjectPage() {
                   <Label htmlFor="projectType" className="py-2">
                     Project Type
                   </Label>
-                  <Input
-                    id="projectType"
-                    name="projectType"
+                  <Select
                     value={formData.technicalSpecs.projectType}
-                    onChange={(e) =>
+                    onValueChange={(value) =>
                       setFormData((prev) => ({
                         ...prev,
-                        technicalSpecs: { ...prev.technicalSpecs, projectType: e.target.value },
+                        technicalSpecs: { ...prev.technicalSpecs, projectType: value },
                       }))
                     }
-                    placeholder="Residential - Luxury Villa"
-                  />
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select project type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Residential - Luxury Villa">Residential - Luxury Villa</SelectItem>
+                      <SelectItem value="Residential - Apartment">Residential - Apartment</SelectItem>
+                      <SelectItem value="Residential - Townhouse">Residential - Townhouse</SelectItem>
+                      <SelectItem value="Commercial - Office Building">Commercial - Office Building</SelectItem>
+                      <SelectItem value="Commercial - Retail Store">Commercial - Retail Store</SelectItem>
+                      <SelectItem value="Commercial - Restaurant">Commercial - Restaurant</SelectItem>
+                      <SelectItem value="Commercial - Hotel">Commercial - Hotel</SelectItem>
+                      <SelectItem value="Industrial - Warehouse">Industrial - Warehouse</SelectItem>
+                      <SelectItem value="Industrial - Factory">Industrial - Factory</SelectItem>
+                      <SelectItem value="Outdoor - Landscape Lighting">Outdoor - Landscape Lighting</SelectItem>
+                      <SelectItem value="Outdoor - Street Lighting">Outdoor - Street Lighting</SelectItem>
+                      <SelectItem value="Outdoor - Architectural Facade">Outdoor - Architectural Facade</SelectItem>
+                      <SelectItem value="Entertainment - Theater">Entertainment - Theater</SelectItem>
+                      <SelectItem value="Entertainment - Concert Hall">Entertainment - Concert Hall</SelectItem>
+                      <SelectItem value="Healthcare - Hospital">Healthcare - Hospital</SelectItem>
+                      <SelectItem value="Healthcare - Clinic">Healthcare - Clinic</SelectItem>
+                      <SelectItem value="Educational - School">Educational - School</SelectItem>
+                      <SelectItem value="Educational - University">Educational - University</SelectItem>
+                      <SelectItem value="Religious - Mosque">Religious - Mosque</SelectItem>
+                      <SelectItem value="Religious - Church">Religious - Church</SelectItem>
+                      <SelectItem value="Sports - Stadium">Sports - Stadium</SelectItem>
+                      <SelectItem value="Sports - Gym">Sports - Gym</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <Label htmlFor="location" className="py-2">

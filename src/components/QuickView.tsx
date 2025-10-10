@@ -66,7 +66,7 @@ interface QuickViewProps {
       name: string;
       slug?: string;
     };
-    inStock: boolean;
+    inStock?: boolean;
     stock?: number;
     rating?: number;
     numReviews?: number;

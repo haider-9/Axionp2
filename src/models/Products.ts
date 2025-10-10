@@ -108,6 +108,8 @@ interface Shipping {
 interface ProductDocument {
   name: string;
   slug: string;
+  inStock:boolean;
+  stock:number;
   price: number;
   description?: string;
   images: string[];
