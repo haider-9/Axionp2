@@ -10,7 +10,7 @@ export default function Collections() {
       <div className="text-center mb-6 sm:mb-8 px-4">
         <h2 className="text-2xl sm:text-3xl font-bold">
           <span className="text-black">Explore Our Lightning</span>
-          <span className="text-[var(--color-primary)]"> Collections</span>
+          <span className="text-black"> Collections</span>
         </h2>
         <p className="text-sm sm:text-base text-gray-600 mt-2">
           From modern neon art to eco-friendly outdoor illumination

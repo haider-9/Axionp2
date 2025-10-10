@@ -46,6 +46,10 @@ type Product = {
   rating?: number;
   slug: string;
   category?: { name: string; slug: string } | null;
+  variants?: ProductVariant[];
+  inStock?: boolean;
+  stock?: number;
+  numReviews?: number;
 };
 
 type SaleConfig = {
@@ -96,7 +100,12 @@ export default function SalePage() {
 
   // Transform product for QuickView
   const transformProductForQuickView = (
-    product: Product,
+    product: Product & {
+      variants?: ProductVariant[];
+      inStock?: boolean;
+      stock?: number;
+      numReviews?: number;
+    },
   ): {
     slug: string;
     _id: string;
@@ -133,11 +142,11 @@ export default function SalePage() {
           slug: product.category.slug,
         }
       : undefined,
-    inStock: true, // Default to true since we don't have stock info
-    stock: undefined,
+    inStock: product.inStock !== undefined ? product.inStock : true,
+    stock: product.stock,
     rating: product.rating,
-    numReviews: 0, // Default value
-    variants: undefined,
+    numReviews: product.numReviews || 0,
+    variants: product.variants,
     saleInfo: sale?.discountPercent
       ? {
           discountPercent: sale.discountPercent,
