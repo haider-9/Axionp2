@@ -248,9 +248,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const updatedItems = [...cartItems];
         updatedItems[existingItemIndex].quantity += quantity;
         setCartItems(updatedItems);
+        toast.success(`Updated ${item.name} quantity in cart`);
       } else {
         // Add new item
         setCartItems([...cartItems, { ...item, quantity }]);
+        toast.success(`${item.name} added to cart`);
       }
     } catch (error) {
       console.error('Error adding to cart:', error);

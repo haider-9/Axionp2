@@ -278,7 +278,7 @@ const SaleSection = () => {
         </div>
         {(
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-8 sm:mb-10">
+                    <div className="grid mb-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3  gap-6">
               {products.map((product) => {
                 const mapping = saleMap[product._id];
                 const discount = mapping?.percent || 0;
@@ -292,6 +292,7 @@ const SaleSection = () => {
                     img={product.images}
                     rating={product.rating}
                     href={`/product/${product.slug}`}
+                    variants={product.variants}
                     discount={discount}
                     saleEndsAt={mapping?.endsAt}
                     onQuickView={() =>

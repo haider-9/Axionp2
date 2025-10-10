@@ -21,7 +21,7 @@ interface ReviewType {
   createdAt: string;
   updatedAt: string;
 }
-import { getImageUrl, calculateSalePrice, isOnSale } from '@/lib/utils';
+import { getImageUrl, calculateSalePrice } from '@/lib/utils';
 import { useCart } from '@/contexts/CartContext';
 import useWishlist from '@/contexts/WishlistContext';
 import { toast } from 'sonner';
@@ -110,7 +110,15 @@ const ProductPage = () => {
   // Bulk order WhatsApp functionality
   const bulkOrderNumber = process.env.NEXT_PUBLIC_CONTACT_BULK_ORDER;
   const bulkOrderMessage = encodeURIComponent(
-    `Hi! I'm interested in bulk orders for this product: ${typeof window !== 'undefined' ? window.location.href : ''} and would like to request a quote with discount.`,
+    `Hi! I'm interested in placing a bulk order for this product: ${typeof window !== 'undefined' ? window.location.href : ''}
+
+I would like to know:
+- Bulk pricing and discount rates
+- Minimum order quantities
+- Delivery timeframes
+- Customization options
+
+Please provide me with a detailed quote. Thank you!`,
   );
   const bulkOrderWhatsappLink = `https://wa.me/${bulkOrderNumber}?text=${bulkOrderMessage}`;
 
@@ -181,6 +189,52 @@ const ProductPage = () => {
       }
       return part;
     });
+  };
+
+  // Handle review submission
+  const handleSubmitReview = async () => {
+    if (!user) {
+      toast.error('Please login to submit a review');
+      return;
+    }
+
+    if (!reviewData.comment.trim()) {
+      toast.error('Please write a review comment');
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/products/${slug}/reviews`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.id,
+          userName: user.name || 'Anonymous',
+          userEmail: user.email || '',
+          userImage: user.image || '', // Save user's profile picture
+          rating: reviewData.rating,
+          comment: reviewData.comment,
+          images: reviewData.images,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        toast.success('Review submitted successfully!');
+        setShowReviewModal(false);
+        setReviewData({ rating: 5, comment: '', images: [] });
+        // Refresh the product data to show the new review
+        window.location.reload();
+      } else {
+        toast.error(result.error || 'Failed to submit review');
+      }
+    } catch (error) {
+      console.error('Error submitting review:', error);
+      toast.error('Failed to submit review. Please try again.');
+    }
   };
 
   // Auto-select first variant options and their sub-variants
@@ -634,11 +688,11 @@ const ProductPage = () => {
           prev.map((product) =>
             product.slug === productSlug
               ? {
-                  ...product,
-                  reviews: result.data.reviews || [],
-                  rating: result.data.rating || 0,
-                  numReviews: result.data.numReviews || 0,
-                }
+                ...product,
+                reviews: result.data.reviews || [],
+                rating: result.data.rating || 0,
+                numReviews: result.data.numReviews || 0,
+              }
               : product,
           ),
         );
@@ -648,57 +702,7 @@ const ProductPage = () => {
     }
   };
 
-  const handleSubmitReview = async () => {
-    if (!userData) {
-      toast.error('Please log in to submit a review');
-      return;
-    }
 
-    if (!reviewData.comment.trim()) {
-      toast.error('Please write a review comment');
-      return;
-    }
-
-    try {
-      // Ensure images is an array and filter out any invalid entries
-      const images = Array.isArray(reviewData.images)
-        ? reviewData.images.filter((img: string) => typeof img === 'string' && img.trim() !== '')
-        : [];
-
-      const response = await fetch(`/api/products/${slug}/reviews`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: userData.id,
-          userName: userData.name,
-          userEmail: userData.email,
-          userImage: userData.image || '',
-          rating: reviewData.rating,
-          comment: reviewData.comment,
-          images: images,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (result.success) {
-        toast.success('Review submitted successfully!');
-        setShowReviewModal(false);
-        setReviewData({ rating: 5, comment: '', images: [] });
-        // Refresh reviews to show new review
-        if (fetchedproduct.length > 0) {
-          await fetchProductReviews(fetchedproduct[0].slug);
-        }
-      } else {
-        toast.error(result.error || 'Failed to submit review');
-      }
-    } catch (error) {
-      console.error('Error submitting review:', error);
-      toast.error('Failed to submit review');
-    }
-  };
   useEffect(() => {
     if (fetchedproduct.length > 0) {
       const product = fetchedproduct[0];
@@ -786,11 +790,10 @@ const ProductPage = () => {
                         width={70}
                         height={70}
                         onClick={() => setSelectedImage(img)}
-                        className={`rounded-lg cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${
-                          selectedImage === img
-                            ? 'border-blue-600 ring-2 ring-blue-300'
-                            : 'border-gray-300'
-                        }`}
+                        className={`rounded-lg cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${selectedImage === img
+                          ? 'border-blue-600 ring-2 ring-blue-300'
+                          : 'border-gray-300'
+                          }`}
                         style={{
                           boxShadow: selectedImage === img ? '0 0 0 2px #2563eb' : undefined,
                         }}
@@ -821,8 +824,39 @@ const ProductPage = () => {
                   <span className="text-gray-500">{product?.numReviews} Reviews</span>
                 </div>
 
+                {/* Price Display */}
+                <div className="mt-4">
+                  {salePercent > 0 ? (
+                    <div className="space-y-1">
+                      <div className="flex items-baseline gap-3">
+                        <span className="text-3xl font-bold text-blue-600">
+                          Rs. {calculateSalePrice(product.price, salePercent).toLocaleString()}
+                        </span>
+                        <span className="text-lg text-gray-500 line-through">
+                          Rs. {product.price.toLocaleString()}
+                        </span>
+                        <span className="bg-red-100 text-red-800 text-sm font-medium px-2 py-1 rounded-full">
+                          {salePercent}% OFF
+                        </span>
+                      </div>
+                      <div className="text-sm text-green-600 font-medium">
+                        You save Rs. {(product.price - calculateSalePrice(product.price, salePercent)).toLocaleString()}
+                      </div>
+                      {saleName && (
+                        <div className="text-sm text-blue-600 font-medium">
+                          🏷️ {saleName}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-3xl font-bold text-blue-600">
+                      Rs. {product.price.toLocaleString()}
+                    </div>
+                  )}
+                </div>
+
                 {saleEndsAt && saleTimeLeft && (
-                  <div className="mt-1 text-sm text-red-600 font-medium">
+                  <div className="mt-2 text-sm text-red-600 font-medium">
                     ⏰ Ends in {saleTimeLeft}
                   </div>
                 )}
@@ -866,11 +900,10 @@ const ProductPage = () => {
                           {product.colors.map((c, index) => (
                             <button
                               key={`color-${c}-${index}`}
-                              className={`w-10 h-10 rounded-full border-2 shadow-md hover:scale-110 transition-all duration-200 ${
-                                selectedColor === c
-                                  ? 'ring-2 ring-blue-600 ring-offset-2 border-blue-600'
-                                  : 'border-gray-300 hover:border-gray-400'
-                              }`}
+                              className={`w-10 h-10 rounded-full border-2 shadow-md hover:scale-110 transition-all duration-200 ${selectedColor === c
+                                ? 'ring-2 ring-blue-600 ring-offset-2 border-blue-600'
+                                : 'border-gray-300 hover:border-gray-400'
+                                }`}
                               style={{
                                 backgroundColor: c,
                                 boxShadow:
@@ -894,11 +927,10 @@ const ProductPage = () => {
                           {product.sizes.map((s, index) => (
                             <button
                               key={`size-${s}-${index}`}
-                              className={`px-4 py-2 border rounded-lg ${
-                                selectedSize === s
-                                  ? 'border-blue-600 text-blue-600'
-                                  : 'border-gray-300'
-                              }`}
+                              className={`px-4 py-2 border rounded-lg ${selectedSize === s
+                                ? 'border-blue-600 text-blue-600'
+                                : 'border-gray-300'
+                                }`}
                               onClick={() => setSelectedSize(s)}
                             >
                               {s}
@@ -928,12 +960,16 @@ const ProductPage = () => {
                     );
                   })()}
 
-                {/* Price Summary */}
+                {/* Price Summary - Only show for products with variants or addons */}
                 {(product?.variants && product.variants.length > 0) ||
-                (product?.addons && product.addons.length > 0) ? (
+                  (product?.addons && product.addons.length > 0) ? (
                   <PriceSummary
                     configuration={createProductConfiguration(product)}
                     discountPercent={Math.max(product?.discount || 0, salePercent || 0)}
+                    saleInfo={salePercent > 0 ? {
+                      discountPercent: salePercent,
+                      appliesToVariants: true
+                    } : undefined}
                     className="mt-6"
                   />
                 ) : null}
@@ -1077,21 +1113,14 @@ const ProductPage = () => {
                         const finalPrice = calculateFinalPrice(config);
                         const variantImage = getVariantImage(config, product.images);
 
-                        // Apply discount ONLY on base product price, not variants or add-ons
+                        // Calculate final price with sale discount applied to the total (same as QuickView)
                         const summaryForCart = (() => {
-                          const addonsTotal = (selectedAddons || []).reduce((sum, sa) => {
-                            const addon = (product.addons || []).find(
-                              (a) => a.name === sa.addonName,
-                            );
-                            const option = addon?.options.find((o) => o.label === sa.optionLabel);
-                            return sum + (option ? option.price * sa.quantity : 0);
-                          }, 0);
-                          const variantAdjustment = finalPrice - product.price - addonsTotal;
                           const pct = Math.max(product?.discount || 0, salePercent || 0);
-                          const discountedBase = isOnSale(pct)
-                            ? calculateSalePrice(product.price, pct)
-                            : product.price;
-                          return discountedBase + variantAdjustment + addonsTotal;
+                          if (pct > 0) {
+                            // Apply discount to the entire final price (base + variants + addons)
+                            return finalPrice * (1 - pct / 100);
+                          }
+                          return finalPrice;
                         })();
 
                         // Convert selectedVariants with full details for cart including sub-variants
@@ -1151,6 +1180,8 @@ const ProductPage = () => {
                           (v) => v.variantName.toLowerCase() === 'size',
                         );
 
+
+
                         try {
                           await addToCart({
                             _id: product._id.toString(),
@@ -1166,6 +1197,7 @@ const ProductPage = () => {
                             saleName: saleName ?? undefined,
                             salePercent: salePercent || undefined,
                           });
+                          toast.success('Added to cart successfully!');
                         } catch (error) {
                           console.error('Error adding to cart:', error);
                           toast.error('Failed to add item to cart. Please try again.');
@@ -1179,9 +1211,9 @@ const ProductPage = () => {
                       variant="outline"
                       disabled={Boolean(
                         user?.isAdmin ||
-                          user?.role === 'order admin' ||
-                          user?.role === 'admin' ||
-                          !userData,
+                        user?.role === 'order admin' ||
+                        user?.role === 'admin' ||
+                        !userData,
                       )}
                       onClick={async (e: React.MouseEvent) => {
                         e.preventDefault();
@@ -1245,9 +1277,8 @@ const ProductPage = () => {
             {['description', 'reviews', 'shipping'].map((tab) => (
               <button
                 key={`tab-${tab}`}
-                className={`pb-3 font-semibold capitalize ${
-                  activeTab === tab ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'
-                }`}
+                className={`pb-3 font-semibold capitalize ${activeTab === tab ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'
+                  }`}
                 onClick={() => setActiveTab(tab)}
               >
                 {tab}
@@ -1653,11 +1684,10 @@ const ProductPage = () => {
                         className="focus:outline-none"
                       >
                         <Star
-                          className={`w-8 h-8 ${
-                            star <= reviewData.rating
-                              ? 'text-yellow-400 fill-current'
-                              : 'text-gray-300'
-                          }`}
+                          className={`w-8 h-8 ${star <= reviewData.rating
+                            ? 'text-yellow-400 fill-current'
+                            : 'text-gray-300'
+                            }`}
                         />
                       </button>
                     ))}
@@ -1693,10 +1723,19 @@ const ProductPage = () => {
                   />
                 </div>
 
-                {userData && (
-                  <div className="bg-gray-50 rounded-lg p-3">
+                {user && (
+                  <div className="bg-gray-50 rounded-lg p-3 flex items-center gap-3">
+                    {user.image && (
+                      <Image
+                        src={user.image}
+                        alt={user.name || 'User'}
+                        width={32}
+                        height={32}
+                        className="w-8 h-8 rounded-full object-cover"
+                      />
+                    )}
                     <p className="text-sm text-gray-600">
-                      <span className="font-medium">Posting as:</span> {userData.name}
+                      <span className="font-medium">Posting as:</span> {user.name}
                     </p>
                   </div>
                 )}

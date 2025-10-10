@@ -28,7 +28,7 @@ interface ProductVariant {
     label: string;
     value: string;
     priceModifier: number;
-    stockModifier: number;
+    stock: number;
     specifications: Array<{ name: string; value: string }>;
     _id: string;
     image?: string;
@@ -666,6 +666,7 @@ export default function SalePage() {
                   img={product.images ?? []}
                   rating={product.rating}
                   href={`/product/${product.slug}`}
+                  variants={product.variants}
                   discount={sale?.discountPercent}
                   saleEndsAt={sale?.endsAt}
                   onQuickView={() => setQuickViewProduct(transformProductForQuickView(product))}

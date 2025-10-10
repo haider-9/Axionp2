@@ -1,5 +1,6 @@
 // Landing page components
 import BulkOrder from '@/components/BulkOrders';
+import ClientsMarquee from '@/components/ClientsMarquee';
 import {
   BlogSection,
   CollectionSection as Collections,
@@ -23,6 +24,7 @@ export default function App() {
       <Featured />
       <SaleSection />
       <TestimonialsSection />
+      <ClientsMarquee />
       <HowItWorksSection />
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
 

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Phone, Mail, MapPin, Instagram, Facebook, Youtube } from 'lucide-react';
+import { Phone, Mail, MapPin, Instagram, Facebook } from 'lucide-react';
 import Image from 'next/image';
 
 const Footer = () => {
@@ -37,12 +37,7 @@ const Footer = () => {
                 >
                   <Facebook className="w-4 h-4 sm:w-5 sm:h-5" />
                 </a>
-                <a
-                  href="#"
-                  className="w-8 h-8 sm:w-10 sm:h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-white/20 transition-colors"
-                >
-                  <Youtube className="w-4 h-4 sm:w-5 sm:h-5" />
-                </a>
+              
               </div>
             </div>
 

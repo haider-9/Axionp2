@@ -57,6 +57,7 @@ type Product = {
   sizes?: string[];
   subcategories?: string[];
   featured?: boolean;
+  variants?: ProductVariant[];
 };
 
 type FilterState = {
@@ -140,9 +141,9 @@ function SearchComponent(): ReactElement {
     images: product.images || [],
     category: product.category
       ? {
-          name: product.category.name,
-          slug: product.category.slug,
-        }
+        name: product.category.name,
+        slug: product.category.slug,
+      }
       : undefined,
     inStock: true, // Default to true since we don't have stock info
     stock: undefined,
@@ -152,10 +153,10 @@ function SearchComponent(): ReactElement {
     saleInfo:
       product.discount && product.saleEndsAt
         ? {
-            discountPercent: product.discount,
-            endsAt: product.saleEndsAt,
-            saleName: 'Sale',
-          }
+          discountPercent: product.discount,
+          endsAt: product.saleEndsAt,
+          saleName: 'Sale',
+        }
         : undefined,
     featured: product.featured,
     discount: product.discount,
@@ -209,19 +210,19 @@ function SearchComponent(): ReactElement {
             // Normalize product IDs to strings to avoid type mismatches
             const saleProductIds = Array.isArray(saleData.productIds) ? saleData.productIds.map(String) : [];
             const saleCategorySlugs = Array.isArray(saleData.categorySlugs) ? saleData.categorySlugs : [];
-            
+
             console.log('Active sale found:', { salePercent, productCount: saleProductIds.length });
 
             productsData = productsData.map((p: Product) => {
               const productId = String(p._id);
               const inProductList = saleProductIds.includes(productId);
               const inCategory = !!(p.category && saleCategorySlugs.includes(p.category.slug));
-              
+
               if (inProductList || inCategory) {
-                console.log('Applying sale to product:', { 
-                  productId, 
-                  name: p.name, 
-                  discount: salePercent 
+                console.log('Applying sale to product:', {
+                  productId,
+                  name: p.name,
+                  discount: salePercent
                 });
                 return {
                   ...p,
@@ -602,6 +603,7 @@ function SearchComponent(): ReactElement {
                   href={`/product/${product.slug}`}
                   rating={product.rating}
                   discount={product.discount}
+                  variants={product.variants}
                   saleEndsAt={product.saleEndsAt}
                   onQuickView={() => setQuickViewProduct(transformProductForQuickView(product))}
                 />

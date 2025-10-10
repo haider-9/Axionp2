@@ -6,6 +6,62 @@ import { getImageUrl } from '@/lib/utils';
 import Link from 'next/link';
 import { Button } from './ui/button';
 
+interface SubSubVariantOption {
+  label: string;
+  value: string;
+  priceModifier: number;
+  stock: number;
+  image?: string;
+  sku?: string;
+  customProperties?: Record<string, unknown>;
+  specifications?: { name: string; value: string }[];
+}
+
+interface SubSubVariant {
+  name: string;
+  type: 'color' | 'size' | 'text' | 'dropdown';
+  required: boolean;
+  options: SubSubVariantOption[];
+}
+
+interface SubVariantOption {
+  label: string;
+  value: string;
+  priceModifier: number;
+  stock: number;
+  image?: string;
+  sku?: string;
+  subSubVariants?: SubSubVariant[];
+  customProperties?: Record<string, unknown>;
+  specifications?: { name: string; value: string }[];
+}
+
+interface SubVariant {
+  name: string;
+  type: 'color' | 'size' | 'text' | 'dropdown';
+  required: boolean;
+  options: SubVariantOption[];
+}
+
+interface VariantOption {
+  label: string;
+  value: string;
+  priceModifier: number;
+  stock: number;
+  image?: string;
+  sku?: string;
+  subVariants?: SubVariant[] | string;
+  customProperties?: Record<string, unknown>;
+  specifications?: { name: string; value: string }[];
+}
+
+interface Variant {
+  name: string;
+  type: 'color' | 'size' | 'text' | 'dropdown';
+  required: boolean;
+  options: VariantOption[];
+}
+
 interface ProductCardProps {
   id: string;
   name: string;
@@ -17,14 +73,7 @@ interface ProductCardProps {
   stock?: number;
   inStock?: boolean;
   saleEndsAt?: string;
-  variants?: Array<{
-    name: string;
-    options: Array<{
-      label: string;
-      value: string;
-      customProperties?: Record<string, unknown>;
-    }>;
-  }>;
+  variants?: Variant[];
   onQuickView?: () => void;
   onAddToCart?: () => void;
 }
@@ -33,9 +82,11 @@ const ProductCard: React.FC<ProductCardProps> = ({
   name,
   img,
   href,
-  // discount,
+  price,
+  discount,
   saleEndsAt,
   rating = 0,
+  variants,
   onQuickView,
 }) => {
   const [timeLeft, setTimeLeft] = useState<string | null>(null);
@@ -44,26 +95,99 @@ const ProductCard: React.FC<ProductCardProps> = ({
   // Normalize images to always be an array
   const images = Array.isArray(img) ? img : [img];
 
+  // Calculate price range from all nested variants
+  const getPriceRange = () => {
+    if (!variants || variants.length === 0) {
+      return { min: price, max: price, hasRange: false };
+    }
+
+    const allPrices: number[] = [price]; // Start with base price
+
+    const collectPrices = (basePrice: number, variantOptions: VariantOption[]) => {
+      variantOptions.forEach(option => {
+        const currentPrice = basePrice + (option.priceModifier || 0);
+
+        // Check if this option has sub-variants
+        if (option.subVariants && Array.isArray(option.subVariants)) {
+          // Recursively collect prices from sub-variants
+          option.subVariants.forEach(subVariant => {
+            collectSubVariantPrices(currentPrice, subVariant.options);
+          });
+        } else {
+          // This is a leaf node, add the price
+          allPrices.push(currentPrice);
+        }
+      });
+    };
+
+    const collectSubVariantPrices = (basePrice: number, subOptions: SubVariantOption[]) => {
+      subOptions.forEach(subOption => {
+        const currentPrice = basePrice + (subOption.priceModifier || 0);
+
+        // Check if this sub-option has sub-sub-variants
+        if (subOption.subSubVariants && subOption.subSubVariants.length > 0) {
+          // Recursively collect prices from sub-sub-variants
+          subOption.subSubVariants.forEach(subSubVariant => {
+            collectSubSubVariantPrices(currentPrice, subSubVariant.options);
+          });
+        } else {
+          // This is a leaf node, add the price
+          allPrices.push(currentPrice);
+        }
+      });
+    };
+
+    const collectSubSubVariantPrices = (basePrice: number, subSubOptions: SubSubVariantOption[]) => {
+      subSubOptions.forEach(subSubOption => {
+        const currentPrice = basePrice + (subSubOption.priceModifier || 0);
+        allPrices.push(currentPrice);
+      });
+    };
+
+    // Collect all possible prices from all variants
+    variants.forEach(variant => {
+      collectPrices(price, variant.options);
+    });
+
+    // Remove duplicates and find min/max
+    const uniquePrices = [...new Set(allPrices)];
+    const minPrice = Math.min(...uniquePrices);
+    const maxPrice = Math.max(...uniquePrices);
+
+    return {
+      min: minPrice,
+      max: maxPrice,
+      hasRange: minPrice !== maxPrice
+    };
+  };
+
+  const priceRange = getPriceRange();
+  const isProductOnSale = discount !== undefined && discount > 0 && saleEndsAt && new Date(saleEndsAt) > new Date();
+
+  const calculateSalePrice = (originalPrice: number, discountPercent: number) => {
+    return originalPrice - (originalPrice * discountPercent / 100);
+  };
+
   useEffect(() => {
     if (!saleEndsAt) {
       setTimeLeft(null);
       return;
     }
-  
+
     const update = () => {
       const end = new Date(saleEndsAt).getTime();
       const diff = end - Date.now();
-  
+
       if (isNaN(end) || diff <= 0) {
         setTimeLeft('00:00:00');
         return;
       }
-  
+
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
       const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
       const minutes = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
       const seconds = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
-  
+
       if (days > 1) {
         // Show in days if more than 1 day left
         setTimeLeft(`${days}d ${hours}h ${minutes}m ${seconds}s`);
@@ -73,14 +197,11 @@ const ProductCard: React.FC<ProductCardProps> = ({
         setTimeLeft(`${totalHours}:${minutes}:${seconds}`);
       }
     };
-  
+
     update();
     const t = setInterval(update, 1000);
     return () => clearInterval(t);
   }, [saleEndsAt]);
-  
-  // Check if product is on sale
-  // const isProductOnSale = discount !== undefined && discount > 0 && saleEndsAt && new Date(saleEndsAt) > new Date();
 
   return (
     <Link
@@ -111,27 +232,46 @@ const ProductCard: React.FC<ProductCardProps> = ({
       {/* Content */}
       <div className="px-4 py-2 flex flex-col flex-1">
         <h3 className="text-base font-medium text-black leading-snug mb-1 h-12 line-clamp-2">{name}</h3>
-        
 
-
-        {/* <div className="flex items-center gap-2">
+        {/* Price Display */}
+        <div className="flex items-center gap-1 mb-2">
           {isProductOnSale ? (
             <div className="flex flex-col">
-              <div className="flex items-center gap-2">
-                <p className="text-black font-bold text-lg">
-                  Rs. {calculateSalePrice(price, discount || 0).toLocaleString()}
-                </p>
-                <p className="text-gray-500 line-through text-sm">Rs. {price.toLocaleString()}</p>
-                <span className="bg-red-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+              <div className="flex items-center gap-1">
+                {priceRange.hasRange ? (
+                  <>
+                    <p className="text-black font-bold text-sm">
+                      Rs. {calculateSalePrice(priceRange.min, discount || 0).toLocaleString()} - {calculateSalePrice(priceRange.max, discount || 0).toLocaleString()}
+                    </p>
+                    <p className="text-gray-500 line-through text-xs">
+                      Rs. {priceRange.min.toLocaleString()} - {priceRange.max.toLocaleString()}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-black font-bold text-sm">
+                      Rs. {calculateSalePrice(price, discount || 0).toLocaleString()}
+                    </p>
+                    <p className="text-gray-500 line-through text-xs">Rs. {price.toLocaleString()}</p>
+                  </>
+                )}
+                <span className="bg-red-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
                   {discount}% OFF
                 </span>
               </div>
-
             </div>
           ) : (
-            <p className="text-black font-bold text-lg">Rs. {price.toLocaleString()}</p>
+            <>
+              {priceRange.hasRange ? (
+                <p className="text-black font-bold text-sm">
+                  Rs. {priceRange.min.toLocaleString()} - {priceRange.max.toLocaleString()}
+                </p>
+              ) : (
+                <p className="text-black font-bold text-sm">Rs. {price.toLocaleString()}</p>
+              )}
+            </>
           )}
-        </div> */}
+        </div>
 
         {/* Rating Display */}
         <div className="flex items-center justify-between mt-1">

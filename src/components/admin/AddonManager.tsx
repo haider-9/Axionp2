@@ -213,15 +213,18 @@ const AddonManager: React.FC<AddonManagerProps> = ({ addons, onChange }) => {
                           type="number"
                           step="0.01"
                           min="0"
-                          value={option.price}
-                          onChange={(e) =>
-                            updateOption(
-                              addonIndex,
-                              optionIndex,
-                              'price',
-                              parseFloat(e.target.value) || 0,
-                            )
-                          }
+                          value={option.price || ''}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            if (value === '') {
+                              updateOption(addonIndex, optionIndex, 'price', 0);
+                            } else {
+                              const numValue = parseFloat(value);
+                              if (!isNaN(numValue) && numValue >= 0) {
+                                updateOption(addonIndex, optionIndex, 'price', numValue);
+                              }
+                            }
+                          }}
                           placeholder="0.00"
                         />
                       </div>
@@ -243,18 +246,18 @@ const AddonManager: React.FC<AddonManagerProps> = ({ addons, onChange }) => {
                   editingOption?.addonIndex === addonIndex &&
                   editingOption?.optionIndex === optionIndex
                 ) && (
-                  <div className="text-sm text-gray-600">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium">{option.label}</span>
-                      <span className="text-blue-600 font-semibold">
-                        +${option.price.toFixed(2)}
-                      </span>
+                    <div className="text-sm text-gray-600">
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium">{option.label}</span>
+                        <span className="text-blue-600 font-semibold">
+                          +Pkr{option.price.toFixed(2)}
+                        </span>
+                      </div>
+                      {option.description && (
+                        <p className="text-xs text-gray-500 mt-1">{option.description}</p>
+                      )}
                     </div>
-                    {option.description && (
-                      <p className="text-xs text-gray-500 mt-1">{option.description}</p>
-                    )}
-                  </div>
-                )}
+                  )}
               </div>
             ))}
           </div>

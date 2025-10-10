@@ -38,6 +38,38 @@ export default function WishlistPage() {
     images?: string[];
     description?: string;
     discount?: number;
+    variants?: Array<{
+      _id: string;
+      name: string;
+      type: 'color' | 'size' | 'text' | 'dropdown';
+      required: boolean;
+      options: Array<{
+        _id: string;
+        label: string;
+        value: string;
+        priceModifier: number;
+        stock: number;
+        image?: string;
+        sku?: string;
+        subVariants?: Array<{
+          _id: string;
+          name: string;
+          type: 'color' | 'text' | 'size' | 'dropdown';
+          required: boolean;
+          options: Array<{
+            _id: string;
+            label: string;
+            value: string;
+            priceModifier: number;
+            stock: number;
+            sku?: string;
+            specifications: Array<{ name: string; value: string }>;
+          }>;
+        }>;
+        customProperties?: Record<string, unknown>;
+        specifications: Array<{ name: string; value: string }>;
+      }>;
+    }>;
   }
 
   return (
@@ -67,9 +99,10 @@ export default function WishlistPage() {
                     id={item._id}
                     name={item.name}
                     price={item.price}
-                    img={item?.images|| []}
+                    img={item?.images || []}
                     rating={item.rating}
                     href={`/product/${item.slug}`}
+                    variants={item.variants}
                     discount={item.discount}
                   />
                 </div>
@@ -113,8 +146,8 @@ export default function WishlistPage() {
               href="/profile/orders"
               className="inline-flex items-center justify-center border border-[var(--color-logo)] text-[var(--color-logo)] rounded-lg px-6 py-3 font-medium hover:bg-[var(--color-logo)] hover:text-white transition"
             >
-             <span>
-              View Order History
+              <span>
+                View Order History
               </span>
               <ArrowRight className="w-4 h-4 ml-2" />
             </Link>

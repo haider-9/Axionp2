@@ -32,6 +32,38 @@ export interface Product {
   featured: boolean;
   rating: number;
   numReviews: number;
+  variants?: Array<{
+    _id: string;
+    name: string;
+    type: 'color' | 'size' | 'text' | 'dropdown';
+    required: boolean;
+    options: Array<{
+      _id: string;
+      label: string;
+      value: string;
+      priceModifier: number;
+      stock: number;
+      image?: string;
+      sku?: string;
+      subVariants?: Array<{
+        _id: string;
+        name: string;
+        type: 'color' | 'text' | 'size' | 'dropdown';
+        required: boolean;
+        options: Array<{
+          _id: string;
+          label: string;
+          value: string;
+          priceModifier: number;
+          stock: number;
+          sku?: string;
+          specifications: Array<{ name: string; value: string }>;
+        }>;
+      }>;
+      customProperties?: Record<string, unknown>;
+      specifications: Array<{ name: string; value: string }>;
+    }>;
+  }>;
   createdAt: string;
   updatedAt: string;
 }

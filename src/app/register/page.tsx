@@ -143,10 +143,12 @@ export default function RegisterPage() {
         {
           loading: 'Creating your account...',
           success: () => {
+            localStorage.clear()
             // Redirect after successful registration
             setTimeout(() => {
-              router.push(formData.isAdmin ? '/' : '/');
+              router.push(formData.isAdmin ? '/login' : '/login');
             }, 1000);
+            
             return 'Registration successful! Redirecting...';
           },
           error: (err) => {
