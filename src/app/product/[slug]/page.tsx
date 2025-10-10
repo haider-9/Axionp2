@@ -572,10 +572,17 @@ const ProductPage = () => {
         setSaleTimeLeft('00:00:00');
         return;
       }
-      const h = Math.floor(diff / (1000 * 60 * 60));
-      const m = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
-      const s = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
-      setSaleTimeLeft(`${h}:${m}:${s}`);
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
+      const minutes = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
+      const seconds = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+      if (days > 1) {
+        // Show in days if more than 1 day left
+        setSaleTimeLeft(`${days}d ${hours}:${minutes}:${seconds}`);
+      } else {
+        // If exactly 1 day or less, show full countdown in hours
+        setSaleTimeLeft(`${hours}:${minutes}:${seconds}`);
+      }
     };
     update();
     const t = setInterval(update, 1000);
@@ -795,7 +802,7 @@ const ProductPage = () => {
 
               {/* Right - Info */}
               <div>
-                <h1 className="text-2xl md:text-4xl text-black font-semibold">{product?.name}</h1>
+                <h1 className="text-2xl md:text-4xl text-black font-semibold capitalize">{product?.name}</h1>
                 <p className="text-muted-foreground mt-2 line-clamp-4">{product?.description}</p>
 
                 {/* Rating */}
@@ -814,30 +821,6 @@ const ProductPage = () => {
                   <span className="text-gray-500">{product?.numReviews} Reviews</span>
                 </div>
 
-                {/* Price */}
-                <div className="mt-4 flex items-center gap-3">
-                  {isOnSale(Math.max(product?.discount || 0, salePercent || 0)) ? (
-                    <>
-                      <span className="text-3xl font-bold text-blue-700">
-                        Rs.{' '}
-                        {calculateSalePrice(
-                          product?.price || 0,
-                          Math.max(product?.discount || 0, salePercent || 0),
-                        ).toLocaleString()}
-                      </span>
-                      <span className="line-through text-gray-400 text-xl">
-                        Rs. {product?.price.toLocaleString()}
-                      </span>
-                      <span className="bg-red-100 text-red-700 px-2 py-1 rounded-md text-sm font-medium">
-                        {Math.max(product?.discount || 0, salePercent || 0)}% OFF
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-3xl font-bold text-blue-700">
-                      Rs. {product?.price.toLocaleString()}
-                    </span>
-                  )}
-                </div>
                 {saleEndsAt && saleTimeLeft && (
                   <div className="mt-1 text-sm text-red-600 font-medium">
                     ⏰ Ends in {saleTimeLeft}
@@ -950,7 +933,6 @@ const ProductPage = () => {
                 (product?.addons && product.addons.length > 0) ? (
                   <PriceSummary
                     configuration={createProductConfiguration(product)}
-                    basePrice={product.price}
                     discountPercent={Math.max(product?.discount || 0, salePercent || 0)}
                     className="mt-6"
                   />

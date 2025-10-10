@@ -127,6 +127,14 @@ interface ProductDocument {
   reviews: Review[];
   createdAt: Date;
   updatedAt: Date;
+
+  saleInfo?: {
+    discountPercent:number;
+    endsAt:Date;
+    saleName:string;
+    appliesToVariants:boolean;
+  };
+  discount?: number;
 }
 
 const productSchema = new mongoose.Schema<ProductDocument>(

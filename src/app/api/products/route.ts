@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Types } from 'mongoose';
+import mongoose, { Types } from 'mongoose';
 import dbConnect from '@/lib/db';
 import Product from '@/models/Products';
 import Category from '@/models/Category';
-
 // Simplified type definitions to avoid deep type instantiation
 interface SimpleVariantOption {
   _id?: string;
@@ -107,7 +106,8 @@ export async function GET(request: NextRequest) {
 
     const query: {
       featured?: boolean;
-      category?: [];
+      'category.slug'?: string;
+      category?: mongoose.Types.ObjectId | { $eq: mongoose.Types.ObjectId };
       price?: {
         $gte?: number;
         $lte?: number;
@@ -184,14 +184,13 @@ export async function GET(request: NextRequest) {
       query.featured = true;
     }
 
-    // Filter by category if specified
     if (category) {
       try {
         // Find category by slug
         const categoryDoc = await Category.findOne({ slug: category });
         if (categoryDoc) {
-          // Use the category ObjectId for filtering
-          query.category = categoryDoc._id;
+          // Use category _id for querying since it's a reference
+          query.category = { $eq: categoryDoc._id };
         } else {
           // Return empty array if category not found
           return NextResponse.json({
@@ -203,10 +202,10 @@ export async function GET(request: NextRequest) {
       } catch (categoryError) {
         console.error('Error finding category:', categoryError);
         return NextResponse.json({
-          success: true,
-          data: [],
+          success: false,
           message: 'Error finding category',
-        });
+          error: categoryError instanceof Error ? categoryError.message : 'Unknown error',
+        }, { status: 500 });
       }
     }
 

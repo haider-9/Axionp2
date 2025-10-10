@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { ShoppingCart, Star } from 'lucide-react';
-import { getImageUrl, calculateSalePrice } from '@/lib/utils';
+import { getImageUrl } from '@/lib/utils';
 import Link from 'next/link';
 import { Button } from './ui/button';
 
@@ -31,10 +31,9 @@ interface ProductCardProps {
 
 const ProductCard: React.FC<ProductCardProps> = ({
   name,
-  price,
   img,
   href,
-  discount,
+  // discount,
   saleEndsAt,
   rating = 0,
   onQuickView,
@@ -44,12 +43,6 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   // Normalize images to always be an array
   const images = Array.isArray(img) ? img : [img];
-
-  useEffect(() => {
-    // Admin check removed as it's not used in this component
-  }, []);
-
-
 
   useEffect(() => {
     if (!saleEndsAt) {
@@ -87,8 +80,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   }, [saleEndsAt]);
   
   // Check if product is on sale
-  const isProductOnSale =
-    discount !== undefined && discount > 0 && saleEndsAt && new Date(saleEndsAt) > new Date();
+  // const isProductOnSale = discount !== undefined && discount > 0 && saleEndsAt && new Date(saleEndsAt) > new Date();
 
   return (
     <Link
@@ -122,7 +114,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
         
 
 
-        <div className="flex items-center gap-2">
+        {/* <div className="flex items-center gap-2">
           {isProductOnSale ? (
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
@@ -139,7 +131,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
           ) : (
             <p className="text-black font-bold text-lg">Rs. {price.toLocaleString()}</p>
           )}
-        </div>
+        </div> */}
 
         {/* Rating Display */}
         <div className="flex items-center justify-between mt-1">
