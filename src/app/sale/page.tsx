@@ -92,70 +92,60 @@ export default function SalePage() {
     numReviews?: number;
     saleInfo?: {
       discountPercent: number;
-      endsAt: string;
       saleName: string;
     };
     discount?: number;
   } | null>(null);
 
-  // Transform product for QuickView
+  // Transform product for QuickView with variant-based pricing
   const transformProductForQuickView = (
     product: Product & {
       variants?: ProductVariant[];
       inStock?: boolean;
-      stock?: number;
-      numReviews?: number;
+      discount?: number;
+      saleEndsAt?: string | Date;
     },
-  ): {
-    slug: string;
-    _id: string;
-    name: string;
-    price: number;
-    description?: string;
-    images: string[];
-    category?: {
-      name: string;
-      slug?: string;
+  ) => {
+    // Calculate variant prices with sale discount if available
+    const variantsWithSale = product.variants?.map(variant => ({
+      ...variant,
+      options: variant.options.map(option => ({
+        ...option,
+        originalPrice: option.priceModifier,
+        salePrice: sale?.discountPercent
+          ? option.priceModifier * (1 - (sale.discountPercent / 100))
+          : option.priceModifier
+      }))
+    })) || [];
+
+    return {
+      slug: product.slug,
+      _id: product._id,
+      name: product.name,
+      price: product.price,
+      description: product.description,
+      images: product.images || [],
+      category: product.category
+        ? {
+            name: product.category.name,
+            slug: product.category.slug,
+          }
+        : undefined,
+      inStock: product.inStock ?? true,
+      stock: product.stock,
+      rating: product.rating,
+      numReviews: product.numReviews || 0,
+      variants: variantsWithSale,
+      saleInfo: sale
+        ? {
+            discountPercent: sale.discountPercent || 0,
+            endsAt: sale.endsAt,
+            saleName: sale.name
+          }
+        : undefined,
+      discount: sale?.discountPercent
     };
-    inStock: boolean;
-    stock?: number;
-    rating?: number;
-    numReviews?: number;
-    variants?: ProductVariant[];
-    saleInfo?: {
-      discountPercent: number;
-      endsAt: string;
-      saleName: string;
-    };
-    featured?: boolean;
-    discount?: number;
-  } => ({
-    slug: product.slug,
-    _id: product._id,
-    name: product.name,
-    price: product.price,
-    description: product.description,
-    images: product.images || [],
-    category: product.category
-      ? {
-          name: product.category.name,
-          slug: product.category.slug,
-        }
-      : undefined,
-    inStock: product.inStock !== undefined ? product.inStock : true,
-    stock: product.stock,
-    rating: product.rating,
-    numReviews: product.numReviews || 0,
-    variants: product.variants,
-    saleInfo: sale?.discountPercent
-      ? {
-          discountPercent: sale.discountPercent,
-          endsAt: sale.endsAt,
-          saleName: sale.name,
-        }
-      : undefined,
-    discount: sale?.discountPercent,
-  });
+  };
 
   // Load products once
   useEffect(() => {

@@ -189,7 +189,7 @@ export default function ProductsManagement() {
                     <th className="text-left py-3 px-4 font-medium text-gray-600">Product</th>
                     <th className="text-left py-3 px-4 font-medium text-gray-600">Name</th>
                     <th className="text-left py-3 px-4 font-medium text-gray-600">Category</th>
-                    <th className="text-left py-3 px-4 font-medium text-gray-600">Price</th>
+                    {/* <th className="text-left py-3 px-4 font-medium text-gray-600">Price</th> */}
                     <th className="text-left py-3 px-4 font-medium text-gray-600">Actions</th>
                   </tr>
                 </thead>
@@ -231,9 +231,9 @@ export default function ProductsManagement() {
                           {productItem.category?.name || 'Uncategorized'}
                         </td>
                       
-                        <td className="py-4 px-4 font-semibold text-gray-900">
+                        {/* <td className="py-4 px-4 font-semibold text-gray-900">
                           Rs.{productItem.price?.toLocaleString()}
-                        </td>
+                        </td> */}
 
                         <td className="py-4 px-4">
                           <div className="flex items-center gap-2">

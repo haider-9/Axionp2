@@ -73,7 +73,7 @@ interface QuickViewProps {
     variants?: ProductVariant[];
     saleInfo?: {
       discountPercent: number;
-      endsAt: string;
+      endsAt?: string;
       saleName: string;
     };
     featured?: boolean;
@@ -93,15 +93,16 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
   };
 
   // Helper function to calculate sale price
-  const calculateSalePrice = (price: number, discountPercent: number) => {
-    return price - (price * discountPercent) / 100;
-  };
+  // const calculateSalePrice = (price: number, discountPercent: number) => {
+  //   return price - (price * discountPercent) / 100;
+  // };
 
-  // Calculate the final price including all variant price modifiers
-  const finalPrice = useMemo(() => {
+  // Calculate the base price including all variant price modifiers
+  const basePrice = useMemo(() => {
     if (!product) return 0;
-
-    let totalPrice = product.price;
+    
+    // Start with the product's base price
+    let totalPrice = product.price || 0;
 
     // Add price modifiers from selected variants
     selectedVariants.forEach((sv) => {
@@ -135,13 +136,20 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
       }
     });
 
-    // Apply sale discount if exists
-    if (product.saleInfo?.discountPercent) {
-      totalPrice = calculateSalePrice(totalPrice, product.saleInfo.discountPercent);
-    }
-
     return totalPrice;
   }, [product, selectedVariants]);
+
+  // Calculate final price after applying sale discount if applicable
+  const finalPrice = useMemo(() => {
+    if (!product?.saleInfo?.discountPercent) return basePrice;
+    const discountMultiplier = (100 - product.saleInfo.discountPercent) / 100;
+    return basePrice * discountMultiplier;
+  }, [basePrice, product?.saleInfo]);
+  
+  // Calculate discount amount
+  const discountAmount = product?.saleInfo?.discountPercent 
+    ? basePrice - finalPrice 
+    : 0;
 
   // Compute available stock for the selected path
   const availableStock = useMemo(() => {
@@ -410,7 +418,7 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
 
   return (
     <Dialog open={!!product} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="min-w-fit max-w-7xl max-h-[90vh] overflow-hidden p-0 sm:p-6 rounded-lg">
+      <DialogContent className="min-w-fit max-w-7xl max-h-[90vh] overflow-hidden rounded-lg">
         <DialogHeader className="px-4 pt-4 sm:px-6 sm:pt-6 lg:pt-0">
           <DialogTitle className="text-xl md:text-2xl lg:text-3xl font-bold pr-8">
             {product.name}
@@ -488,26 +496,28 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
                   <span className="text-gray-500 text-sm">{product?.numReviews} Review(s)</span>
                 </div>
 
-                {/* Price - Now shows calculated final price */}
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <span className="text-xl sm:text-2xl lg:text-3xl font-bold text-blue-600">
-                      Rs. {finalPrice.toLocaleString()}
-                    </span>
-                    {finalPrice !== product.price && (
-                      <span className="text-sm sm:text-base lg:text-lg text-gray-500 line-through">
-                        Rs. {product.price.toLocaleString()}
-                      </span>
-                    )}
-                  </div>
-                  {product.saleInfo && (
-                    <div className="flex items-center gap-2">
-                      <span className="bg-red-100 text-red-800 text-xs sm:text-sm font-medium px-2 py-0.5 rounded-full">
-                        {product.saleInfo.discountPercent}% OFF
-                      </span>
-                      <span className="text-green-600 font-medium text-sm">
-                        You save Rs. {(product.price - finalPrice).toLocaleString()}
-                      </span>
+                {/* Price with variant breakdown */}
+                <div className="space-y-1">
+                  {product.saleInfo ? (
+                    <>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-blue-600">
+                          Rs. {finalPrice.toFixed(2).replace(/\.00$/, '')}
+                        </span>
+                        <span className="text-sm text-gray-500 line-through">
+                          Rs. {basePrice.toFixed(2).replace(/\.00$/, '')}
+                        </span>
+                        <span className="bg-red-100 text-red-800 text-xs font-medium px-2 py-0.5 rounded-full ml-2">
+                          {product.saleInfo.discountPercent}% OFF
+                        </span>
+                      </div>
+                      <div className="text-sm text-green-600 font-medium">
+                        You save Rs. {discountAmount.toFixed(2).replace(/\.00$/, '')}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-2xl sm:text-3xl font-bold text-blue-600">
+                      Rs. {basePrice.toFixed(2).replace(/\.00$/, '')}
                     </div>
                   )}
                 </div>

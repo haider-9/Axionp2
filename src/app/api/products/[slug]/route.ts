@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Product from '@/models/Products';
+import Sale from '@/models/Sale';
 
 export async function GET(
   request: NextRequest,
@@ -48,14 +49,50 @@ export async function GET(
         );
       }
 
+      // Get active sale
+      const now = new Date();
+      const saleQuery: {
+        active: boolean;
+        $or: Array<{
+          productIds?: string;
+          categorySlugs?: string;
+        }>;
+        endsAt: { $gt: Date };
+      } = {
+        active: true,
+        $or: [
+          { productIds: product._id.toString() }
+        ],
+        endsAt: { $gt: now }
+      };
+
+      // Only add categorySlugs condition if category is populated and has a slug
+      if (product.category && typeof product.category === 'object' && 'slug' in product.category) {
+        saleQuery.$or.push({ categorySlugs: product.category.slug as string });
+      }
+
+      const sale = await Sale.findOne(saleQuery).sort({ createdAt: -1 });
+
       const productData = product.toObject();
+      
+      // Add sale info to product if applicable
+      if (sale) {
+        productData.saleInfo = {
+          discountPercent: sale.discountPercent || 0,
+          endsAt: sale.endsAt,
+          saleName: sale.name,
+          appliesToVariants: true
+        };
+        productData.discount = sale.discountPercent;
+      }
       
       // Ensure consistent data structure for QuickView
       const transformedProduct = {
         ...productData,
         // Add default values for missing properties
         inStock: productData.inStock !== undefined ? productData.inStock : true,
-        stock: productData.stock !== undefined ? productData.stock : 100
+        stock: productData.stock !== undefined ? productData.stock : 100,
+        saleInfo: productData.saleInfo || null
       };
 
       return NextResponse.json({
