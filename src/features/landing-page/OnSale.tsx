@@ -25,13 +25,13 @@ interface ProductVariant {
 interface Product {
   _id: string;
   name: string;
-  description?: string;
+  description: string;
   price: number;
   images: string[];
   slug: string;
   featured?: boolean;
   discount?: number;
-  rating?: number;
+  rating: number;
   category?: {
     name: string;
     slug: string;
@@ -39,7 +39,9 @@ interface Product {
   variants?: ProductVariant[];
   inStock?: boolean;
   stock?: number;
-  numReviews?: number;
+  numReviews: number;
+  colors: string[]; 
+  sizes: string[];
 }
 
 interface SaleConfig {
@@ -70,8 +72,8 @@ const SaleSection = () => {
     };
     inStock: boolean;
     stock?: number;
-    rating?: number;
-    numReviews?: number;
+    rating: number;
+    numReviews: number;
     variants?: ProductVariant[];
     saleInfo?: {
       discountPercent: number;
@@ -99,8 +101,8 @@ const SaleSection = () => {
     };
     inStock: boolean;
     stock?: number;
-    rating?: number;
-    numReviews?: number;
+    rating: number;
+    numReviews: number;
     variants?: ProductVariant[];
     saleInfo?: {
       discountPercent: number;
@@ -298,6 +300,7 @@ const SaleSection = () => {
                     onQuickView={() =>
                       setQuickViewProduct(transformProductForQuickView(product, mapping))
                     }
+                    product={product}
                   />
                 );
               })}

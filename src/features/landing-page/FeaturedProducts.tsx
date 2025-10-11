@@ -36,7 +36,7 @@ interface Product {
   price: number;
   images: string[];
   slug: string;
-  rating?: number;
+  rating: number;
   featured?: boolean;
   discount?: number;
   stock?: number;
@@ -46,6 +46,9 @@ interface Product {
     slug: string;
   };
   variants?: ProductVariant[];
+  numReviews: number;
+  colors: string[];
+  sizes: string[];
 }
 
 const FeaturedProducts = () => {
@@ -185,6 +188,7 @@ const FeaturedProducts = () => {
                     href={`/product/${product.slug}`}
                     variants={product.variants}
                     onQuickView={() => setQuickViewProduct(product)}
+                    product={product}
                   />
                 );
               })}

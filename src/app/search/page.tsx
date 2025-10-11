@@ -606,6 +606,7 @@ function SearchComponent(): ReactElement {
                   variants={product.variants}
                   saleEndsAt={product.saleEndsAt}
                   onQuickView={() => setQuickViewProduct(transformProductForQuickView(product))}
+                  product={product}
                 />
               ))}
             </div>
