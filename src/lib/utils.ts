@@ -1,3 +1,4 @@
+import { Product } from "@/app/product/[slug]/page";
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
 
@@ -71,4 +72,73 @@ export function calculateSalePrice(originalPrice: number, discountPercentage: nu
  */
 export function isOnSale(discountPercentage?: number): boolean {
   return discountPercentage !== undefined && discountPercentage > 0;
+}
+
+/**
+ * Calculates the price range for a product based on its variants
+ * @param {Product} product - The product object containing price and variants
+ * @returns {Object} An object containing:
+ *   - min: The minimum price (number)
+ *   - max: The maximum price (number)
+ *   - range: A formatted string representing the price range (e.g., "10 - 20" or "Free")
+ */
+export function getPriceRange(product: {
+  price: number;
+  variants?: {
+    options: {
+      priceModifier: number;
+    }[];
+  }[];
+  saleInfo?: {
+    discountPercent: number;
+    endsAt?: string;
+    saleName: string;
+  };
+}, discountPercent: number = 1) {
+  // Convert discount percentage to multiplier (e.g., 20% becomes 0.8 for 20% off)
+  const discountMultiplier = 1 - (discountPercent / 100);
+  const basePrice = product.price || 0;
+  
+  // If no variants, return base price with discount applied
+  if (!product.variants || product.variants.length === 0) {
+    const finalPrice = discountPercent === 1 ? basePrice : Math.round(basePrice * discountMultiplier);
+    return {
+      min: finalPrice,
+      max: finalPrice,
+      range: basePrice === 0 ? 'Free' : finalPrice.toLocaleString()
+    };
+  }
+  
+  // Initialize min and max prices with base price
+  let minPrice = basePrice;
+  let maxPrice = basePrice;
+  
+  // First, find the min and max prices without discount
+  product.variants.forEach(variant => {
+    if (variant.options?.length > 0) {
+      variant.options.forEach(option => {
+        const optionPrice = basePrice + (option.priceModifier || 0);
+        if (minPrice === 0 || optionPrice < minPrice) minPrice = optionPrice;
+        if (optionPrice > maxPrice) maxPrice = optionPrice;
+      });
+    }
+  });
+  
+  // Apply discount to min and max prices
+  const minDiscounted = discountPercent === 1 ? minPrice : Math.round(minPrice * discountMultiplier);
+  const maxDiscounted = discountPercent === 1 ? maxPrice : Math.round(maxPrice * discountMultiplier);
+  
+  // Format the range string
+  let range;
+  if (minDiscounted === maxDiscounted) {
+    range = minDiscounted === 0 ? 'Free' : minDiscounted.toLocaleString();
+  } else {
+    range = `${minDiscounted.toLocaleString()} - ${maxDiscounted.toLocaleString()}`;
+  }
+  
+  return {
+    min: minDiscounted,
+    max: maxDiscounted,
+    range: range
+  };
 }

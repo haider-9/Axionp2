@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, JSX } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Star, Heart, Minus, Plus, ShoppingCart } from 'lucide-react';
+import { Star, Heart, Minus, Plus, ShoppingCart, Tag, ClockFading } from 'lucide-react';
 import { ReviewImageUpload } from '@/components/ReviewImageUpload';
 
 interface ReviewType {
@@ -21,7 +21,7 @@ interface ReviewType {
   createdAt: string;
   updatedAt: string;
 }
-import { getImageUrl, calculateSalePrice } from '@/lib/utils';
+import { getImageUrl, getPriceRange } from '@/lib/utils';
 import { useCart } from '@/contexts/CartContext';
 import useWishlist from '@/contexts/WishlistContext';
 import { toast } from 'sonner';
@@ -59,7 +59,7 @@ import { FaWhatsapp } from 'react-icons/fa';
 // /data/products.ts
 
 export interface Product {
-  _id: number;
+  _id: string;
   slug: string;
   subcategories?: string[];
   name: string;
@@ -89,6 +89,11 @@ export interface Product {
     shippingCost?: number;
     estimatedDelivery?: string;
     returnPolicy?: string;
+  };
+  saleInfo?: {
+    discountPercent: number;
+    endsAt: string;
+    saleName: string;
   };
   reviews?: {
     userId: string;
@@ -161,7 +166,7 @@ Please provide me with a detailed quote. Thank you!`,
     image?: string;
   } | null>(null);
   const [reviewsFetched, setReviewsFetched] = useState(false);
-  const [salePercent, setSalePercent] = useState(0);
+const [salePercent, setSalePercent] = useState(0);
   const [saleName, setSaleName] = useState<string | null>(null);
   const [saleEndsAt, setSaleEndsAt] = useState<string | null>(null);
   const [saleTimeLeft, setSaleTimeLeft] = useState<string | null>(null);
@@ -808,6 +813,8 @@ Please provide me with a detailed quote. Thank you!`,
                 <h1 className="text-2xl md:text-4xl text-black font-semibold capitalize">{product?.name}</h1>
                 <p className="text-muted-foreground mt-2 line-clamp-4">{product?.description}</p>
 
+                
+
                 {/* Rating */}
                 <div className="flex items-center mt-3 gap-2">
                   <div className="flex text-yellow-500">
@@ -828,7 +835,7 @@ Please provide me with a detailed quote. Thank you!`,
                 <div className="mt-4">
                   {salePercent > 0 ? (
                     <div className="space-y-1">
-                      <div className="flex items-baseline gap-3">
+                      {/* <div className="flex items-baseline gap-3">
                         <span className="text-3xl font-bold text-blue-600">
                           Rs. {calculateSalePrice(product.price, salePercent).toLocaleString()}
                         </span>
@@ -841,23 +848,24 @@ Please provide me with a detailed quote. Thank you!`,
                       </div>
                       <div className="text-sm text-green-600 font-medium">
                         You save Rs. {(product.price - calculateSalePrice(product.price, salePercent)).toLocaleString()}
-                      </div>
+                      </div> */}
+                      <div className="text-3xl font-bold text-blue-600">Rs. {getPriceRange(product, salePercent).range}</div>
                       {saleName && (
-                        <div className="text-sm text-blue-600 font-medium">
-                          🏷️ {saleName}
+                        <div className="font-medium inline-flex items-center gap-2">
+                          <Tag className='size-4' /> {saleName}
                         </div>
                       )}
                     </div>
                   ) : (
                     <div className="text-3xl font-bold text-blue-600">
-                      Rs. {product.price.toLocaleString()}
+                      Rs. {getPriceRange(product).range}
                     </div>
                   )}
                 </div>
 
                 {saleEndsAt && saleTimeLeft && (
-                  <div className="mt-2 text-sm text-red-600 font-medium">
-                    ⏰ Ends in {saleTimeLeft}
+                  <div className="mt-2 text-sm text-red-600 font-medium inline-flex items-center gap-2">
+                    <ClockFading className='w-4 h-4' /> Ends in {saleTimeLeft}
                   </div>
                 )}
 
@@ -1628,6 +1636,7 @@ Please provide me with a detailed quote. Thank you!`,
                   rating={p.rating}
                   href={`/product/${p.slug}`}
                   discount={p.discount}
+                  product={p}
                 />
               ))}
             </div>

@@ -12,7 +12,7 @@ export const sendPasswordResetEmail = async (email: string, token: string) => {
   const resetUrl = `${process.env.NEXTAUTH_URL}/reset-password?token=${token}`;
   
   const mailOptions = {
-    from: process.env.EMAIL_FROM || 'no-reply@yourapp.com',
+    from: process.env.EMAIL_FROM || 'no-reply@axion.com',
     to: email,
     subject: 'Password Reset Request',
     html: `

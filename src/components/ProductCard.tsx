@@ -5,6 +5,7 @@ import { ShoppingCart, Star } from 'lucide-react';
 import { getImageUrl } from '@/lib/utils';
 import Link from 'next/link';
 import { Button } from './ui/button';
+import { getPriceRange as getProductPriceRange } from '@/lib/utils';
 
 interface SubSubVariantOption {
   label: string;
@@ -76,6 +77,15 @@ interface ProductCardProps {
   variants?: Variant[];
   onQuickView?: () => void;
   onAddToCart?: () => void;
+  product?: {
+    price: number;
+    variants?: Variant[];
+    saleInfo?: {
+      discountPercent: number;
+      endsAt?: string;
+      saleName: string;
+    };
+  };
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({
@@ -88,6 +98,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   rating = 0,
   variants,
   onQuickView,
+  product,
 }) => {
   const [timeLeft, setTimeLeft] = useState<string | null>(null);
   const [hovered, setHovered] = useState(false);
@@ -259,19 +270,23 @@ const ProductCard: React.FC<ProductCardProps> = ({
                   {discount}% OFF
                 </span>
               </div>
+              <p className="text-muted-foreground font-semibold text-sm"> {product ? getProductPriceRange(product, product?.saleInfo?.discountPercent).range : price}</p>
             </div>
           ) : (
-            <>
-              {priceRange.hasRange ? (
-                <p className="text-black font-bold text-sm">
-                  Rs. {priceRange.min.toLocaleString()} - {priceRange.max.toLocaleString()}
-                </p>
-              ) : (
-                <p className="text-black font-bold text-sm">Rs. {price.toLocaleString()}</p>
-              )}
-            </>
+            // <>
+            //   {priceRange.hasRange ? (
+            //     <p className="text-black font-bold text-sm">
+            //       Rs. {priceRange.min.toLocaleString()} - {priceRange.max.toLocaleString()}
+            //     </p>
+            //   ) : (
+            //     <p className="text-black font-bold text-sm">Rs. {price.toLocaleString()}</p>
+            //   )}
+            // </>
+            product && <p className="text-black font-bold text-sm">Rs. {getProductPriceRange(product, product?.saleInfo?.discountPercent).range}</p>
           )}
         </div>
+
+       
 
         {/* Rating Display */}
         <div className="flex items-center justify-between mt-1">

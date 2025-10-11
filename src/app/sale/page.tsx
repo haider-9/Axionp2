@@ -40,16 +40,18 @@ interface ProductVariant {
 type Product = {
   _id: string;
   name: string;
-  description?: string;
+  description: string;
   price: number;
   images: string[];
-  rating?: number;
+  rating: number;
   slug: string;
   category?: { name: string; slug: string } | null;
   variants?: ProductVariant[];
   inStock?: boolean;
   stock?: number;
-  numReviews?: number;
+  numReviews: number;
+  colors: string[];
+  sizes: string[];
 };
 
 type SaleConfig = {
@@ -84,12 +86,12 @@ export default function SalePage() {
     _id: string;
     name: string;
     price: number;
-    description?: string;
+    description: string;
     images: string[];
     category?: { name: string; slug?: string };
     inStock: boolean;
-    rating?: number;
-    numReviews?: number;
+    rating: number;
+    numReviews: number;
     saleInfo?: {
       discountPercent: number;
       saleName: string;
@@ -670,6 +672,7 @@ export default function SalePage() {
                   discount={sale?.discountPercent}
                   saleEndsAt={sale?.endsAt}
                   onQuickView={() => setQuickViewProduct(transformProductForQuickView(product))}
+                  product={product}
                 />
               </div>
             ))}

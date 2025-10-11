@@ -234,7 +234,7 @@ const ProductsPage: React.FC = () => {
             // Apply sale data to products if there's an active sale
             if (saleData && saleData.active) {
               const productsWithSale = result.data.map((product: Product) => {
-                if (saleData.productIds.includes(product._id)) {
+                if (saleData.productIds.includes(product._id.toString())) {
                   return {
                     ...product,
                     saleInfo: {
@@ -436,7 +436,7 @@ const ProductsPage: React.FC = () => {
                       {currentProducts.map((product) => (
                         <ProductCard
                           key={product._id}
-                          id={product._id}
+                          id={product._id.toString()}
                           name={product.name}
                           price={product.price}
                           img={product.images || '/placeholder-product.jpg'}
@@ -446,6 +446,7 @@ const ProductsPage: React.FC = () => {
                           saleEndsAt={product.saleInfo?.endsAt}
                           variants={product?.variants}
                           onQuickView={() => handleQuickView(product)}
+                          product={product}
                         />
                       ))}
                     </div>
