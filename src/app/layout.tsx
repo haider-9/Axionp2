@@ -14,7 +14,7 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://axionlighting.com'),
+  metadataBase: new URL('https://axionlights.com'),
   title: 'Axion Lighting Solutions',
   description:
     'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
       'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
     type: 'website',
     locale: 'en_US',
-    url: 'https://axionlighting.com',
+    url: 'https://axionlights.com',
     siteName: 'Axion Lighting Solutions',
     images: [
       {

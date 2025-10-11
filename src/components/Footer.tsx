@@ -37,7 +37,6 @@ const Footer = () => {
                 >
                   <Facebook className="w-4 h-4 sm:w-5 sm:h-5" />
                 </a>
-              
               </div>
             </div>
 
@@ -146,12 +145,14 @@ const Footer = () => {
                   <span className="text-sm sm:text-base">{process.env.NEXT_PUBLIC_EMAIL}</span>
                 </a>
                 <a
-                  href={`https://maps.app.goo.gl/eYf31R2ZmHysa2GW8`}
+                  href={`https://maps.app.goo.gl/17smj8fbhC46KKyw7`}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex items-start space-x-2 sm:space-x-3"
                 >
                   <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--color-secondary)] mt-1 flex-shrink-0" />
                   <span className=" text-xs sm:text-sm leading-relaxed">
-                    123 Crescent Avenue, Blue Heights, Islamabad, Pakistan 44000
+                    Office 4-6 Basement Bismillah Market I-9/4 Islamabad Pakistan
                   </span>
                 </a>
               </div>
@@ -164,8 +165,15 @@ const Footer = () => {
           <div className="w-full py-4 sm:py-6">
             <div className="max-w-7xl mx-auto">
               <div className="flex flex-row justify-between items-center gap-2 sm:gap-8 text-center sm:text-left">
-                <p className="text-xs sm:text-sm">2025 © Axion All Rights Reserved.</p>
-                <p className="text-xs sm:text-sm">Powered By Synctom.</p>
+               <p> {new Date().getFullYear()} © Axion All Rights Reserved.</p>
+                <p className="text-xs sm:text-sm flex items-center gap-1">
+                  Powered By
+                  <span>
+                    <a href="https://www.synctom.com" target="_blank" className="text-(--color-logo) font-semibold underline">
+                      Synctom
+                    </a>
+                  </span>
+                </p>
               </div>
             </div>
           </div>

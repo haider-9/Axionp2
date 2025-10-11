@@ -1,4 +1,3 @@
-import { Product } from "@/app/product/[slug]/page";
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
 

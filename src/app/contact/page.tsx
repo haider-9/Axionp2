@@ -271,13 +271,18 @@ export default function ContactUs() {
                   </a>
                 </div>
 
-                {/* Address */}
-                <div className="flex flex-col sm:flex-row sm:items-start group">
+                {/* Address (clickable - opens Google Maps at the specified coordinates) */}
+                <a
+                  href={`https://maps.app.goo.gl/17smj8fbhC46KKyw7`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col sm:flex-row sm:items-start group"
+                >
                   <MapPin className="w-6 h-6 text-blue-600 mb-2 sm:mb-0 sm:mr-4 mt-0.5 group-hover:scale-110 transition-transform" />
                   <span className="text-base sm:text-lg font-medium leading-relaxed">
-                    123 Crescent Avenue, Blue Heights, Islamabad, Pakistan 44000
+                    Office 4-6 Basement Bismillah Market I-9/4 Islamabad
                   </span>
-                </div>
+                </a>
 
                 {/* Office Hours */}
                 <div className="flex flex-col sm:flex-row sm:items-center group">
@@ -289,13 +294,12 @@ export default function ContactUs() {
               </div>
 
               {/* Map */}
-              <div className="w-full h-64 sm:h-80 bg-gray-100 overflow-hidden rounded-2xl shadow-lg border border-gray-200">
+              <div className="w-full h-64 sm:h-fit bg-gray-100 overflow-hidden rounded-2xl shadow-lg border border-gray-200">
                 <iframe
-                  src="https://www.openstreetmap.org/export/embed.html?bbox=73.0479%2C33.6844%2C73.0579%2C33.6944&amp;layer=mapnik"
-                  className="w-full h-full border-0"
-                  allowFullScreen
+                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2382.5921284572746!2d73.0645897!3d33.6590544!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x38df9511b11253d5%3A0x3e964fdea6ad9cfe!2sAxion%20Lights!5e1!3m2!1sen!2s!4v1760186170753!5m2!1sen!2s"
+                  width="600"
+                  height="450"
                   loading="lazy"
-                  title="Map"
                 ></iframe>
               </div>
             </div>

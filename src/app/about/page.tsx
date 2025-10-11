@@ -42,21 +42,13 @@ export default function AboutPage() {
               <h2 className="text-xl sm:text-3xl font-bold mb-4 text-[black]">Our Story</h2>
               <div className="space-y-5 text-black/80 text-md sm:text-lg leading-relaxed mb-2 sm:mb-8">
                 <p>
-                  Axion Lighting was founded to bring modern, world‑class lighting to Pakistan.
-                  After experiencing the gap firsthand, our founder—an English graduate—teamed up
-                  with her engineer husband and a trusted friend to make cutting‑edge lighting
-                  accessible, understandable, and reliable.
+                  Axion Lighting was founded in 2019 to bring modern, world-class lighting to Pakistan. Our CEO, Miss Jawariya Farooq joined forces with her engineer husband to make cutting-edge lighting accessible, understandable, and reliable for everyone.
                 </p>
                 <p>
-                  From fiber optic star ceilings to aluminum and silicone profiles, Axion introduces
-                  global‑grade systems that transform homes, offices, and projects. We’re more than
-                  a store—we educate, inspire, and guide customers to make informed choices that
-                  balance beauty, comfort, and efficiency.
+                 From fiber optic star ceilings to sleek aluminum and silicone profiles, Axion brings global-standard systems that can transform homes, offices, and projects. We’re more than just a store we guide and inspire our customers to make choices that balance beauty, comfort, and efficiency.
                 </p>
                 <p>
-                  Our mission is to build lasting relationships through quality products, trusted
-                  services, and creative solutions. With Axion, lighting isn’t just about
-                  brightness—it’s about creating experiences.
+                 Our mission is simple: build lasting relationships through quality products, dependable service, and creative solutions. With Axion, lighting isn’t just about brightness it’s about creating experiences.
                 </p>
               </div>
               {/* Mission, Vision, Values Cards */}
