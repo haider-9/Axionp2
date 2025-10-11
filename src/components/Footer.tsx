@@ -123,6 +123,14 @@ const Footer = () => {
                     Shipping & Return Policy
                   </Link>
                 </li>
+                <li>
+                  <Link
+                    href="/dealers"
+                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
+                  >
+                    Dealer & Distributers
+                  </Link>
+                </li>
               </ul>
             </div>
 

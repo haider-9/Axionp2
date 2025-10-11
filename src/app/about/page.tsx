@@ -42,14 +42,18 @@ export default function AboutPage() {
               <h2 className="text-xl sm:text-3xl font-bold mb-4 text-[black]">Our Story</h2>
               <div className="space-y-5 text-black/80 text-md sm:text-lg leading-relaxed mb-2 sm:mb-8">
                 <p>
-                  Axion Lighting was founded in 2019 to bring modern, world-class lighting to Pakistan. Our CEO, Miss Jawariya Farooq joined forces with her engineer husband to make cutting-edge lighting accessible, understandable, and reliable for everyone.
+                  When our CEO, Miss Jawariya Farooq, a design-driven mind with a deep passion for beautiful spaces, noticed how limited and uninspired lighting options were in Pakistan, she knew something had to change. Together with her engineer husband, she set out to bridge the gap between aesthetic beauty to homes and projects.
                 </p>
                 <p>
-                 From fiber optic star ceilings to sleek aluminum and silicone profiles, Axion brings global-standard systems that can transform homes, offices, and projects. We’re more than just a store we guide and inspire our customers to make choices that balance beauty, comfort, and efficiency.
+                  That vision grew into Axion Lighting — a brand dedicated to making world-class lighting accessible, reliable, and inspiring. What began as a simple idea has evolved into a movement to transform how Pakistan experiences light.
                 </p>
                 <p>
-                 Our mission is simple: build lasting relationships through quality products, dependable service, and creative solutions. With Axion, lighting isn’t just about brightness it’s about creating experiences.
+                  From fiber optic star ceilings that turn interiors into constellations, to sleek aluminum and silicone profiles that define modern architecture, Axion introduces global-grade lighting systems that don’t just illuminate — they elevate.
                 </p>
+                <p>
+                  But Axion is more than a lighting brand; it’s a guide and creative partner. We believe lighting is an art that shapes how people feel, live, and connect.
+                </p>
+                
               </div>
               {/* Mission, Vision, Values Cards */}
             </div>

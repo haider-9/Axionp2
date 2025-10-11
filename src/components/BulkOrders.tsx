@@ -16,41 +16,21 @@ import { AnimatePresence, motion } from 'framer-motion';
 const galleryImages = [
   {
     id: 1,
-    url: '/services-1.jpg',
-    title: 'Lighting Consultation',
-    description:
-      'Get expert guidance from our lighting specialists to choose the perfect solutions for your space.',
+    url: '/smart-light.webp',
+    title: 'Smart Lighting',
+    description: 'Experience the future with our smart lighting solutions and automation systems for your home and business.',
   },
   {
     id: 2,
-    url: '/services-2.jpg',
-    title: 'Modern Fixtures',
-    description: 'Discover our collection of contemporary lighting fixtures for every room.',
+    url: '/consultation.avif',
+    title: 'Lighting Consultation',
+    description: 'Get expert guidance from our lighting specialists to create the perfect ambiance for your space.',
   },
   {
     id: 3,
-    url: '/services-3.jpg',
-    title: 'Smart Lighting',
-    description: 'Experience the future with our smart lighting solutions and automation systems.',
-  },
-  {
-    id: 4,
-    url: '/services-4.jpg',
-    title: 'Outdoor Lighting',
-    description: 'Transform your outdoor spaces with our weather-resistant lighting options.',
-  },
-  {
-    id: 5,
-    url: '/services-5.jpg',
-    title: 'Commercial Solutions',
-    description:
-      'Professional lighting solutions for offices, retail spaces, and commercial buildings.',
-  },
-  {
-    id: 6,
-    url: '/services-6.jpg',
-    title: 'Installation Services',
-    description: 'Expert installation by our certified professionals with warranty coverage.',
+    url: '/landscapping.webp',
+    title: 'Landscape Lighting',
+    description: 'Transform your outdoor spaces with our professional landscape lighting design and installation.',
   },
 ];
 
@@ -81,12 +61,12 @@ export default function ServicesSection() {
   const servicesNumber = process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES;
 
   const servicesMessage = encodeURIComponent(
-    "Hi! I'm interested in your lighting services. Could you please provide more information about your consultation and installation services?"
+    "Hi! I'm interested in your lighting services. Could you please provide more information about your consultation and installation services?",
   );
   const servicesWhatsappLink = `https://wa.me/${servicesNumber}?text=${servicesMessage}`;
 
   const bulkOrderMessage = encodeURIComponent(
-    "Hi! I'm interested in placing a bulk order for lighting products. Could you please provide me with bulk pricing and discount information? I would like to discuss quantities and get a customized quote."
+    "Hi! I'm interested in placing a bulk order for lighting products. Could you please provide me with bulk pricing and discount information? I would like to discuss quantities and get a customized quote.",
   );
   const bulkOrderWhatsappLink = `https://wa.me/${bulkOrderNumber}?text=${bulkOrderMessage}`;
 
@@ -101,8 +81,8 @@ export default function ServicesSection() {
                 key={image.id}
                 className={`relative cursor-pointer transition-all duration-500 ease-in-out flex-shrink-0 rounded-2xl overflow-hidden ${
                   selectedImage === index
-                    ? 'w-48 sm:w-56 md:w-60 lg:w-80 h-56 sm:h-64 md:h-72 lg:h-80'
-                    : 'w-6 sm:w-8 md:w-10 h-56 sm:h-64 md:h-72 lg:h-80'
+                    ? 'w-60 sm:w-72 md:w-96 lg:w-[32rem] h-64 sm:h-72 md:h-80 lg:h-96'
+                    : 'w-8 sm:w-10 md:w-12 h-64 sm:h-72 md:h-80 lg:h-96'
                 }`}
               >
                 <div

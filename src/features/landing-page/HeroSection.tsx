@@ -9,25 +9,37 @@ const HeroSection = () => {
     <section className="relative flex items-center justify-center min-h-[70vh] sm:min-h-[80vh]">
       {/* Background Image */}
       <div className="absolute inset-0 -z-10">
-        <Image
-          src="/hero-image.jpg"
-          alt="Axion smart lighting hero"
-          fill
-          priority
-          className="object-cover brightness-50"
+        <video
+          src="/hero-video.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          poster="/hero-image.jpg"
+          className="w-full h-full object-cover "
+          // onError={(e) => {
+          //   e.currentTarget.style.display = 'none';
+          //   document.querySelector('.fallback-bg')?.classList.remove('hidden');
+          // }}
         />
-        {/* subtle darken for readability */}
-        <div className="absolute inset-0 bg-black/30" />
+        {/* Fallback background for video error */}
+        <div
+          className="fallback-bg hidden absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{ backgroundImage: 'url(/hero-image.jpg)' }}
+        />
+        {/* Overlay for better text contrast */}
+        {/* <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-black/40 to-black/50" /> */}
       </div>
 
       {/* Content */}
-      <div className="max-w-[85rem] mx-auto px-4 sm:px-6 w-full">
+      {/* <div className="max-w-[85rem] mx-auto px-4 sm:px-6 w-full">
         <div className="max-w-3xl text-center mx-auto text-white space-y-6 sm:space-y-8">
           <h1 className="font-semibold leading-tight text-3xl sm:text-4xl md:text-5xl lg:text-6xl">
             Illuminate Your World with <span className="text-[#3FA9F5]">Axion</span>
           </h1>
           <p className="text-white/90 text-sm sm:text-base md:text-lg">
-            Smart lighting redefined — blending elegance, efficiency, and innovation to brighten your world.
+            Smart lighting redefined — blending elegance, efficiency, and innovation to brighten
+            your world.
           </p>
           <div>
             <Link
@@ -41,7 +53,7 @@ const HeroSection = () => {
             </Link>
           </div>
         </div>
-      </div>
+      </div> */}
     </section>
   );
 };

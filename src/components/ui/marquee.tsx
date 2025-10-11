@@ -4,6 +4,7 @@ import type { HTMLAttributes } from 'react';
 import type { MarqueeProps as FastMarqueeProps } from 'react-fast-marquee';
 import FastMarquee from 'react-fast-marquee';
 import { cn } from '@/lib/utils';
+import React from 'react';
 
 export type MarqueeProps = HTMLAttributes<HTMLDivElement>;
 
