@@ -56,7 +56,7 @@ export const useLocalAuth = () => {
     verifyAuth();
   }, []);
 
-  const signIn = async (email: string, password: string) => {
+  const signIn = async (email: string, password: string, options: { otp?: string } = {}) => {
     try {
       // Basic validation
       if (!email || !password) {
@@ -67,6 +67,7 @@ export const useLocalAuth = () => {
         redirect: false,
         email: email.trim(),
         password: password.trim(),
+        ...(options.otp && { otp: options.otp.trim() }),
         callbackUrl: '/',
       });
 
@@ -80,6 +81,11 @@ export const useLocalAuth = () => {
           errorMessage = 'No account found with this email';
         } else if (result.error.includes('password')) {
           errorMessage = 'Invalid password';
+        } else if (result.error.includes('OTP_REQUIRED')) {
+          errorMessage = 'OTP_REQUIRED';
+          return { success: false, error: errorMessage };
+        } else if (result.error.includes('INVALID_OTP')) {
+          errorMessage = 'Invalid or expired OTP. Please try again.';
         } else if (result.error.includes('configuration')) {
           errorMessage = 'Authentication service is not properly configured';
         } else if (result.error.includes('CallbackRouteError')) {

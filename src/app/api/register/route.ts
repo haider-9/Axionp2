@@ -2,10 +2,14 @@ import { NextResponse } from 'next/server';
 import * as bcrypt from 'bcryptjs';
 import clientPromise from '@/lib/mongodb';
 
+// In-memory store for OTPs (in production, use Redis or database)
+const otpStore = new Map<string, { otp: string; expiresAt: Date }>();
+
 interface RegisterData {
   email: string;
   password: string;
   name: string;
+  otp: string;
   isAdmin?: boolean;
   avatar?: {
     url: string;
@@ -13,16 +17,51 @@ interface RegisterData {
   };
 }
 
+// API to verify OTP
+const OTP_VALID_MINUTES = 10;
+
 export async function POST(request: Request) {
   try {
-    const { email, password, name, isAdmin, avatar }: RegisterData = await request.json();
+    const { email, password, name, otp, isAdmin, avatar }: RegisterData = await request.json();
 
-    if (!email || !password || !name) {
+    if (!email || !password || !name || !otp) {
       return NextResponse.json(
-        { error: 'Email, password, and name are required' },
+        { error: 'Email, password, name, and OTP are required' },
         { status: 400 }
       );
     }
+
+    // Verify OTP
+    const otpData = otpStore.get(email);
+    const currentTime = new Date();
+    
+    if (!otpData) {
+      return NextResponse.json(
+        { error: 'No OTP found for this email. Please request a new one.' },
+        { status: 400 }
+      );
+    }
+
+    if (otpData.otp !== otp) {
+      return NextResponse.json(
+        { error: 'Invalid OTP. Please check and try again.' },
+        { status: 400 }
+      );
+    }
+
+    if (currentTime > otpData.expiresAt) {
+      otpStore.delete(email);
+      return NextResponse.json(
+        { error: 'OTP has expired. Please request a new one.' },
+        { status: 400 }
+      );
+    }
+
+    // Clear the OTP after successful verification
+    otpStore.delete(email);
+    
+    // Continue with user registration
+    const registrationTime = new Date();
 
     const client = await clientPromise;
     const db = client.db();
@@ -42,16 +81,14 @@ export async function POST(request: Request) {
 
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 12);
-    const now = new Date();
-
     // Prepare user data
     const userData = {
       name,
       email,
       password: hashedPassword,
       avatar: avatar || null,
-      createdAt: now,
-      updatedAt: now,
+      createdAt: registrationTime,
+      updatedAt: registrationTime,
       emailVerified: false,
       isActive: true
     };
@@ -64,7 +101,7 @@ export async function POST(request: Request) {
         ...userData,
         role: 'admin',
         permissions: ['read', 'write', 'delete', 'manage_users', 'manage_products'],
-        lastActive: now
+        lastActive: registrationTime
       });
     } else {
       // Create regular user

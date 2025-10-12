@@ -9,7 +9,7 @@ export interface VariantOption {
   image?: string;
   sku?: string;
   // Sub-variants for nested variant structure - can be string (text format) or array (complex format)
-  subVariants?: SubVariant[] | string;
+  subVariants?: SubVariant[];
   // Flexible custom properties - can be any type
   customProperties?: Record<string, unknown>;
   specifications: { name: string; value: string }[];

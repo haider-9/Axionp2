@@ -286,8 +286,6 @@ const ProductCard: React.FC<ProductCardProps> = ({
           )}
         </div>
 
-       
-
         {/* Rating Display */}
         <div className="flex items-center justify-between mt-1">
           <div className="flex items-center gap-1">

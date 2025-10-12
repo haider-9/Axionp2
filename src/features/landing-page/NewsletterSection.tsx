@@ -13,7 +13,7 @@ const NewsletterSection = () => {
           src="/collection-3.jpg"
           alt="Newsletter background"
           fill
-          className="object-cover brightness-40 group-hover:brightness-150 transition-all"
+          className="object-cover brightness-40 group-hover:brightness-125 transition-all duration-700"
         />
         {/* Dark overlay */}
         {/* <div className="absolute inset-0 bg-black/60"></div> */}
