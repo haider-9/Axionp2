@@ -57,7 +57,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Invalid endsAt datetime' }, { status: 400 });
     }
 
-    // Note: Do not deactivate existing active sales; allow multiple concurrent sales
+    // Deactivate all existing active sales before creating a new one
+    await Sale.updateMany({ active: true }, { $set: { active: false } });
 
     const pct = typeof discountPercent === 'number' && discountPercent >= 0 ? Math.min(95, Math.max(0, Math.round(discountPercent))) : 0;
     console.log('Creating sale with discountPercent:', pct); // Debug log
@@ -123,6 +124,11 @@ export async function PUT(request: NextRequest) {
 
     const pct = typeof discountPercent === 'number' && discountPercent >= 0 ? Math.min(95, Math.max(0, Math.round(discountPercent))) : 0;
     const isActive = typeof active === 'boolean' ? active : true;
+
+    // Deactivate all other active sales when updating this one to active
+    if (isActive) {
+      await Sale.updateMany({ _id: { $ne: _id }, active: true }, { $set: { active: false } });
+    }
 
     const updated = await Sale.findByIdAndUpdate(
       _id,

@@ -30,6 +30,7 @@ import QuickView from '@/components/QuickView';
 import { AnimatePresence, motion } from 'framer-motion';
 import Loading from '@/loading';
 import PageHeader from '@/components/PageHeader';
+import YouMayAlsoLike from '@/components/YouMayAlsoLike';
 import VariantSelector from '@/components/VariantSelector';
 import AddonSelector from '@/components/AddonSelector';
 import PriceSummary from '@/components/PriceSummary';
@@ -680,11 +681,11 @@ Please provide me with a detailed quote. Thank you!`,
           prev.map((product) =>
             product.slug === productSlug
               ? {
-                  ...product,
-                  reviews: result.data.reviews || [],
-                  rating: result.data.rating || 0,
-                  numReviews: result.data.numReviews || 0,
-                }
+                ...product,
+                reviews: result.data.reviews || [],
+                rating: result.data.rating || 0,
+                numReviews: result.data.numReviews || 0,
+              }
               : product,
           ),
         );
@@ -781,11 +782,10 @@ Please provide me with a detailed quote. Thank you!`,
                         width={70}
                         height={70}
                         onClick={() => setSelectedImage(img)}
-                        className={`rounded-lg cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${
-                          selectedImage === img
-                            ? 'border-blue-600 ring-2 ring-blue-300'
-                            : 'border-gray-300'
-                        }`}
+                        className={`rounded-lg cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${selectedImage === img
+                          ? 'border-blue-600 ring-2 ring-blue-300'
+                          : 'border-gray-300'
+                          }`}
                         style={{
                           boxShadow: selectedImage === img ? '0 0 0 2px #2563eb' : undefined,
                         }}
@@ -899,11 +899,10 @@ Please provide me with a detailed quote. Thank you!`,
                           {product.colors.map((c, index) => (
                             <button
                               key={`color-${c}-${index}`}
-                              className={`w-10 h-10 rounded-full border-2 shadow-md hover:scale-110 transition-all duration-200 ${
-                                selectedColor === c
-                                  ? 'ring-2 ring-blue-600 ring-offset-2 border-blue-600'
-                                  : 'border-gray-300 hover:border-gray-400'
-                              }`}
+                              className={`w-10 h-10 rounded-full border-2 shadow-md hover:scale-110 transition-all duration-200 ${selectedColor === c
+                                ? 'ring-2 ring-blue-600 ring-offset-2 border-blue-600'
+                                : 'border-gray-300 hover:border-gray-400'
+                                }`}
                               style={{
                                 backgroundColor: c,
                                 boxShadow:
@@ -927,11 +926,10 @@ Please provide me with a detailed quote. Thank you!`,
                           {product.sizes.map((s, index) => (
                             <button
                               key={`size-${s}-${index}`}
-                              className={`px-4 py-2 border rounded-lg ${
-                                selectedSize === s
-                                  ? 'border-blue-600 text-blue-600'
-                                  : 'border-gray-300'
-                              }`}
+                              className={`px-4 py-2 border rounded-lg ${selectedSize === s
+                                ? 'border-blue-600 text-blue-600'
+                                : 'border-gray-300'
+                                }`}
                               onClick={() => setSelectedSize(s)}
                             >
                               {s}
@@ -963,16 +961,16 @@ Please provide me with a detailed quote. Thank you!`,
 
                 {/* Price Summary - Only show for products with variants or addons */}
                 {(product?.variants && product.variants.length > 0) ||
-                (product?.addons && product.addons.length > 0) ? (
+                  (product?.addons && product.addons.length > 0) ? (
                   <PriceSummary
                     configuration={createProductConfiguration(product)}
                     discountPercent={Math.max(product?.discount || 0, salePercent || 0)}
                     saleInfo={
                       salePercent > 0
                         ? {
-                            discountPercent: salePercent,
-                            appliesToVariants: true,
-                          }
+                          discountPercent: salePercent,
+                          appliesToVariants: true,
+                        }
                         : undefined
                     }
                     className="mt-6"
@@ -1200,7 +1198,6 @@ Please provide me with a detailed quote. Thank you!`,
                             saleName: saleName ?? undefined,
                             salePercent: salePercent || undefined,
                           });
-                          toast.success('Added to cart successfully!');
                         } catch (error) {
                           console.error('Error adding to cart:', error);
                           toast.error('Failed to add item to cart. Please try again.');
@@ -1214,9 +1211,9 @@ Please provide me with a detailed quote. Thank you!`,
                       variant="outline"
                       disabled={Boolean(
                         user?.isAdmin ||
-                          user?.role === 'order admin' ||
-                          user?.role === 'admin' ||
-                          !userData,
+                        user?.role === 'order admin' ||
+                        user?.role === 'admin' ||
+                        !userData,
                       )}
                       onClick={async (e: React.MouseEvent) => {
                         e.preventDefault();
@@ -1280,9 +1277,8 @@ Please provide me with a detailed quote. Thank you!`,
             {['description', 'reviews', 'shipping'].map((tab) => (
               <button
                 key={`tab-${tab}`}
-                className={`pb-3 font-semibold capitalize ${
-                  activeTab === tab ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'
-                }`}
+                className={`pb-3 font-semibold capitalize ${activeTab === tab ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'
+                  }`}
                 onClick={() => setActiveTab(tab)}
               >
                 {tab}
@@ -1620,39 +1616,14 @@ Please provide me with a detailed quote. Thank you!`,
           </div>
         </div>
 
-        {/* Related Products */}
-        {/* {relatedProducts.length > 0 && (
-          <>
-            <h2 className="text-2xl font-bold mt-12 mb-6">You may also like</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {relatedProducts.map((p) => (
-                <ProductCard
-                  key={`related-${p._id}-${p.slug}`}
-                  id={p._id.toString()}
-                  name={p.name}
-                  price={p.price}
-                  img={p.images || []}
-                  rating={p.rating}
-                  href={`/product/${p.slug}`}
-                  discount={p.discount}
-                  product={p}
-                  onQuickView={() => {
-                    setQuickViewProduct(p);
-                    setShowQuickView(true);
-                  }}
-                />
-              ))}
-            </div>
-            <div className="mt-6 text-center">
-              <Link
-                href={`/category/${fetchedproduct[0]?.category || ''}`}
-                className="inline-block px-5 py-2 rounded-md bg-(--color-logo) hover:bg-(--color-logo)/90 text-white"
-              >
-                View more in this category
-              </Link>
-            </div>
-          </>
-        )} */}
+        {/* You May Also Like */}
+        {fetchedproduct.length > 0 && (
+          <YouMayAlsoLike
+            currentProductId={fetchedproduct[0]._id}
+            categorySlug={typeof fetchedproduct[0].category === 'string' ? fetchedproduct[0].category : fetchedproduct[0].category}
+            limit={4}
+          />
+        )}
 
         {showQuickView && (
           <QuickView product={quickViewProduct} onClose={() => setShowQuickView(false)} />
@@ -1700,11 +1671,10 @@ Please provide me with a detailed quote. Thank you!`,
                         className="focus:outline-none"
                       >
                         <Star
-                          className={`w-8 h-8 ${
-                            star <= reviewData.rating
-                              ? 'text-yellow-400 fill-current'
-                              : 'text-gray-300'
-                          }`}
+                          className={`w-8 h-8 ${star <= reviewData.rating
+                            ? 'text-yellow-400 fill-current'
+                            : 'text-gray-300'
+                            }`}
                         />
                       </button>
                     ))}

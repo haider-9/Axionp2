@@ -79,19 +79,19 @@ const FeaturedProducts = () => {
         fetch('/api/products?featured=true&limit=12'), // Increased limit to ensure we get enough products after filtering
         fetch('/api/sale')
       ]);
-      
+
       const productsResult = await productsResponse.json();
       const saleResult = await saleResponse.json();
-      
+
       if (productsResult.success) {
         let featuredProducts = productsResult.data;
-        
+
         // If there's an active sale, filter out products that are on sale
         if (saleResult.success && saleResult.data?.productIds?.length > 0) {
           const saleProductIds = new Set(saleResult.data.productIds);
           featuredProducts = featuredProducts.filter((product: Product) => !saleProductIds.has(product._id));
         }
-        
+
         // Take only the first 6 products after filtering
         setProducts(featuredProducts.slice(0, 6));
       } else {
@@ -163,7 +163,7 @@ const FeaturedProducts = () => {
           </div>
         ) : (
           <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3  gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3  gap-6">
               {products.map((product) => {
                 // Check if product is in current sale
                 const isInSale = currentSale && (
@@ -172,7 +172,7 @@ const FeaturedProducts = () => {
                 );
                 const saleDiscount = isInSale ? currentSale.discountPercent : 0;
                 const finalDiscount = Math.max(product.discount || 0, saleDiscount);
-                
+
                 return (
                   <ProductCard
                     key={product._id}
@@ -197,7 +197,7 @@ const FeaturedProducts = () => {
             <div className="flex mt-10 justify-center">
               <Link
                 href="/products"
-               className="inline-flex items-center justify-center bg-[var(--color-logo)] text-white px-4 py-2 sm:px-6 sm:py-3 rounded-lg font-medium shadow-md transition-colors group text-sm sm:text-base"
+                className="inline-flex items-center justify-center bg-[var(--color-logo)] text-white px-4 py-2 sm:px-6 sm:py-3 rounded-lg font-medium shadow-md transition-colors group text-sm sm:text-base"
               >
                 View All Products
                 <ArrowRight className="w-4 h-4 mt-1" />
@@ -206,10 +206,10 @@ const FeaturedProducts = () => {
           </>
         )}
       </div>
-      
+
       {/* Quick View Modal */}
       {quickViewProduct && (
-        <QuickView 
+        <QuickView
           product={{
             ...quickViewProduct,
             inStock: quickViewProduct.inStock || (quickViewProduct.stock ?? 0) > 0,
@@ -219,11 +219,12 @@ const FeaturedProducts = () => {
               type: variant.type as 'color' | 'text' | 'size' | 'dropdown',
               options: variant.options.map(option => ({
                 ...option,
+                type: variant.type as 'color' | 'text' | 'size' | 'dropdown',
                 specifications: option.specifications || []
               }))
             }))
-          }} 
-          onClose={() => setQuickViewProduct(null)} 
+          }}
+          onClose={() => setQuickViewProduct(null)}
         />
       )}
     </div>
