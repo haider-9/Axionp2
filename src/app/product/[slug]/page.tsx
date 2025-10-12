@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, JSX } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Star, Heart, Minus, Plus, ShoppingCart, Tag, ClockFading } from 'lucide-react';
+import { Star, Heart, Minus, Plus, ShoppingCart, Tag, ClockFading, Eye } from 'lucide-react';
 import { ReviewImageUpload } from '@/components/ReviewImageUpload';
 
 interface ReviewType {
@@ -26,6 +26,7 @@ import { useCart } from '@/contexts/CartContext';
 import useWishlist from '@/contexts/WishlistContext';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import QuickView from '@/components/QuickView';
 import { AnimatePresence, motion } from 'framer-motion';
 import Loading from '@/loading';
 import PageHeader from '@/components/PageHeader';
@@ -143,12 +144,11 @@ Please provide me with a detailed quote. Thank you!`,
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('description');
-  const [quantity, setQuantity] = useState(1);
-  const [selectedColor, setSelectedColor] = useState('');
-  const [selectedSize, setSelectedSize] = useState('');
   const [selectedVariants, setSelectedVariants] = useState<SelectedVariant[]>([]);
   const [selectedAddons, setSelectedAddons] = useState<SelectedAddon[]>([]);
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [showQuickView, setShowQuickView] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [reviewData, setReviewData] = useState<{
     rating: number;
     comment: string;
@@ -172,6 +172,20 @@ const [salePercent, setSalePercent] = useState(0);
   const [saleTimeLeft, setSaleTimeLeft] = useState<string | null>(null);
   const [selectedReview, setSelectedReview] = useState<ReviewType | null>(null);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const [quantity, setQuantity] = useState(1);
+  const [selectedColor, setSelectedColor] = useState('');
+  const [selectedSize, setSelectedSize] = useState('');
+
+  // Handle quantity changes
+  const handleQuantityChange = (newQuantity: number) => {
+    if (newQuantity < 1) return;
+    const product = fetchedproduct[0];
+    const maxStock = typeof product?.stock === 'number' ? product.stock : Infinity;
+    if (newQuantity > maxStock) {
+      return;
+    }
+    setQuantity(newQuantity);
+  };
 
   // Convert URLs inside plain text into clickable links
   const linkifyText = (text: string): (string | JSX.Element)[] => {
@@ -400,23 +414,7 @@ const [salePercent, setSalePercent] = useState(0);
         if (result.success && result.data) {
           const relatedData = result.data
             .filter((p: Product) => p.slug !== slug)
-            .slice(0, 5)
-            .map((productData: Product) => ({
-              _id: productData._id,
-              slug: productData.slug,
-              name: productData.name,
-              description: productData.description,
-              price: productData.price,
-              oldPrice: productData.oldPrice,
-              discount: productData.discount,
-              rating: productData.rating || 0,
-              numReviews: productData.numReviews || 0,
-              colors: productData.colors || ['#ffffff'],
-              sizes: productData.sizes || ['Standard'],
-              images: productData.images || [],
-              category: productData.category || '',
-              related: [],
-            }));
+            .slice(0, 5);
 
           setRelatedProducts(relatedData);
         }
@@ -813,8 +811,6 @@ const [salePercent, setSalePercent] = useState(0);
                 <h1 className="text-2xl md:text-4xl text-black font-semibold capitalize">{product?.name}</h1>
                 <p className="text-muted-foreground mt-2 line-clamp-4">{product?.description}</p>
 
-                
-
                 {/* Rating */}
                 <div className="flex items-center mt-3 gap-2">
                   <div className="flex text-yellow-500">
@@ -831,8 +827,8 @@ const [salePercent, setSalePercent] = useState(0);
                   <span className="text-gray-500">{product?.numReviews} Reviews</span>
                 </div>
 
-                {/* Price Display */}
-                <div className="mt-4">
+                {/* Price Display - Currently this is hidden */}
+                <div className="mt-4 hidden">
                   {salePercent > 0 ? (
                     <div className="space-y-1">
                       {/* <div className="flex items-baseline gap-3">
@@ -1637,6 +1633,10 @@ const [salePercent, setSalePercent] = useState(0);
                   href={`/product/${p.slug}`}
                   discount={p.discount}
                   product={p}
+                  onQuickView={() => {
+                    setQuickViewProduct(p);
+                    setShowQuickView(true);
+                  }}
                 />
               ))}
             </div>
@@ -1649,6 +1649,13 @@ const [salePercent, setSalePercent] = useState(0);
               </Link>
             </div>
           </>
+        )}
+
+        {showQuickView && (
+          <QuickView 
+            product={quickViewProduct} 
+            onClose={() => setShowQuickView(false)} 
+          />
         )}
 
         {/* Review Modal */}

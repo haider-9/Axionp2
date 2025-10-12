@@ -13,6 +13,7 @@ import type {
   ProductConfiguration,
   Variant,
   SubSubVariantOption,
+  VariantOption,
 } from '@/lib/productVariants';
 import { calculateAvailableStock } from '@/lib/productVariants';
 import VariantSelector from '@/components/VariantSelector';
@@ -47,11 +48,11 @@ interface ProductVariantOption {
 }
 
 interface ProductVariant {
+  _id: string;
   name: string;
   type: 'color' | 'text' | 'size' | 'dropdown';
   required: boolean;
-  options: ProductVariantOption[];
-  _id: string;
+  options: VariantOption[];
 }
 
 interface QuickViewProps {
@@ -62,7 +63,7 @@ interface QuickViewProps {
     price: number;
     description?: string;
     images: string[];
-    category?: {
+    category?: string | {
       name: string;
       slug?: string;
     };
@@ -418,7 +419,7 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
 
   return (
     <Dialog open={!!product} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="min-w-fit max-w-7xl max-h-[90vh] overflow-hidden rounded-lg">
+      <DialogContent className="min-w-[90vw] md:min-w-[65vw] max-w-7xl max-h-[90vh] overflow-hidden rounded-lg">
         <DialogHeader className="px-4 pt-4 sm:px-6 sm:pt-6 lg:pt-0">
           <DialogTitle className="text-xl md:text-2xl lg:text-3xl font-bold pr-8">
             {product.name}
@@ -507,7 +508,9 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
                         <span className="text-sm text-gray-500 line-through">
                           Rs. {basePrice.toFixed(2).replace(/\.00$/, '')}
                         </span>
-                       
+                        <span className="bg-red-100 text-red-800 text-xs font-medium px-2 py-0.5 rounded-full ml-2">
+                          {product.saleInfo.discountPercent}% OFF
+                        </span>
                       </div>
                       <div className="text-sm text-green-600 font-medium">
                         You save Rs. {discountAmount.toFixed(2).replace(/\.00$/, '')}
@@ -583,7 +586,7 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
                 <div className="grid gap-4 text-sm text-gray-600 border-t border-gray-200 pt-4">
                   <div>
                     <span className="font-medium">Category:</span>{' '}
-                    <span>{product.category?.name || 'N/A'}</span>
+                    <span>{(typeof product.category === 'string' ? product.category : product.category?.name) || 'N/A'}</span>
                   </div>
                   <div>
                     <span className="font-medium">Availability:</span>{' '}

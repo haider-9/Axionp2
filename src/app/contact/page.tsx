@@ -55,8 +55,10 @@ export default function ContactUs() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
 
+    // Original form submission logic (commented out)
+    /*
+    if (isSubmitting) return;
     setIsSubmitting(true);
 
     try {
@@ -79,7 +81,6 @@ export default function ContactUs() {
 
       if (result.success) {
         toast.success(result.message || 'Message sent successfully!');
-        // Reset form
         setFormData({
           fullName: '',
           email: '',
@@ -98,6 +99,29 @@ export default function ContactUs() {
       toast.error('Failed to send message. Please try again.');
     } finally {
       setIsSubmitting(false);
+    }
+    */
+
+    // WhatsApp integration
+    if (!formData.fullName || !formData.email || !formData.message) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    const message = `New Contact Form Submission:%0A%0A` +
+      `*Name:* ${formData.fullName}%0A` +
+      `*Email:* ${formData.email}%0A` +
+      (formData.company ? `*Company:* ${formData.company}%0A` : '') +
+      (formData.inquiryType ? `*Inquiry Type:* ${formData.inquiryType}%0A` : '') +
+      (formData.budgetRange ? `*Budget Range:* ${formData.budgetRange}%0A` : '') +
+      (formData.cityCountry ? `*City/Country:* ${formData.cityCountry}%0A` : '') +
+      (formData.contactMethod ? `*Preferred Contact Method:* ${formData.contactMethod}%0A` : '') +
+      `*Message:*%0A${formData.message}`;
+
+    const url = `https://wa.me/${process.env.NEXT_PUBLIC_PHONE}?text=${encodeURIComponent(message)}`;
+    const newTab = window.open(url, '_blank');
+    if (!newTab) {
+      alert('Please allow pop-ups for this website');
     }
   };
   return (
@@ -160,7 +184,7 @@ export default function ContactUs() {
                   >
                     <SelectTrigger
                       id="inquiry-type"
-                      className="h-12 transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg"
+                      className="w-full h-12 transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg"
                     >
                       <SelectValue placeholder="Select Inquiry Type" />
                     </SelectTrigger>
@@ -178,7 +202,7 @@ export default function ContactUs() {
                   >
                     <SelectTrigger
                       id="budget-range"
-                      className="h-12 transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg"
+                      className="w-full h-12 transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg"
                     >
                       <SelectValue placeholder="Select Budget Range" />
                     </SelectTrigger>
@@ -195,7 +219,7 @@ export default function ContactUs() {
                   >
                     <SelectTrigger
                       id="city-country"
-                      className="h-12 transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg"
+                      className="w-full h-12 transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg"
                     >
                       <SelectValue placeholder="Select City/Country" />
                     </SelectTrigger>
@@ -233,7 +257,7 @@ export default function ContactUs() {
                   disabled={isSubmitting}
                   className="w-full h-12 bg-[var(--color-logo)] hover:bg-[var(--color-logo)] text-white font-semibold rounded-lg transition-colors duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isSubmitting ? 'Sending...' : 'Send Message Now'}
+                  {isSubmitting ? 'Sending...' : 'Send via WhatsApp'}
                 </Button>
               </div>
             </form>
@@ -256,7 +280,7 @@ export default function ContactUs() {
                     href={`tel:${process.env.NEXT_PUBLIC_PHONE}`}
                     className="text-base sm:text-lg font-medium break-all"
                   >
-                    {process.env.NEXT_PUBLIC_PHONE}
+                    {process.env.NEXT_PUBLIC_PHONE?.startsWith('0') ? `+92${process.env.NEXT_PUBLIC_PHONE?.slice(1)}` : `+${process.env.NEXT_PUBLIC_PHONE}`}
                   </a>
                 </div>
 

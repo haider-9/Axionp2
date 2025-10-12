@@ -1,5 +1,10 @@
 import nodemailer from 'nodemailer';
 
+export const generateOTP = (): string => {
+  // Generate a 6-digit OTP
+  return Math.floor(100000 + Math.random() * 900000).toString();
+};
+
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
@@ -37,5 +42,32 @@ export const sendPasswordResetEmail = async (email: string, token: string) => {
   } catch (error) {
     console.error('Error sending email:', error);
     return { success: false, error: 'Failed to send reset email' };
+  }
+};
+
+export const sendVerificationEmail = async (email: string, otp: string) => {
+  const mailOptions = {
+    from: process.env.EMAIL_FROM || 'no-reply@axion.com',
+    to: email,
+    subject: 'Verify Your Email - Axion',
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2>Email Verification</h2>
+        <p>Thank you for registering with Axion. Please use the following OTP to verify your email address:</p>
+        <div style="font-size: 24px; font-weight: bold; letter-spacing: 2px; margin: 20px 0; padding: 10px; background: #f5f5f5; display: inline-block; border-radius: 4px;">
+          ${otp}
+        </div>
+        <p>This OTP will expire in 10 minutes.</p>
+        <p>If you didn't request this, please ignore this email.</p>
+      </div>
+    `,
+  };
+
+  try {
+    await transporter.sendMail(mailOptions);
+    return { success: true };
+  } catch (error) {
+    console.error('Error sending verification email:', error);
+    return { success: false, error: 'Failed to send verification email' };
   }
 };
