@@ -137,42 +137,50 @@ export async function getDashboardData(): Promise<DashboardData> {
         const variantName = v?.name;
         if (!Array.isArray(v?.options)) continue;
         for (const opt of v.options) {
-          const pathLabel = `${variantName}: ${opt?.label ?? opt?.value}`;
-          const stock = typeof opt?.stock === 'number' ? opt.stock : 0;
-          if (stock <= warnThreshold) {
-            lowStockEntries.push({
-              name: `${baseName} — ${pathLabel}`,
-              stock,
-              status: stock <= lowThreshold ? 'Low' : 'Medium',
-              color: stock <= lowThreshold ? 'bg-red-500' : 'bg-orange-500',
-              image,
-              slug,
-            });
-          }
-
-          // Sub-variants
+          // Check if this option has sub-variants
           const subVariants = opt?.subVariants;
-          if (Array.isArray(subVariants)) {
+          const hasSubVariants = Array.isArray(subVariants) && subVariants.length > 0;
+          
+          if (!hasSubVariants) {
+            // This is a leaf node (no sub-variants), check its stock
+            const pathLabel = `${variantName}: ${opt?.label ?? opt?.value}`;
+            const stock = typeof opt?.stock === 'number' ? opt.stock : 0;
+            if (stock <= warnThreshold) {
+              lowStockEntries.push({
+                name: `${baseName} — ${pathLabel}`,
+                stock,
+                status: stock <= lowThreshold ? 'Low' : 'Medium',
+                color: stock <= lowThreshold ? 'bg-red-500' : 'bg-orange-500',
+                image,
+                slug,
+              });
+            }
+          } else {
+            // Has sub-variants, check them
             for (const sv of subVariants) {
               const subVariantName = sv?.name;
               if (!Array.isArray(sv?.options)) continue;
               for (const svOpt of sv.options) {
-                const subPathLabel = `${variantName}: ${opt?.label ?? opt?.value} • ${subVariantName}: ${svOpt?.label ?? svOpt?.value}`;
-                const svStock = typeof svOpt?.stock === 'number' ? svOpt.stock : 0;
-                if (svStock <= warnThreshold) {
-                  lowStockEntries.push({
-                    name: `${baseName} — ${subPathLabel}`,
-                    stock: svStock,
-                    status: svStock <= lowThreshold ? 'Low' : 'Medium',
-                    color: svStock <= lowThreshold ? 'bg-red-500' : 'bg-orange-500',
-                    image,
-                    slug,
-                  });
-                }
-
-                // Sub-sub-variants
+                // Check if this sub-option has sub-sub-variants
                 const ssvs = svOpt?.subSubVariants;
-                if (Array.isArray(ssvs)) {
+                const hasSubSubVariants = Array.isArray(ssvs) && ssvs.length > 0;
+                
+                if (!hasSubSubVariants) {
+                  // This is a leaf node (no sub-sub-variants), check its stock
+                  const subPathLabel = `${variantName}: ${opt?.label ?? opt?.value} • ${subVariantName}: ${svOpt?.label ?? svOpt?.value}`;
+                  const svStock = typeof svOpt?.stock === 'number' ? svOpt.stock : 0;
+                  if (svStock <= warnThreshold) {
+                    lowStockEntries.push({
+                      name: `${baseName} — ${subPathLabel}`,
+                      stock: svStock,
+                      status: svStock <= lowThreshold ? 'Low' : 'Medium',
+                      color: svStock <= lowThreshold ? 'bg-red-500' : 'bg-orange-500',
+                      image,
+                      slug,
+                    });
+                  }
+                } else {
+                  // Has sub-sub-variants, check them (these are always leaf nodes)
                   for (const ssv of ssvs) {
                     const ssvName = ssv?.name;
                     if (!Array.isArray(ssv?.options)) continue;

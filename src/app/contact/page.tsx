@@ -56,73 +56,60 @@ export default function ContactUs() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Original form submission logic (commented out)
-    /*
     if (isSubmitting) return;
     setIsSubmitting(true);
 
     try {
-      const formDataToSend = new FormData();
-      formDataToSend.append('full-name', formData.fullName);
-      formDataToSend.append('email', formData.email);
-      formDataToSend.append('company', formData.company);
-      formDataToSend.append('inquiry-type', formData.inquiryType);
-      formDataToSend.append('budget-range', formData.budgetRange);
-      formDataToSend.append('city-country', formData.cityCountry);
-      formDataToSend.append('message', formData.message);
-      formDataToSend.append('contact-method', formData.contactMethod);
-
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        body: formDataToSend,
-      });
-
-      const result = await response.json();
-
-      if (result.success) {
-        toast.success(result.message || 'Message sent successfully!');
-        setFormData({
-          fullName: '',
-          email: '',
-          company: '',
-          inquiryType: '',
-          budgetRange: '',
-          cityCountry: '',
-          message: '',
-          contactMethod: '',
-        });
-      } else {
-        throw new Error(result.error || 'Failed to send message');
+      // Validate required fields
+      if (!formData.fullName || !formData.email || !formData.message) {
+        toast.error('Please fill in all required fields');
+        return;
       }
-    } catch {
-      console.error('Contact form error:');
-      toast.error('Failed to send message. Please try again.');
+
+      // Still POST to internal API for logging (non-blocking)
+      fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      }).catch((err) => console.error('Logging contact form failed', err));
+
+      const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP || '';
+      if (!whatsappNumber) {
+        toast.error('WhatsApp number not configured. Please contact support.');
+        return;
+      }
+
+      // Normalize number (remove non-digits)
+      const cleaned = whatsappNumber.replace(/\D/g, '');
+
+      // Build formatted message
+      const waUrl = `https://wa.me/${cleaned}?text=${encodeURIComponent(
+        `Contact Form Submission from ${formData.fullName}\n` +
+        `Email: ${formData.email}\n` +
+        (formData.company ? `Company: ${formData.company}\n` : '') +
+        (formData.inquiryType ? `Inquiry Type: ${formData.inquiryType}\n` : '') +
+        (formData.budgetRange ? `Budget Range: ${formData.budgetRange}\n` : '') +
+        (formData.cityCountry ? `City/Country: ${formData.cityCountry}\n` : '') +
+        (formData.contactMethod ? `Preferred Contact: ${formData.contactMethod}\n` : '') +
+        `Message: ${formData.message}`
+      )}`;
+
+      // Open WhatsApp in a new tab/window
+      window.open(waUrl, '_blank');
+
+      toast.success('Opening WhatsApp...');
+      setFormData({
+        fullName: '',
+        email: '',
+        company: '',
+        inquiryType: '',
+        budgetRange: '',
+        cityCountry: '',
+        message: '',
+        contactMethod: '',
+      });
     } finally {
       setIsSubmitting(false);
-    }
-    */
-
-    // WhatsApp integration
-    if (!formData.fullName || !formData.email || !formData.message) {
-      toast.error('Please fill in all required fields');
-      return;
-    }
-
-    const message = `New Contact Form Submission:%0A%0A` +
-      `*Name:* ${formData.fullName}%0A` +
-      `*Email:* ${formData.email}%0A` +
-      (formData.company ? `*Company:* ${formData.company}%0A` : '') +
-      (formData.inquiryType ? `*Inquiry Type:* ${formData.inquiryType}%0A` : '') +
-      (formData.budgetRange ? `*Budget Range:* ${formData.budgetRange}%0A` : '') +
-      (formData.cityCountry ? `*City/Country:* ${formData.cityCountry}%0A` : '') +
-      (formData.contactMethod ? `*Preferred Contact Method:* ${formData.contactMethod}%0A` : '') +
-      `*Message:*%0A${formData.message}`;
-
-    const url = `https://wa.me/${process.env.NEXT_PUBLIC_PHONE}?text=${encodeURIComponent(message)}`;
-    const newTab = window.open(url, '_blank');
-    if (!newTab) {
-      alert('Please allow pop-ups for this website');
     }
   };
   return (

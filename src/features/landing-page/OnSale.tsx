@@ -307,6 +307,7 @@ const SaleSection = () => {
                     onQuickView={() =>
                       setQuickViewProduct(transformProductForQuickView(product, mapping))
                     }
+                    hideActions={false}
                     product={product}
                   />
                 );
