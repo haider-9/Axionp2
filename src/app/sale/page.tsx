@@ -673,6 +673,7 @@ export default function SalePage() {
                   saleEndsAt={sale?.endsAt}
                   onQuickView={() => setQuickViewProduct(transformProductForQuickView(product))}
                   product={product}
+                  hideActions={true}
                 />
               </div>
             ))}

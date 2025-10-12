@@ -112,49 +112,72 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
   if (!variants || variants.length === 0) return null;
 
   const handleVariantSelection = (variant: Variant, option: VariantOption) => {
+    const updatedVariants = [...selectedVariants];
+    const existingIndex = updatedVariants.findIndex((sv) => sv.variantName === variant.name);
+    
+    // Get the selected option to check for available sub-variants
+    const selectedOption = variant.options.find((o) => o.value === option.value);
+    const availableSubVariants = selectedOption?.subVariants || [];
+
+    console.log('Selecting variant:', variant.name, 'option:', option.value);
+    console.log('Available sub-variants:', availableSubVariants.map(sv => sv.name));
+
     const newSelectedVariant: SelectedVariant = {
       variantName: variant.name,
       optionValue: option.value,
     };
 
-    const updatedVariants = [...selectedVariants];
-    const existingIndex = updatedVariants.findIndex((sv) => sv.variantName === variant.name);
-    const targetIndex = existingIndex >= 0 ? existingIndex : updatedVariants.length;
+    // Always auto-select first available option for all sub-variants
+    if (availableSubVariants.length > 0) {
+      const subVariants: SubVariantSelection[] = [];
+
+      availableSubVariants.forEach((subVariant: SubVariant) => {
+        if (subVariant.options && subVariant.options.length > 0) {
+          // Always select the first option
+          const subOption = subVariant.options[0];
+          const newSubVariant: SubVariantSelection = {
+            subVariantName: subVariant.name,
+            optionValue: subOption.value,
+          };
+
+          console.log('Auto-selecting sub-variant:', subVariant.name, 'option:', subOption.value);
+
+          // Auto-select sub-sub-variants if they exist
+          if (Array.isArray(subOption.subSubVariants) && subOption.subSubVariants.length > 0) {
+            const subSubVariants: SubSubVariantSelection[] = [];
+
+            subOption.subSubVariants.forEach((subSubVariant: SubSubVariant) => {
+              if (subSubVariant.options && subSubVariant.options.length > 0) {
+                const subSubOption = subSubVariant.options[0];
+                subSubVariants.push({
+                  subSubVariantName: subSubVariant.name,
+                  optionValue: subSubOption.value,
+                });
+                console.log('Auto-selecting sub-sub-variant:', subSubVariant.name, 'option:', subSubOption.value);
+              }
+            });
+
+            if (subSubVariants.length > 0) {
+              newSubVariant.subSubVariants = subSubVariants;
+            }
+          }
+
+          subVariants.push(newSubVariant);
+        }
+      });
+
+      if (subVariants.length > 0) {
+        newSelectedVariant.subVariants = subVariants;
+      }
+    }
+
+    console.log('Final selected variant:', newSelectedVariant);
+
 
     if (existingIndex >= 0) {
       updatedVariants[existingIndex] = newSelectedVariant;
     } else {
       updatedVariants.push(newSelectedVariant);
-    }
-
-    // Auto-select single sub-variants if they exist
-    const selectedOption = variant.options.find((o) => o.value === option.value);
-    if (selectedOption?.subVariants && Array.isArray(selectedOption.subVariants)) {
-      selectedOption.subVariants.forEach((subVariant: SubVariant) => {
-        if (subVariant.options && subVariant.options.length === 1) {
-          const subOption = subVariant.options[0];
-          const parentVariant = updatedVariants[targetIndex];
-          const subVariants = [...(parentVariant.subVariants || [])];
-
-          const subIndex = subVariants.findIndex((sv) => sv.subVariantName === subVariant.name);
-
-          const newSubVariant = {
-            subVariantName: subVariant.name,
-            optionValue: subOption.value,
-          };
-
-          if (subIndex >= 0) {
-            subVariants[subIndex] = newSubVariant;
-          } else {
-            subVariants.push(newSubVariant);
-          }
-
-          updatedVariants[targetIndex] = {
-            ...parentVariant,
-            subVariants,
-          };
-        }
-      });
     }
 
     onVariantChange(updatedVariants);

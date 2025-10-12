@@ -235,14 +235,14 @@ const ProductsPage: React.FC = () => {
             if (saleData && saleData.length > 0) {
               const productsWithSale = result.data.map((product: Product) => {
                 // Find all sales that apply to this product
-                const applicableSales = saleData.filter(sale => 
-                  sale.productIds.includes(product._id.toString()) || 
+                const applicableSales = saleData.filter(sale =>
+                  sale.productIds.includes(product._id.toString()) ||
                   (sale.categorySlugs && sale.categorySlugs.includes(product.category?.slug || ''))
                 );
 
                 // If there are applicable sales, find the one with the highest discount
                 if (applicableSales.length > 0) {
-                  const bestSale = applicableSales.reduce((best, current) => 
+                  const bestSale = applicableSales.reduce((best, current) =>
                     (current.discountPercent > best.discountPercent) ? current : best
                   );
 
@@ -512,65 +512,66 @@ const ProductsPage: React.FC = () => {
         product={
           quickViewProduct
             ? {
-                slug: quickViewProduct.slug,
-                _id: quickViewProduct._id,
-                name: quickViewProduct.name,
-                price: quickViewProduct.price,
-                description: quickViewProduct.description,
-                images: Array.isArray(quickViewProduct.images)
-                  ? quickViewProduct.images
-                  : [quickViewProduct.image],
-                category:
-                  typeof quickViewProduct.category === 'string'
-                    ? quickViewProduct.category
-                    : quickViewProduct.category
+              slug: quickViewProduct.slug,
+              _id: quickViewProduct._id,
+              name: quickViewProduct.name,
+              price: quickViewProduct.price,
+              description: quickViewProduct.description,
+              images: Array.isArray(quickViewProduct.images)
+                ? quickViewProduct.images
+                : [quickViewProduct.image],
+              category:
+                typeof quickViewProduct.category === 'string'
+                  ? quickViewProduct.category
+                  : quickViewProduct.category
                     ? {
-                        name: quickViewProduct.category.name,
-                        slug: quickViewProduct.category.slug,
-                      }
+                      name: quickViewProduct.category.name,
+                      slug: quickViewProduct.category.slug,
+                    }
                     : undefined,
-                inStock: quickViewProduct.inStock,
-                rating: quickViewProduct.rating,
-                variants: quickViewProduct.variants
-                  ? quickViewProduct.variants.map((variant) => ({
-                      _id: variant._id,
-                      name: variant.name,
-                      type: variant.type,
-                      required: variant.required,
-                      options: variant.options.map((option) => ({
-                        _id: option._id,
-                        label: option.label,
-                        value: option.value,
-                        priceModifier: option.priceModifier,
-                        stock: option.stock,
-                        type: variant.type, // Ensure 'type' exists
-                        image: option.image,
-                        sku: option.sku,
-                        subVariants: option.subVariants
-                          ? option.subVariants.map((sub) => ({
-                              _id: sub._id,
-                              name: sub.name,
-                              type: sub.type,
-                              required: sub.required,
-                              options: sub.options.map((subOpt) => ({
-                                _id: subOpt._id,
-                                label: subOpt.label,
-                                value: subOpt.value,
-                                priceModifier: subOpt.priceModifier,
-                                stock: subOpt.stock,
-                                type: sub.type,
-                                sku: subOpt.sku,
-                                specifications: subOpt.specifications,
-                              })),
-                            }))
-                          : undefined,
-                        customProperties: option.customProperties,
-                        specifications: option.specifications,
-                      })),
-                    }))
-                  : undefined,
-                discount: quickViewProduct.saleInfo?.discountPercent,
-              }
+              inStock: quickViewProduct.inStock,
+              rating: quickViewProduct.rating,
+              variants: quickViewProduct.variants
+                ? quickViewProduct.variants.map((variant) => ({
+                  _id: variant._id,
+                  name: variant.name,
+                  type: variant.type,
+                  required: variant.required,
+                  options: variant.options.map((option) => ({
+                    _id: option._id,
+                    label: option.label,
+                    value: option.value,
+                    priceModifier: option.priceModifier,
+                    stock: option.stock,
+                    type: variant.type, // Ensure 'type' exists
+                    image: option.image,
+                    sku: option.sku,
+                    subVariants: option.subVariants
+                      ? option.subVariants.map((sub) => ({
+                        _id: sub._id,
+                        name: sub.name,
+                        type: sub.type,
+                        required: sub.required,
+                        options: sub.options.map((subOpt) => ({
+                          _id: subOpt._id,
+                          label: subOpt.label,
+                          value: subOpt.value,
+                          priceModifier: subOpt.priceModifier,
+                          stock: subOpt.stock,
+                          type: sub.type,
+                          sku: subOpt.sku,
+                          specifications: subOpt.specifications,
+                        })),
+                      }))
+                      : undefined,
+                    customProperties: option.customProperties,
+                    specifications: option.specifications,
+                  })),
+                }))
+                : undefined,
+              saleInfo: quickViewProduct.saleInfo,
+              discount: quickViewProduct.saleInfo?.discountPercent,
+            }
             : null
         }
         onClose={() => setQuickViewProduct(null)}

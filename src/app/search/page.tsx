@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState, useMemo, useCallback, type ReactElement } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Search, View, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +17,7 @@ import {
 import ProductCard from '@/components/ProductCard';
 import Pagination from '@/components/Pagination';
 import Loading from '@/loading';
+
 
 interface ProductVariant {
   name: string;
@@ -57,6 +58,13 @@ type Product = {
   subcategories?: string[];
   featured?: boolean;
   variants?: ProductVariant[];
+  inStock?: boolean;
+  stock?: number;
+  saleInfo?: {
+    discountPercent: number;
+    endsAt: string;
+    saleName: string;
+  };
 };
 
 type FilterState = {
@@ -80,87 +88,7 @@ function SearchComponent(): ReactElement {
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [quickViewProduct, setQuickViewProduct] = useState<{
-    slug: string;
-    _id: string;
-    name: string;
-    price: number;
-    description?: string;
-    images: string[];
-    category?: {
-      name: string;
-      slug?: string;
-    };
-    inStock: boolean;
-    stock?: number;
-    rating?: number;
-    numReviews?: number;
-    variants?: ProductVariant[];
-    saleInfo?: {
-      discountPercent: number;
-      endsAt: string;
-      saleName: string;
-    };
-    featured?: boolean;
-    discount?: number;
-  } | null>(null);
 
-  console.log(quickViewProduct);
-  // Transform product for QuickView
-  const transformProductForQuickView = (
-    product: Product,
-  ): {
-    slug: string;
-    _id: string;
-    name: string;
-    price: number;
-    description?: string;
-    images: string[];
-    category?: {
-      name: string;
-      slug?: string;
-    };
-    inStock: boolean;
-    stock?: number;
-    rating?: number;
-    numReviews?: number;
-    variants?: ProductVariant[];
-    saleInfo?: {
-      discountPercent: number;
-      endsAt: string;
-      saleName: string;
-    };
-    featured?: boolean;
-    discount?: number;
-  } => ({
-    slug: product.slug,
-    _id: product._id,
-    name: product.name,
-    price: product.price,
-    description: product.description,
-    images: product.images || [],
-    category: product.category
-      ? {
-        name: product.category.name,
-        slug: product.category.slug,
-      }
-      : undefined,
-    inStock: true, // Default to true since we don't have stock info
-    stock: undefined,
-    rating: product.rating,
-    numReviews: 0, // Default value
-    variants: undefined,
-    saleInfo:
-      product.discount && product.saleEndsAt
-        ? {
-          discountPercent: product.discount,
-          endsAt: product.saleEndsAt,
-          saleName: 'Sale',
-        }
-        : undefined,
-    featured: product.featured,
-    discount: product.discount,
-  });
 
   const [filters, setFilters] = useState<FilterState>({
     category: '',
@@ -376,6 +304,8 @@ function SearchComponent(): ReactElement {
     setCurrentPage(1);
   }, [debouncedQuery, filters, sortBy]);
 
+
+
   // Filter handlers
   const clearAllFilters = () => {
     setFilters({
@@ -553,7 +483,7 @@ function SearchComponent(): ReactElement {
 
         {/* Products Grid */}
         {loading ? (
-          <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3">
             {[...Array(12)].map((_, i) => (
               <div key={i} className="bg-gray-200 rounded-xl h-80 animate-pulse"></div>
             ))}
@@ -592,7 +522,7 @@ function SearchComponent(): ReactElement {
           </div>
         ) : (
           <>
-            <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3">
               {paginatedProducts.map((product) => (
                 <ProductCard
                   key={product._id}
@@ -605,7 +535,7 @@ function SearchComponent(): ReactElement {
                   discount={product.discount}
                   variants={product.variants}
                   saleEndsAt={product.saleEndsAt}
-                  onQuickView={() => setQuickViewProduct(transformProductForQuickView(product))}
+
                   product={product}
                 />
               ))}
@@ -621,8 +551,7 @@ function SearchComponent(): ReactElement {
         )}
       </section>
 
-      {/* QuickView Modal */}
-      {/* <QuickView product={quickViewProduct} onClose={() => setQuickViewProduct(null)} /> */}
+
     </div>
   );
 }

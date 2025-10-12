@@ -76,6 +76,7 @@ interface ProductCardProps {
   variants?: Variant[];
   onQuickView?: () => void;
   onAddToCart?: () => void;
+  hideActions?: boolean;
   product?: {
     price: number;
     variants?: Variant[];
@@ -97,6 +98,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   rating = 0,
   variants,
   onQuickView,
+  hideActions = false,
 }) => {
   const [timeLeft, setTimeLeft] = useState<string | null>(null);
   const [hovered, setHovered] = useState(false);
@@ -302,33 +304,26 @@ const ProductCard: React.FC<ProductCardProps> = ({
             </span>
           </div>
 
-          <div className="flex justify-end">
-            <div className="flex gap-2">
-              {/* <Button
-                variant="outline"
-                size="sm"
-                className="flex-1"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onQuickView?.();
-                }}
-              >
-                <Eye className="h-4 w-4 mr-2" /> Quick View
-              </Button> */}
-              <Button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onQuickView?.();
-                }}
-                className="flex-1 bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 text-white"
-                size="sm"
-              >
-                <ShoppingCart className="h-7 w-7" /> <span className="sr-only">Quick View</span>
-              </Button>
+          {!hideActions && (
+            <div className="flex justify-end">
+              <div className="flex gap-2">
+                {onQuickView && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 bg-(--color-logo) text-white "
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onQuickView?.();
+                    }}
+                  >
+                    <ShoppingCart className="h-4 w-4 " />
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </Link>

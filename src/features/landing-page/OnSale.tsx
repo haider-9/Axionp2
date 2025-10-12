@@ -18,6 +18,7 @@ interface ProductVariant {
     specifications: Array<{ name: string; value: string }>;
     _id: string;
     image?: string;
+    type: 'color' | 'text' | 'size' | 'dropdown';
   }>;
   _id: string;
 }
@@ -40,7 +41,7 @@ interface Product {
   inStock?: boolean;
   stock?: number;
   numReviews: number;
-  colors: string[]; 
+  colors: string[];
   sizes: string[];
 }
 
@@ -120,21 +121,27 @@ const SaleSection = () => {
     images: product.images || [],
     category: product.category
       ? {
-          name: product.category.name,
-          slug: product.category.slug,
-        }
+        name: product.category.name,
+        slug: product.category.slug,
+      }
       : undefined,
     inStock: product.inStock !== undefined ? product.inStock : true,
     stock: product.stock,
     rating: product.rating,
     numReviews: product.numReviews || 0,
-    variants: product.variants,
+    variants: product.variants?.map(variant => ({
+      ...variant,
+      options: variant.options.map(option => ({
+        ...option,
+        type: variant.type,
+      }))
+    })),
     saleInfo: saleInfo
       ? {
-          discountPercent: saleInfo.percent,
-          endsAt: saleInfo.endsAt,
-          saleName: 'Sale',
-        }
+        discountPercent: saleInfo.percent,
+        endsAt: saleInfo.endsAt,
+        saleName: 'Sale',
+      }
       : undefined,
     featured: product.featured,
     discount: saleInfo?.percent,
@@ -280,7 +287,7 @@ const SaleSection = () => {
         </div>
         {(
           <>
-                    <div className="grid mb-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3  gap-6">
+            <div className="grid mb-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3  gap-6">
               {products.map((product) => {
                 const mapping = saleMap[product._id];
                 const discount = mapping?.percent || 0;
