@@ -28,7 +28,7 @@ export default function LoginPage() {
   const [otpEmail, setOtpEmail] = useState('');
   const [isOtpDialogOpen, setIsOtpDialogOpen] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
-  
+  console.log('OTP State:', { otp, otpSent, otpVerified, otpLoading, otpError, otpEmail, isOtpDialogOpen, isVerifyingOtp });
   useEffect(() => {
     if (user) {
       router.replace('/'); // prevent going back to login page
@@ -133,60 +133,22 @@ export default function LoginPage() {
     }
   };
 
-  const handleSendOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (otpLoading) return;
-
-    if (!signupData.email) {
-      toast.error('Please enter your email address');
-      return;
-    }
-
-    setOtpLoading(true);
-    try {
-      const response = await fetch('/api/otp/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: signupData.email })
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to send OTP');
-      }
-
-      // Store OTP in state for verification
-      if (process.env.NODE_ENV === 'development' && result.otp) {
-        console.log('OTP for development:', result.otp);
-      }
-      
-      setOtpSent(true);
-      toast.success('OTP sent to your email!');
-    } catch (error) {
-      console.error('Error sending OTP:', error);
-      toast.error('Failed to send OTP. Please try again.');
-    } finally {
-      setOtpLoading(false);
-    }
-  };
-
   const handleOtpSuccess = async () => {
     // After OTP is verified, complete the signup
     setIsVerifyingOtp(true);
     try {
-      const formData = new FormData();
-      formData.append('name', signupData.name);
-      formData.append('email', signupData.email);
-      formData.append('password', signupData.password);
-      if (signupData.avatar) {
-        formData.append('avatar', signupData.avatar);
-      }
-
       // Create user account
       const response = await fetch('/api/signup', {
         method: 'POST',
-        body: formData,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: signupData.name,
+          email: signupData.email,
+          password: signupData.password,
+          ...(signupData.avatar && { avatar: signupData.avatar }),
+        }),
       });
 
       const data = await response.json();

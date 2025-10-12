@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Loader2, X } from 'lucide-react';
+import { Loader2,  } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
@@ -27,7 +26,6 @@ export function OtpVerificationDialog({
     const [isLoading, setIsLoading] = useState(false);
     const [isResending, setIsResending] = useState(false);
     const [countdown, setCountdown] = useState(30);
-    const router = useRouter();
 
     useEffect(() => {
         let timer: NodeJS.Timeout;
@@ -92,7 +90,7 @@ export function OtpVerificationDialog({
                 <DialogHeader>
                     <DialogTitle className="text-center text-2xl font-bold">Verify Your Email</DialogTitle>
                     <p className="text-center text-muted-foreground text-sm">
-                        We've sent a 6-digit code to <span className="font-medium">{email}</span>
+                        We&apos;ve sent a 6-digit code to <span className="font-medium">{email}</span>
                     </p>
                 </DialogHeader>
 
@@ -118,7 +116,7 @@ export function OtpVerificationDialog({
 
                     <div className="text-center text-sm">
                         <p className="text-muted-foreground">
-                            Didn't receive a code?{' '}
+                            Didn&apos;t receive a code?{' '}
                             <button
                                 type="button"
                                 onClick={handleResendOtp}

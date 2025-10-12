@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, JSX } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Star, Heart, Minus, Plus, ShoppingCart, Tag, ClockFading, Eye } from 'lucide-react';
+import { Star, Heart, Minus, Plus, ShoppingCart, Tag, ClockFading, } from 'lucide-react';
 import { ReviewImageUpload } from '@/components/ReviewImageUpload';
 
 interface ReviewType {
@@ -30,7 +30,6 @@ import QuickView from '@/components/QuickView';
 import { AnimatePresence, motion } from 'framer-motion';
 import Loading from '@/loading';
 import PageHeader from '@/components/PageHeader';
-import ProductCard from '@/components/ProductCard';
 import VariantSelector from '@/components/VariantSelector';
 import AddonSelector from '@/components/AddonSelector';
 import PriceSummary from '@/components/PriceSummary';
@@ -142,6 +141,7 @@ Please provide me with a detailed quote. Thank you!`,
   const [selectedImage, setSelectedImage] = useState('');
   const [fetchedproduct, setFetchdProduct] = useState<Product[]>([]);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  console.log('Related Products:', relatedProducts);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('description');
   const [selectedVariants, setSelectedVariants] = useState<SelectedVariant[]>([]);
@@ -149,6 +149,7 @@ Please provide me with a detailed quote. Thank you!`,
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [showQuickView, setShowQuickView] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  console.log('Quick View Product:', setQuickViewProduct);
   const [reviewData, setReviewData] = useState<{
     rating: number;
     comment: string;
@@ -166,7 +167,7 @@ Please provide me with a detailed quote. Thank you!`,
     image?: string;
   } | null>(null);
   const [reviewsFetched, setReviewsFetched] = useState(false);
-const [salePercent, setSalePercent] = useState(0);
+  const [salePercent, setSalePercent] = useState(0);
   const [saleName, setSaleName] = useState<string | null>(null);
   const [saleEndsAt, setSaleEndsAt] = useState<string | null>(null);
   const [saleTimeLeft, setSaleTimeLeft] = useState<string | null>(null);
@@ -176,16 +177,6 @@ const [salePercent, setSalePercent] = useState(0);
   const [selectedColor, setSelectedColor] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
 
-  // Handle quantity changes
-  const handleQuantityChange = (newQuantity: number) => {
-    if (newQuantity < 1) return;
-    const product = fetchedproduct[0];
-    const maxStock = typeof product?.stock === 'number' ? product.stock : Infinity;
-    if (newQuantity > maxStock) {
-      return;
-    }
-    setQuantity(newQuantity);
-  };
 
   // Convert URLs inside plain text into clickable links
   const linkifyText = (text: string): (string | JSX.Element)[] => {
@@ -412,9 +403,7 @@ const [salePercent, setSalePercent] = useState(0);
         const result = await response.json();
 
         if (result.success && result.data) {
-          const relatedData = result.data
-            .filter((p: Product) => p.slug !== slug)
-            .slice(0, 5);
+          const relatedData = result.data.filter((p: Product) => p.slug !== slug).slice(0, 5);
 
           setRelatedProducts(relatedData);
         }
@@ -691,11 +680,11 @@ const [salePercent, setSalePercent] = useState(0);
           prev.map((product) =>
             product.slug === productSlug
               ? {
-                ...product,
-                reviews: result.data.reviews || [],
-                rating: result.data.rating || 0,
-                numReviews: result.data.numReviews || 0,
-              }
+                  ...product,
+                  reviews: result.data.reviews || [],
+                  rating: result.data.rating || 0,
+                  numReviews: result.data.numReviews || 0,
+                }
               : product,
           ),
         );
@@ -704,7 +693,6 @@ const [salePercent, setSalePercent] = useState(0);
       console.error('Error fetching reviews:', error);
     }
   };
-
 
   useEffect(() => {
     if (fetchedproduct.length > 0) {
@@ -793,10 +781,11 @@ const [salePercent, setSalePercent] = useState(0);
                         width={70}
                         height={70}
                         onClick={() => setSelectedImage(img)}
-                        className={`rounded-lg cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${selectedImage === img
-                          ? 'border-blue-600 ring-2 ring-blue-300'
-                          : 'border-gray-300'
-                          }`}
+                        className={`rounded-lg cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${
+                          selectedImage === img
+                            ? 'border-blue-600 ring-2 ring-blue-300'
+                            : 'border-gray-300'
+                        }`}
                         style={{
                           boxShadow: selectedImage === img ? '0 0 0 2px #2563eb' : undefined,
                         }}
@@ -808,8 +797,12 @@ const [salePercent, setSalePercent] = useState(0);
 
               {/* Right - Info */}
               <div>
-                <h1 className="text-2xl md:text-4xl text-black font-semibold capitalize">{product?.name}</h1>
-                <p className="text-muted-foreground mt-2 line-clamp-4">{product?.description}</p>
+                <h1 className="text-2xl md:text-4xl text-black font-semibold capitalize">
+                  {product?.name}
+                </h1>
+                <p className="text-muted-foreground mt-2 line-clamp-4">
+                  {product?.description?.replace(/<[^>]+>/g, '')}
+                </p>
 
                 {/* Rating */}
                 <div className="flex items-center mt-3 gap-2">
@@ -845,10 +838,12 @@ const [salePercent, setSalePercent] = useState(0);
                       <div className="text-sm text-green-600 font-medium">
                         You save Rs. {(product.price - calculateSalePrice(product.price, salePercent)).toLocaleString()}
                       </div> */}
-                      <div className="text-3xl font-bold text-blue-600">Rs. {getPriceRange(product, salePercent).range}</div>
+                      <div className="text-3xl font-bold text-blue-600">
+                        Rs. {getPriceRange(product, salePercent).range}
+                      </div>
                       {saleName && (
                         <div className="font-medium inline-flex items-center gap-2">
-                          <Tag className='size-4' /> {saleName}
+                          <Tag className="size-4" /> {saleName}
                         </div>
                       )}
                     </div>
@@ -861,7 +856,7 @@ const [salePercent, setSalePercent] = useState(0);
 
                 {saleEndsAt && saleTimeLeft && (
                   <div className="mt-2 text-sm text-red-600 font-medium inline-flex items-center gap-2">
-                    <ClockFading className='w-4 h-4' /> Ends in {saleTimeLeft}
+                    <ClockFading className="w-4 h-4" /> Ends in {saleTimeLeft}
                   </div>
                 )}
 
@@ -904,10 +899,11 @@ const [salePercent, setSalePercent] = useState(0);
                           {product.colors.map((c, index) => (
                             <button
                               key={`color-${c}-${index}`}
-                              className={`w-10 h-10 rounded-full border-2 shadow-md hover:scale-110 transition-all duration-200 ${selectedColor === c
-                                ? 'ring-2 ring-blue-600 ring-offset-2 border-blue-600'
-                                : 'border-gray-300 hover:border-gray-400'
-                                }`}
+                              className={`w-10 h-10 rounded-full border-2 shadow-md hover:scale-110 transition-all duration-200 ${
+                                selectedColor === c
+                                  ? 'ring-2 ring-blue-600 ring-offset-2 border-blue-600'
+                                  : 'border-gray-300 hover:border-gray-400'
+                              }`}
                               style={{
                                 backgroundColor: c,
                                 boxShadow:
@@ -931,10 +927,11 @@ const [salePercent, setSalePercent] = useState(0);
                           {product.sizes.map((s, index) => (
                             <button
                               key={`size-${s}-${index}`}
-                              className={`px-4 py-2 border rounded-lg ${selectedSize === s
-                                ? 'border-blue-600 text-blue-600'
-                                : 'border-gray-300'
-                                }`}
+                              className={`px-4 py-2 border rounded-lg ${
+                                selectedSize === s
+                                  ? 'border-blue-600 text-blue-600'
+                                  : 'border-gray-300'
+                              }`}
                               onClick={() => setSelectedSize(s)}
                             >
                               {s}
@@ -966,14 +963,18 @@ const [salePercent, setSalePercent] = useState(0);
 
                 {/* Price Summary - Only show for products with variants or addons */}
                 {(product?.variants && product.variants.length > 0) ||
-                  (product?.addons && product.addons.length > 0) ? (
+                (product?.addons && product.addons.length > 0) ? (
                   <PriceSummary
                     configuration={createProductConfiguration(product)}
                     discountPercent={Math.max(product?.discount || 0, salePercent || 0)}
-                    saleInfo={salePercent > 0 ? {
-                      discountPercent: salePercent,
-                      appliesToVariants: true
-                    } : undefined}
+                    saleInfo={
+                      salePercent > 0
+                        ? {
+                            discountPercent: salePercent,
+                            appliesToVariants: true,
+                          }
+                        : undefined
+                    }
                     className="mt-6"
                   />
                 ) : null}
@@ -1184,8 +1185,6 @@ const [salePercent, setSalePercent] = useState(0);
                           (v) => v.variantName.toLowerCase() === 'size',
                         );
 
-
-
                         try {
                           await addToCart({
                             _id: product._id.toString(),
@@ -1215,9 +1214,9 @@ const [salePercent, setSalePercent] = useState(0);
                       variant="outline"
                       disabled={Boolean(
                         user?.isAdmin ||
-                        user?.role === 'order admin' ||
-                        user?.role === 'admin' ||
-                        !userData,
+                          user?.role === 'order admin' ||
+                          user?.role === 'admin' ||
+                          !userData,
                       )}
                       onClick={async (e: React.MouseEvent) => {
                         e.preventDefault();
@@ -1281,8 +1280,9 @@ const [salePercent, setSalePercent] = useState(0);
             {['description', 'reviews', 'shipping'].map((tab) => (
               <button
                 key={`tab-${tab}`}
-                className={`pb-3 font-semibold capitalize ${activeTab === tab ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'
-                  }`}
+                className={`pb-3 font-semibold capitalize ${
+                  activeTab === tab ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'
+                }`}
                 onClick={() => setActiveTab(tab)}
               >
                 {tab}
@@ -1292,7 +1292,10 @@ const [salePercent, setSalePercent] = useState(0);
 
           <div className="mt-6">
             {activeTab === 'description' && (
-              <p className="text-gray-700 break-all">{fetchedproduct[0]?.description}</p>
+              <div
+                className="text-gray-700 prose max-w-none"
+                dangerouslySetInnerHTML={{ __html: fetchedproduct[0]?.description || '' }}
+              />
             )}
             {activeTab === 'reviews' && (
               <div className="space-y-6">
@@ -1618,7 +1621,7 @@ const [salePercent, setSalePercent] = useState(0);
         </div>
 
         {/* Related Products */}
-        {relatedProducts.length > 0 && (
+        {/* {relatedProducts.length > 0 && (
           <>
             <h2 className="text-2xl font-bold mt-12 mb-6">You may also like</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -1649,13 +1652,10 @@ const [salePercent, setSalePercent] = useState(0);
               </Link>
             </div>
           </>
-        )}
+        )} */}
 
         {showQuickView && (
-          <QuickView 
-            product={quickViewProduct} 
-            onClose={() => setShowQuickView(false)} 
-          />
+          <QuickView product={quickViewProduct} onClose={() => setShowQuickView(false)} />
         )}
 
         {/* Review Modal */}
@@ -1700,10 +1700,11 @@ const [salePercent, setSalePercent] = useState(0);
                         className="focus:outline-none"
                       >
                         <Star
-                          className={`w-8 h-8 ${star <= reviewData.rating
-                            ? 'text-yellow-400 fill-current'
-                            : 'text-gray-300'
-                            }`}
+                          className={`w-8 h-8 ${
+                            star <= reviewData.rating
+                              ? 'text-yellow-400 fill-current'
+                              : 'text-gray-300'
+                          }`}
                         />
                       </button>
                     ))}

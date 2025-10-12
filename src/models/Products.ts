@@ -142,7 +142,7 @@ const productSchema = new mongoose.Schema<ProductDocument>(
     name: { type: String, required: true },
     slug: { type: String, required: true, unique: true },
     price: { type: Number, required: true }, // Base price
-    description: String,
+    description: { type: String, trim: true }, // Supports HTML content
     images: [String],
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category' },
     subcategories: [{ type: String }],

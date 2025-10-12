@@ -12,40 +12,11 @@ import type {
   SelectedVariant,
   ProductConfiguration,
   Variant,
-  SubSubVariantOption,
   VariantOption,
 } from '@/lib/productVariants';
 import { calculateAvailableStock } from '@/lib/productVariants';
 import VariantSelector from '@/components/VariantSelector';
 import { toast } from 'sonner';
-
-interface ProductVariantOption {
-  label: string;
-  value: string;
-  priceModifier: number;
-  stock: number;
-  specifications: Array<{ name: string; value: string }>;
-  _id: string;
-  image?: string;
-  sku?: string;
-  customProperties?: Record<string, unknown>;
-  subVariants?: Array<{
-    name: string;
-    type: 'color' | 'text' | 'size' | 'dropdown';
-    required: boolean;
-    options: Array<{
-      label: string;
-      value: string;
-      priceModifier: number;
-      stock: number;
-      sku?: string;
-      subSubVariants?: Array<SubSubVariantOption>;
-      specifications?: Array<{ name: string; value: string }>;
-      _id: string;
-    }>;
-    _id: string;
-  }>;
-}
 
 interface ProductVariant {
   _id: string;
@@ -63,10 +34,12 @@ interface QuickViewProps {
     price: number;
     description?: string;
     images: string[];
-    category?: string | {
-      name: string;
-      slug?: string;
-    };
+    category?:
+      | string
+      | {
+          name: string;
+          slug?: string;
+        };
     inStock?: boolean;
     stock?: number;
     rating?: number;
@@ -101,7 +74,7 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
   // Calculate the base price including all variant price modifiers
   const basePrice = useMemo(() => {
     if (!product) return 0;
-    
+
     // Start with the product's base price
     let totalPrice = product.price || 0;
 
@@ -146,11 +119,9 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
     const discountMultiplier = (100 - product.saleInfo.discountPercent) / 100;
     return basePrice * discountMultiplier;
   }, [basePrice, product?.saleInfo]);
-  
+
   // Calculate discount amount
-  const discountAmount = product?.saleInfo?.discountPercent 
-    ? basePrice - finalPrice 
-    : 0;
+  const discountAmount = product?.saleInfo?.discountPercent ? basePrice - finalPrice : 0;
 
   // Compute available stock for the selected path
   const availableStock = useMemo(() => {
@@ -197,43 +168,54 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
         // Auto-select sub-variants if they exist
         if (Array.isArray(selectedOption.subVariants) && selectedOption.subVariants.length > 0) {
           variantSelection.subVariants = selectedOption.subVariants
-            .map((subVariant: { name: string; options: Array<{ value: string; subSubVariants?: Array<{ name: string; options: Array<{ value: string }> }> }> }) => {
-              if (subVariant.options && subVariant.options.length > 0) {
-                const selectedSubOption = subVariant.options[0];
-                const subVariantSelection: {
-                  subVariantName: string;
-                  optionValue: string;
-                  subSubVariants?: Array<{
-                    subSubVariantName: string;
+            .map(
+              (subVariant: {
+                name: string;
+                options: Array<{
+                  value: string;
+                  subSubVariants?: Array<{ name: string; options: Array<{ value: string }> }>;
+                }>;
+              }) => {
+                if (subVariant.options && subVariant.options.length > 0) {
+                  const selectedSubOption = subVariant.options[0];
+                  const subVariantSelection: {
+                    subVariantName: string;
                     optionValue: string;
-                  }>;
-                } = {
-                  subVariantName: subVariant.name,
-                  optionValue: selectedSubOption.value,
-                };
+                    subSubVariants?: Array<{
+                      subSubVariantName: string;
+                      optionValue: string;
+                    }>;
+                  } = {
+                    subVariantName: subVariant.name,
+                    optionValue: selectedSubOption.value,
+                  };
 
-                // Auto-select sub-sub-variants if they exist
-                if (
-                  Array.isArray(selectedSubOption.subSubVariants) &&
-                  selectedSubOption.subSubVariants.length > 0
-                ) {
-                  subVariantSelection.subSubVariants = selectedSubOption.subSubVariants
-                    .map((subSubVariant: { name: string; options: Array<{ value: string }> }) => {
-                      if (subSubVariant.options && subSubVariant.options.length > 0) {
-                        return {
-                          subSubVariantName: subSubVariant.name,
-                          optionValue: subSubVariant.options[0].value,
-                        };
-                      }
-                      return null;
-                    })
-                    .filter((item): item is { subSubVariantName: string; optionValue: string } => item !== null);
+                  // Auto-select sub-sub-variants if they exist
+                  if (
+                    Array.isArray(selectedSubOption.subSubVariants) &&
+                    selectedSubOption.subSubVariants.length > 0
+                  ) {
+                    subVariantSelection.subSubVariants = selectedSubOption.subSubVariants
+                      .map((subSubVariant: { name: string; options: Array<{ value: string }> }) => {
+                        if (subSubVariant.options && subSubVariant.options.length > 0) {
+                          return {
+                            subSubVariantName: subSubVariant.name,
+                            optionValue: subSubVariant.options[0].value,
+                          };
+                        }
+                        return null;
+                      })
+                      .filter(
+                        (item): item is { subSubVariantName: string; optionValue: string } =>
+                          item !== null,
+                      );
+                  }
+
+                  return subVariantSelection;
                 }
-
-                return subVariantSelection;
-              }
-              return null;
-            })
+                return null;
+              },
+            )
             .filter((item): item is NonNullable<typeof item> => item !== null);
         }
 
@@ -524,9 +506,9 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
                 </div>
 
                 {/* Description */}
-                <div className="max-w-none text-sm line-clamp-3 text-muted-foreground">
-                  <p>{product.description || 'No description available'}</p>
-                </div>
+                <p className="text-muted-foreground mt-2 line-clamp-4">
+                  {product?.description?.replace(/<[^>]+>/g, '')}
+                </p>
 
                 {/* Variants */}
                 {product.variants && product.variants.length > 0 && (
@@ -586,7 +568,11 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
                 <div className="grid gap-4 text-sm text-gray-600 border-t border-gray-200 pt-4">
                   <div>
                     <span className="font-medium">Category:</span>{' '}
-                    <span>{(typeof product.category === 'string' ? product.category : product.category?.name) || 'N/A'}</span>
+                    <span>
+                      {(typeof product.category === 'string'
+                        ? product.category
+                        : product.category?.name) || 'N/A'}
+                    </span>
                   </div>
                   <div>
                     <span className="font-medium">Availability:</span>{' '}

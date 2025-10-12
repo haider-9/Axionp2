@@ -18,7 +18,6 @@ interface RegisterData {
 }
 
 // API to verify OTP
-const OTP_VALID_MINUTES = 10;
 
 export async function POST(request: Request) {
   try {

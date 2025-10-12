@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 
 export default function ContactUs() {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  console.log('isSubmitting:', setIsSubmitting); // Debug log
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',

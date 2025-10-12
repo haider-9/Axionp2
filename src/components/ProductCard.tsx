@@ -5,7 +5,6 @@ import { ShoppingCart, Star } from 'lucide-react';
 import { getImageUrl } from '@/lib/utils';
 import Link from 'next/link';
 import { Button } from './ui/button';
-import { getPriceRange as getProductPriceRange } from '@/lib/utils';
 
 interface SubSubVariantOption {
   label: string;
@@ -98,7 +97,6 @@ const ProductCard: React.FC<ProductCardProps> = ({
   rating = 0,
   variants,
   onQuickView,
-  product,
 }) => {
   const [timeLeft, setTimeLeft] = useState<string | null>(null);
   const [hovered, setHovered] = useState(false);
@@ -108,75 +106,75 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   // Calculate price range from all nested variants
   const getPriceRange = () => {
+    if ((!variants || variants.length === 0) && (!price || price <= 0)) {
+      return { min: null, max: null, hasRange: false };
+    }
+
     if (!variants || variants.length === 0) {
       return { min: price, max: price, hasRange: false };
     }
 
-    const allPrices: number[] = [price]; // Start with base price
+    const allPrices: number[] = [];
 
-    const collectPrices = (basePrice: number, variantOptions: VariantOption[]) => {
-      variantOptions.forEach(option => {
-        const currentPrice = basePrice + (option.priceModifier || 0);
+    const collectPrices = (basePrice: number, options: unknown[]) => {
+      options.forEach((option) => {
+        // @ts-expect-error: option is unknown, but we know its shape
+        const currentPrice = (basePrice || 0) + (option.priceModifier || 0);
+        let hasChildren = false;
 
-        // Check if this option has sub-variants
-        if (option.subVariants && Array.isArray(option.subVariants)) {
-          // Recursively collect prices from sub-variants
-          option.subVariants.forEach(subVariant => {
-            collectSubVariantPrices(currentPrice, subVariant.options);
-          });
-        } else {
-          // This is a leaf node, add the price
+        // @ts-expect-error: option is unknown, but we know its shape
+        if (option.subVariants?.length > 0) {
+          hasChildren = true;
+          // @ts-expect-error: option is unknown, but we know its shape
+          option.subVariants.forEach((subVariant) =>
+            collectPrices(currentPrice, subVariant.options || []),
+          );
+        }
+
+        // @ts-expect-error: option is unknown, but we know its shape
+        if (option.subSubVariants?.length > 0) {
+          hasChildren = true;
+          // @ts-expect-error: option is unknown, but we know its shape
+          option.subSubVariants.forEach((subSubVariant) =>
+            collectPrices(currentPrice, subSubVariant.options || []),
+          );
+        }
+
+        if (!hasChildren) {
           allPrices.push(currentPrice);
         }
       });
     };
 
-    const collectSubVariantPrices = (basePrice: number, subOptions: SubVariantOption[]) => {
-      subOptions.forEach(subOption => {
-        const currentPrice = basePrice + (subOption.priceModifier || 0);
-
-        // Check if this sub-option has sub-sub-variants
-        if (subOption.subSubVariants && subOption.subSubVariants.length > 0) {
-          // Recursively collect prices from sub-sub-variants
-          subOption.subSubVariants.forEach(subSubVariant => {
-            collectSubSubVariantPrices(currentPrice, subSubVariant.options);
-          });
-        } else {
-          // This is a leaf node, add the price
-          allPrices.push(currentPrice);
-        }
-      });
-    };
-
-    const collectSubSubVariantPrices = (basePrice: number, subSubOptions: SubSubVariantOption[]) => {
-      subSubOptions.forEach(subSubOption => {
-        const currentPrice = basePrice + (subSubOption.priceModifier || 0);
-        allPrices.push(currentPrice);
-      });
-    };
-
-    // Collect all possible prices from all variants
-    variants.forEach(variant => {
-      collectPrices(price, variant.options);
+    variants.forEach((variant) => {
+      collectPrices(price || 0, variant.options || []);
     });
 
-    // Remove duplicates and find min/max
-    const uniquePrices = [...new Set(allPrices)];
+    if (allPrices.length === 0) {
+      return { min: price || null, max: price || null, hasRange: false };
+    }
+
+    const uniquePrices = [...new Set(allPrices)].filter((p) => p > 0);
+    if (uniquePrices.length === 0) {
+      return { min: price || null, max: price || null, hasRange: false };
+    }
+
     const minPrice = Math.min(...uniquePrices);
     const maxPrice = Math.max(...uniquePrices);
 
     return {
       min: minPrice,
       max: maxPrice,
-      hasRange: minPrice !== maxPrice
+      hasRange: minPrice !== maxPrice,
     };
   };
 
   const priceRange = getPriceRange();
-  const isProductOnSale = discount !== undefined && discount > 0 && saleEndsAt && new Date(saleEndsAt) > new Date();
+  const isProductOnSale =
+    discount !== undefined && discount > 0 && saleEndsAt && new Date(saleEndsAt) > new Date();
 
   const calculateSalePrice = (originalPrice: number, discountPercent: number) => {
-    return originalPrice - (originalPrice * discountPercent / 100);
+    return originalPrice - (originalPrice * discountPercent) / 100;
   };
 
   useEffect(() => {
@@ -242,7 +240,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
       {/* Content */}
       <div className="px-4 py-2 flex flex-col flex-1">
-        <h3 className="text-base font-medium text-black leading-snug mb-1 h-12 line-clamp-2">{name}</h3>
+        <h3 className="text-base font-medium text-black leading-snug mb-1 h-12 line-clamp-2">
+          {name}
+        </h3>
 
         {/* Price Display */}
         <div className="flex items-center gap-1 mb-2">
@@ -252,10 +252,12 @@ const ProductCard: React.FC<ProductCardProps> = ({
                 {priceRange.hasRange ? (
                   <>
                     <p className="text-black font-bold text-sm">
-                      Rs. {calculateSalePrice(priceRange.min, discount || 0).toLocaleString()} - {calculateSalePrice(priceRange.max, discount || 0).toLocaleString()}
+                      Rs. {calculateSalePrice(priceRange.min ?? 0, discount ?? 0).toLocaleString()}{' '}
+                      - {calculateSalePrice(priceRange.max ?? 0, discount || 0).toLocaleString()}
                     </p>
                     <p className="text-gray-500 line-through text-xs">
-                      Rs. {priceRange.min.toLocaleString()} - {priceRange.max.toLocaleString()}
+                      Rs. {(priceRange.min ?? 0).toLocaleString()} -{' '}
+                      {(priceRange.max ?? 0).toLocaleString()}
                     </p>
                   </>
                 ) : (
@@ -263,26 +265,24 @@ const ProductCard: React.FC<ProductCardProps> = ({
                     <p className="text-black font-bold text-sm">
                       Rs. {calculateSalePrice(price, discount || 0).toLocaleString()}
                     </p>
-                    <p className="text-gray-500 line-through text-xs">Rs. {price.toLocaleString()}</p>
+                    <p className="text-gray-500 line-through text-xs">
+                      Rs. {price.toLocaleString()}
+                    </p>
                   </>
                 )}
                 <span className="bg-red-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
                   {discount}% OFF
                 </span>
               </div>
-              <p className="text-muted-foreground font-semibold text-sm"> {product ? getProductPriceRange(product, product?.saleInfo?.discountPercent).range : price}</p>
             </div>
           ) : (
-            // <>
-            //   {priceRange.hasRange ? (
-            //     <p className="text-black font-bold text-sm">
-            //       Rs. {priceRange.min.toLocaleString()} - {priceRange.max.toLocaleString()}
-            //     </p>
-            //   ) : (
-            //     <p className="text-black font-bold text-sm">Rs. {price.toLocaleString()}</p>
-            //   )}
-            // </>
-            product && <p className="text-black font-bold text-sm">Rs. {getProductPriceRange(product, product?.saleInfo?.discountPercent).range}</p>
+            <>
+              <p className="text-black font-bold text-sm">
+                {priceRange.hasRange
+                  ? `Rs. ${priceRange?.min?.toLocaleString()} - ${priceRange?.max?.toLocaleString()}`
+                  : `Rs. ${price.toLocaleString()}`}
+              </p>
+            </>
           )}
         </div>
 

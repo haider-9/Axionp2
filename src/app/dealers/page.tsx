@@ -32,7 +32,6 @@ export default function DealersPage() {
     setIsSubmitting(true);
 
     // Build message text
-    const text = `Dealer request from ${form.name}%0AEmail: ${form.email}%0APhone: ${form.phone}%0ACity: ${form.city}%0AMessage: ${form.message}`;
 
     try {
       // Still POST to internal API for logging (non-blocking)

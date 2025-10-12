@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState, useMemo, useCallback, type ReactElement } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Search, X } from 'lucide-react';
+import { Search, View, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,6 @@ import {
 import ProductCard from '@/components/ProductCard';
 import Pagination from '@/components/Pagination';
 import Loading from '@/loading';
-import QuickView from '@/components/QuickView';
 
 interface ProductVariant {
   name: string;
@@ -106,6 +105,7 @@ function SearchComponent(): ReactElement {
     discount?: number;
   } | null>(null);
 
+  console.log(quickViewProduct);
   // Transform product for QuickView
   const transformProductForQuickView = (
     product: Product,
@@ -622,7 +622,7 @@ function SearchComponent(): ReactElement {
       </section>
 
       {/* QuickView Modal */}
-      <QuickView product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
+      {/* <QuickView product={quickViewProduct} onClose={() => setQuickViewProduct(null)} /> */}
     </div>
   );
 }

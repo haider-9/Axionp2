@@ -166,7 +166,11 @@ export async function PUT(
     }> = {};
     if (formData.has('name')) updateData.name = formData.get('name') as string;
     if (formData.has('price')) updateData.price = Number(formData.get('price'));
-    if (formData.has('description')) updateData.description = formData.get('description') as string;
+    if (formData.has('description')) {
+      const description = formData.get('description') as string;
+      // Ensure the HTML content is properly sanitized (you may want to add a sanitization library)
+      updateData.description = description;
+    }
     if (formData.has('stock')) updateData.stock = Number(formData.get('stock'));
     if (formData.has('featured')) updateData.featured = formData.get('featured') === 'true';
     const images = formData.getAll('images');

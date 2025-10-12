@@ -1,9 +1,4 @@
 'use client';
-
-import Image from 'next/image';
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
-
 const HeroSection = () => {
   return (
     <section className="relative flex items-center justify-center min-h-[70vh] sm:min-h-[80vh]">
