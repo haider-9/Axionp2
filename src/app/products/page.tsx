@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
 import Pagination from '@/components/Pagination';
@@ -46,6 +46,7 @@ interface Product {
   _id: string;
   id: string;
   rating?: number;
+  stock: number;
   name: string;
   description: string;
   price: number;
@@ -65,6 +66,7 @@ interface Product {
       value: string;
       priceModifier: number;
       stock: number;
+      type: 'color' | 'size' | 'text' | 'dropdown';
       image?: string;
       sku?: string;
       subVariants?: Array<{
@@ -78,6 +80,7 @@ interface Product {
           value: string;
           priceModifier: number;
           stock: number;
+          type: 'color' | 'size' | 'text' | 'dropdown';
           sku?: string;
           specifications: Array<{ name: string; value: string }>;
         }>;
@@ -103,7 +106,7 @@ const ProductsPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
-  console.log(totalItems, categories);
+  console.log(totalItems)
 
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
@@ -192,31 +195,20 @@ const ProductsPage: React.FC = () => {
         // Add price filter if not 'all'
         if (filters.priceBucket !== 'all') {
           const bucket = priceOptions.find((o) => o.value === filters.priceBucket);
-          console.log('Selected price bucket:', bucket);
           if (bucket) {
             params.append('minPrice', bucket.min.toString());
             if (bucket.max !== Infinity) {
               params.append('maxPrice', bucket.max.toString());
             }
-            console.log('Price filter params:', {
-              minPrice: bucket.min,
-              maxPrice: bucket.max !== Infinity ? bucket.max : 'Infinity',
-            });
           }
         }
 
         // Fetch products and sale data in parallel
         const apiUrl = `/api/products?${params.toString()}`;
-        console.log('Fetching products from:', apiUrl);
 
         const [productsResponse, saleData] = await Promise.all([
           fetch(apiUrl).then(async (res) => {
             const data = await res.json();
-            console.log('Products API response:', {
-              status: res.status,
-              data: data.data ? `Array(${data.data.length})` : 'No data',
-              pagination: data.pagination,
-            });
             return { response: res, data };
           }),
           fetchSale(),
@@ -299,55 +291,42 @@ const ProductsPage: React.FC = () => {
   }, [products, filters.sortBy]);
 
   // For display, we use the sorted products
-  const currentProducts = sortedProducts;
+  const currentProducts = useMemo(() => sortedProducts, [sortedProducts]);
 
   const handlePriceBucketChange = (value: string) => {
-    console.log('Price bucket changed to:', value);
-    const bucket = priceOptions.find((opt) => opt.value === value);
-    console.log('Selected price bucket details:', bucket);
-    setFilters((f) => {
-      const newFilters = { ...f, priceBucket: value };
-      console.log('Updating filters with:', newFilters);
-      return newFilters;
-    });
+    setFilters((f) => ({ ...f, priceBucket: value }));
     setCurrentPage(1); // Reset to first page when price filter changes
   };
 
   const handleSortChange = (value: string) => setFilters((f) => ({ ...f, sortBy: value }));
 
-  const handleQuickView = async (product: Product) => {
-    try {
-      // Fetch complete product data including variants
-      const response = await fetch(`/api/products/${product.slug}`);
-      if (response.ok) {
-        const result = await response.json();
-        if (result.success && result.data) {
-          // Ensure the product has the required properties for QuickView
-          const productData = {
-            ...result.data,
-            // Ensure inStock is properly set
-            inStock:
-              result.data.inStock !== undefined
-                ? result.data.inStock
-                : result.data.stock !== undefined
-                  ? result.data.stock > 0
-                  : true,
-            // Ensure stock has a default value
-            stock: result.data.stock !== undefined ? result.data.stock : 100,
-          };
+  const handleQuickView = useCallback((product: Product) => {
+    // Use existing product data instead of making API call
+    const productData = {
+      ...product,
+      // Ensure inStock is properly set
+      inStock: product.inStock !== undefined ? product.inStock : (product.stock || 0) > 0,
+      // Ensure stock has a default value
+      stock: product.stock !== undefined ? product.stock : 100,
+      // Ensure variants have the correct structure with type property
+      variants: product.variants?.map(variant => ({
+        ...variant,
+        options: variant.options.map(option => ({
+          ...option,
+          type: variant.type, // Add the type property from parent variant
+          subVariants: option.subVariants?.map(subVariant => ({
+            ...subVariant,
+            options: subVariant.options.map(subOption => ({
+              ...subOption,
+              type: subVariant.type, // Add the type property from parent sub-variant
+            }))
+          }))
+        }))
+      }))
+    };
 
-          setQuickViewProduct(productData);
-        } else {
-          setQuickViewProduct(product);
-        }
-      } else {
-        setQuickViewProduct(product);
-      }
-    } catch (error) {
-      console.error('Error fetching product details:', error);
-      setQuickViewProduct(product);
-    }
-  };
+    setQuickViewProduct(productData);
+  }, []);
 
   const resetFilters = () => {
     setFilters({ selectedCategory: 'all', priceBucket: 'all', sortBy: 'default' });
@@ -370,29 +349,31 @@ const ProductsPage: React.FC = () => {
 
               {/* Right: filters + action */}
               <div className="flex flex-wrap items-center gap-4 md:gap-5 w-full md:w-auto">
-                {/* Category */}
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-gray-700">Category:</span>
-                  <Select
-                    value={filters.selectedCategory}
-                    onValueChange={(value) => {
-                      setFilters((f) => ({ ...f, selectedCategory: value }));
-                      setCurrentPage(1);
-                    }}
-                  >
-                    <SelectTrigger className="w-56">
-                      <SelectValue placeholder="All Categories" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Categories</SelectItem>
-                      {categories.map((category) => (
-                        <SelectItem key={category._id} value={category.slug}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                {/* Category - Only show when there's NO category parameter in URL (just /products) */}
+                {!searchParams.get('category') && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-gray-700">Category:</span>
+                    <Select
+                      value={filters.selectedCategory}
+                      onValueChange={(value) => {
+                        setFilters((f) => ({ ...f, selectedCategory: value }));
+                        setCurrentPage(1);
+                      }}
+                    >
+                      <SelectTrigger className="w-56">
+                        <SelectValue placeholder="All Categories" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Categories</SelectItem>
+                        {categories.map((category) => (
+                          <SelectItem key={category._id} value={category.slug}>
+                            {category.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
                 {/* Price */}
                 <div className="flex items-center gap-2">
@@ -509,71 +490,7 @@ const ProductsPage: React.FC = () => {
 
       {/* Quick View Component */}
       <QuickView
-        product={
-          quickViewProduct
-            ? {
-              slug: quickViewProduct.slug,
-              _id: quickViewProduct._id,
-              name: quickViewProduct.name,
-              price: quickViewProduct.price,
-              description: quickViewProduct.description,
-              images: Array.isArray(quickViewProduct.images)
-                ? quickViewProduct.images
-                : [quickViewProduct.image],
-              category:
-                typeof quickViewProduct.category === 'string'
-                  ? quickViewProduct.category
-                  : quickViewProduct.category
-                    ? {
-                      name: quickViewProduct.category.name,
-                      slug: quickViewProduct.category.slug,
-                    }
-                    : undefined,
-              inStock: quickViewProduct.inStock,
-              rating: quickViewProduct.rating,
-              variants: quickViewProduct.variants
-                ? quickViewProduct.variants.map((variant) => ({
-                  _id: variant._id,
-                  name: variant.name,
-                  type: variant.type,
-                  required: variant.required,
-                  options: variant.options.map((option) => ({
-                    _id: option._id,
-                    label: option.label,
-                    value: option.value,
-                    priceModifier: option.priceModifier,
-                    stock: option.stock,
-                    type: variant.type, // Ensure 'type' exists
-                    image: option.image,
-                    sku: option.sku,
-                    subVariants: option.subVariants
-                      ? option.subVariants.map((sub) => ({
-                        _id: sub._id,
-                        name: sub.name,
-                        type: sub.type,
-                        required: sub.required,
-                        options: sub.options.map((subOpt) => ({
-                          _id: subOpt._id,
-                          label: subOpt.label,
-                          value: subOpt.value,
-                          priceModifier: subOpt.priceModifier,
-                          stock: subOpt.stock,
-                          type: sub.type,
-                          sku: subOpt.sku,
-                          specifications: subOpt.specifications,
-                        })),
-                      }))
-                      : undefined,
-                    customProperties: option.customProperties,
-                    specifications: option.specifications,
-                  })),
-                }))
-                : undefined,
-              saleInfo: quickViewProduct.saleInfo,
-              discount: quickViewProduct.saleInfo?.discountPercent,
-            }
-            : null
-        }
+        product={quickViewProduct}
         onClose={() => setQuickViewProduct(null)}
       />
     </div>
