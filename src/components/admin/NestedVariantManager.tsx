@@ -97,9 +97,87 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
   };
 
   const isColorValue = (value: string): boolean => {
-    const colorRegex =
-      /^(#([0-9A-F]{3}){1,2}$|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)|rgba\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*[01]?\d?\d?\s*\))$/i;
-    return colorRegex.test(value);
+    if (!value) return false;
+
+    // Check for hex colors
+    if (/^#([0-9A-F]{3}){1,2}$/i.test(value)) return true;
+
+    // Check for rgb/rgba colors
+    if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*[01]?\.?\d*)?\s*\)$/i.test(value)) return true;
+
+    // Check for comma-separated RGB values like "255,0,0"
+    if (/^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/.test(value)) return true;
+
+    // Check for space-separated RGB values like "255 0 0"
+    if (/^\d{1,3}\s+\d{1,3}\s+\d{1,3}$/.test(value)) return true;
+
+    // Check for named colors (basic ones)
+    const namedColors = ['red', 'blue', 'green', 'yellow', 'black', 'white', 'gray', 'grey', 'orange', 'purple', 'pink', 'brown'];
+    if (namedColors.includes(value.toLowerCase())) return true;
+
+    return false;
+  };
+
+  // Helper function to normalize color value for display
+  const normalizeColorForDisplay = (value: string): string => {
+    if (!value) return '#000000';
+
+    // If it's already a valid color format, return as is
+    if (value.startsWith('#') || value.startsWith('rgb')) {
+      return value;
+    }
+
+    // If it's comma-separated RGB values like "255,0,0"
+    if (/^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/.test(value)) {
+      return `rgb(${value})`;
+    }
+
+    // If it's space-separated RGB values like "255 0 0"
+    if (/^\d{1,3}\s+\d{1,3}\s+\d{1,3}$/.test(value)) {
+      return `rgb(${value.replace(/\s+/g, ', ')})`;
+    }
+
+    return value;
+  };
+
+  // Helper function to handle color input changes with auto-normalization
+  const handleColorInputChange = (
+    value: string,
+    variantIndex: number,
+    optionIndex: number,
+    level: 'variant' | 'subvariant' | 'subsubvariant',
+    subVariantIndex?: number,
+    subOptionIndex?: number,
+    subSubVariantIndex?: number,
+    subSubOptionIndex?: number
+  ) => {
+    let normalizedValue = value;
+
+    // Auto-normalize RGB values on blur or when they look complete
+    if (/^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/.test(value) || /^\d{1,3}\s+\d{1,3}\s+\d{1,3}$/.test(value)) {
+      normalizedValue = normalizeColorForDisplay(value);
+    }
+
+    // Update the appropriate level
+    if (level === 'variant') {
+      updateOption(variantIndex, optionIndex, 'value', normalizedValue);
+      updateOption(variantIndex, optionIndex, 'label', normalizedValue);
+      if (isColorValue(normalizedValue)) {
+        updateOption(variantIndex, optionIndex, 'specifications', [{ name: 'Color', value: normalizedValue }]);
+      }
+    } else if (level === 'subvariant' && subVariantIndex !== undefined && subOptionIndex !== undefined) {
+      updateSubOption(variantIndex, optionIndex, subVariantIndex, subOptionIndex, 'value', normalizedValue);
+      updateSubOption(variantIndex, optionIndex, subVariantIndex, subOptionIndex, 'label', normalizedValue);
+      if (isColorValue(normalizedValue)) {
+        updateSubOption(variantIndex, optionIndex, subVariantIndex, subOptionIndex, 'specifications', [{ name: 'Color', value: normalizedValue }]);
+      }
+    } else if (level === 'subsubvariant' && subVariantIndex !== undefined && subOptionIndex !== undefined && subSubVariantIndex !== undefined && subSubOptionIndex !== undefined) {
+      updateSubSubOption(variantIndex, optionIndex, subVariantIndex, subOptionIndex, subSubVariantIndex, subSubOptionIndex, 'value', normalizedValue);
+      updateSubSubOption(variantIndex, optionIndex, subVariantIndex, subOptionIndex, subSubVariantIndex, subSubOptionIndex, 'label', normalizedValue);
+      if (isColorValue(normalizedValue)) {
+        updateSubSubOption(variantIndex, optionIndex, subVariantIndex, subOptionIndex, subSubVariantIndex, subSubOptionIndex, 'specifications', [{ name: 'Color', value: normalizedValue }]);
+      }
+    }
   };
 
   const toggleExpanded = (type: 'variant' | 'option' | 'subvariant', key: string | number) => {
@@ -877,7 +955,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                             className="w-4 h-4 rounded-full border border-gray-300"
                             style={{
                               backgroundColor: isColorValue(option.value)
-                                ? option.value
+                                ? normalizeColorForDisplay(option.value)
                                 : '#ffffff',
                             }}
                           />
@@ -934,10 +1012,19 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                               <div className="relative">
                                 <Input
                                   value={option.value}
-                                  onChange={(e) =>
-                                    updateOption(variantIndex, optionIndex, 'value', e.target.value)
-                                  }
-                                  placeholder={variant.type === 'color' ? '#FF0000' : 'value'}
+                                  onChange={(e) => {
+                                    if (variant.type === 'color') {
+                                      handleColorInputChange(e.target.value, variantIndex, optionIndex, 'variant');
+                                    } else {
+                                      updateOption(variantIndex, optionIndex, 'value', e.target.value);
+                                    }
+                                  }}
+                                  onBlur={(e) => {
+                                    if (variant.type === 'color') {
+                                      handleColorInputChange(e.target.value, variantIndex, optionIndex, 'variant');
+                                    }
+                                  }}
+                                  placeholder={variant.type === 'color' ? '#FF0000 or 255,0,0 or rgb(255,0,0)' : 'value'}
                                   className={variant.type === 'color' ? 'pl-10' : ''}
                                 />
                                 {variant.type === 'color' && (
@@ -946,7 +1033,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                       className="absolute left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full border border-gray-300 cursor-pointer"
                                       style={{
                                         backgroundColor: isColorValue(option.value)
-                                          ? option.value
+                                          ? normalizeColorForDisplay(option.value)
                                           : '#ffffff',
                                       }}
                                       onClick={() =>
@@ -967,7 +1054,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                           />
                                           <ChromePicker
                                             color={
-                                              isColorValue(option.value) ? option.value : '#000000'
+                                              isColorValue(option.value) ? normalizeColorForDisplay(option.value) : '#000000'
                                             }
                                             onChange={(color: ColorResult) =>
                                               handleColorChange(color, showColorPicker)
@@ -1194,7 +1281,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                   className="w-4 h-4 rounded-full border border-gray-300 flex-shrink-0"
                                                   style={{
                                                     backgroundColor: isColorValue(subOption.value)
-                                                      ? subOption.value
+                                                      ? normalizeColorForDisplay(subOption.value)
                                                       : '#ffffff',
                                                   }}
                                                 />
@@ -1285,19 +1372,42 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                     <div className="relative mt-1">
                                                       <Input
                                                         value={subOption.value}
-                                                        onChange={(e) =>
-                                                          updateSubOption(
-                                                            variantIndex,
-                                                            optionIndex,
-                                                            subVariantIndex,
-                                                            subOptionIndex,
-                                                            'value',
-                                                            e.target.value,
-                                                          )
-                                                        }
+                                                        onChange={(e) => {
+                                                          if (subVariant.type === 'color') {
+                                                            handleColorInputChange(
+                                                              e.target.value,
+                                                              variantIndex,
+                                                              optionIndex,
+                                                              'subvariant',
+                                                              subVariantIndex,
+                                                              subOptionIndex
+                                                            );
+                                                          } else {
+                                                            updateSubOption(
+                                                              variantIndex,
+                                                              optionIndex,
+                                                              subVariantIndex,
+                                                              subOptionIndex,
+                                                              'value',
+                                                              e.target.value,
+                                                            );
+                                                          }
+                                                        }}
+                                                        onBlur={(e) => {
+                                                          if (subVariant.type === 'color') {
+                                                            handleColorInputChange(
+                                                              e.target.value,
+                                                              variantIndex,
+                                                              optionIndex,
+                                                              'subvariant',
+                                                              subVariantIndex,
+                                                              subOptionIndex
+                                                            );
+                                                          }
+                                                        }}
                                                         placeholder={
                                                           subVariant.type === 'color'
-                                                            ? '#FF0000'
+                                                            ? '#FF0000 or 255,0,0 or rgb(255,0,0)'
                                                             : 'Value'
                                                         }
                                                         className={`text-sm ${subVariant.type === 'color' ? 'pl-10' : ''
@@ -1311,7 +1421,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                               backgroundColor: isColorValue(
                                                                 subOption.value,
                                                               )
-                                                                ? subOption.value
+                                                                ? normalizeColorForDisplay(subOption.value)
                                                                 : '#ffffff',
                                                             }}
                                                             onClick={() =>
@@ -1343,7 +1453,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                 <ChromePicker
                                                                   color={
                                                                     isColorValue(subOption.value)
-                                                                      ? subOption.value
+                                                                      ? normalizeColorForDisplay(subOption.value)
                                                                       : '#000000'
                                                                   }
                                                                   onChange={(color: ColorResult) =>
@@ -1620,7 +1730,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                                     isColorValue(
                                                                                       subSubOption.value,
                                                                                     )
-                                                                                      ? subSubOption.value
+                                                                                      ? normalizeColorForDisplay(subSubOption.value)
                                                                                       : '#ffffff',
                                                                                 }}
                                                                               />
@@ -1770,7 +1880,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                                               isColorValue(
                                                                                                 subSubOption.value,
                                                                                               )
-                                                                                                ? subSubOption.value
+                                                                                                ? normalizeColorForDisplay(subSubOption.value)
                                                                                                 : '#ffffff',
                                                                                           }}
                                                                                           onClick={() =>
@@ -1815,7 +1925,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                                                   isColorValue(
                                                                                                     subSubOption.value,
                                                                                                   )
-                                                                                                    ? subSubOption.value
+                                                                                                    ? normalizeColorForDisplay(subSubOption.value)
                                                                                                     : '#000000'
                                                                                                 }
                                                                                                 onChange={(
