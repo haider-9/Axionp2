@@ -6,7 +6,7 @@ type RouteContext = {
 };
 
 export async function requireAdmin(request: NextRequest) {
-  console.log(request)
+  console.log(request);
   try {
     // Use the same auth method as the verify endpoint
     const session = await auth();
