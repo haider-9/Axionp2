@@ -655,7 +655,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                           )
                                         }
                                         className={`w-10 h-10 rounded-full transition-all relative ${isSubSelected
-                                          ? 'ring-2 ring-blue-500 ring-offset-1'
+                                          ? 'ring-2 ring-black ring-offset-1'
                                           : 'hover:scale-105'
                                           } ${isSubOutOfStock
                                             ? 'opacity-50 cursor-not-allowed'
@@ -686,7 +686,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                         }
                                         disabled={isSubOutOfStock}
                                         className={`px-4 py-2 rounded-lg border text-sm font-medium transition-all ${isSubSelected
-                                          ? 'border-blue-500 bg-blue-50 text-blue-700'
+                                          ? 'border-blue-500 bg-black text-white '
                                           : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
                                           } ${isSubOutOfStock
                                             ? 'opacity-50 cursor-not-allowed'
@@ -765,7 +765,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                                         )
                                                       }
                                                       className={`relative w-8 h-8 rounded-full transition-all ${isSubSubSelected
-                                                        ? 'ring-2 ring-blue-500 ring-offset-1'
+                                                        ? 'ring-2 ring-black ring-offset-1'
                                                         : 'hover:scale-105'
                                                         } ${isSubSubOutOfStock
                                                           ? 'opacity-50 cursor-not-allowed'
@@ -797,7 +797,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                                       }
                                                       disabled={isSubSubOutOfStock}
                                                       className={`py-1 rounded-lg border text-sm font-medium transition-all ${isSubSubSelected
-                                                        ? 'border-blue-500 bg-blue-50 text-blue-700'
+                                                        ? 'border-blue-500'
                                                         : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
                                                         } ${isSubSubOutOfStock
                                                           ? 'opacity-50 cursor-not-allowed'

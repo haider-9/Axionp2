@@ -36,6 +36,8 @@ export default function BlogPostClient({ slug }: BlogPostClientProps) {
     }
   }, [slug]);
 
+
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">

@@ -159,7 +159,7 @@ const Footer = () => {
                   className="flex items-start space-x-2 sm:space-x-3"
                 >
                   <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--color-secondary)] mt-1 flex-shrink-0" />
-                  <span className=" text-xs sm:text-sm leading-relaxed">
+                  <span className=" text-sm sm:text-base">
                     Office 4-6 Basement Bismillah Market I-9/4 Islamabad Pakistan
                   </span>
                 </a>
@@ -173,7 +173,7 @@ const Footer = () => {
           <div className="w-full py-4 sm:py-6">
             <div className="max-w-7xl mx-auto">
               <div className="flex flex-row justify-between items-center gap-2 sm:gap-8 text-center sm:text-left">
-               <p> {new Date().getFullYear()} © Axion All Rights Reserved.</p>
+                <p> {new Date().getFullYear()} © Axion All Rights Reserved.</p>
                 <p className="text-xs sm:text-sm flex items-center gap-1">
                   Powered By
                   <span>
