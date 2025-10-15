@@ -16,7 +16,7 @@ const ExploreSection = () => {
               src="/about-image.jpg"
               alt="Lighting innovation"
               fill
-              className="object-cover object-center"
+              className="object-cover"
               priority
             />
           </div>

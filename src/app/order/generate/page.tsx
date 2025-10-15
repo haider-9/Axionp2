@@ -289,15 +289,15 @@ const OrderGeneratePage = () => {
                       <div className="mt-2">
                         {/* Enhanced variants with sub and subsub variants - Order page style */}
                         {item.variants && item.variants.length > 0 && (
-                          <div className="space-y-2 mb-2">
+                          <div className="space-y-2 border rounded-2xl p-2 border-l-gray-700 border-l-4 mb-2">
                             {item.variants.map((variant, idx) => (
-                              <div key={idx} className="border-l-2 border-gray-300 pl-3 py-2">
+                              <div key={idx} className="py-2">
                                 {/* Main Variant */}
                                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                                  <span className="text-sm font-medium text-gray-600">
+                                  <span className="text-sm font-medium  text-gray-600">
                                     {variant.variantName}:
                                   </span>
-                                  <span className="text-sm font-semibold text-gray-900">
+                                  <span className="text-sm font-semibold text-white p-1 rounded-md bg-gray-700">
                                     {variant.optionValue}
                                   </span>
                                   {typeof variant.optionDetails?.priceModifier === 'number' &&
@@ -472,7 +472,7 @@ const OrderGeneratePage = () => {
               </div>
               <div className="flex justify-between">
                 <span>Shipping:</span>
-                <span>Rs. 0</span>
+                <span>Free</span>
               </div>
               <div className="flex justify-between font-bold text-lg border-t pt-2">
                 <span>Total:</span>

@@ -413,7 +413,18 @@ export function getVariantImage(config: ProductConfiguration, baseImages: string
  * Generate a configuration summary for display
  */
 export function generateConfigurationSummary(config: ProductConfiguration): {
-  variants: { name: string; value: string }[];
+  variants: {
+    name: string;
+    value: string;
+    subVariants?: {
+      name: string;
+      option: string;
+      subSubVariants?: {
+        name: string;
+        option: string;
+      }[];
+    }[];
+  }[];
   addons: { name: string; option: string; quantity: number; price: number }[];
   totalPrice: number;
   availableStock: number;
@@ -421,9 +432,30 @@ export function generateConfigurationSummary(config: ProductConfiguration): {
   const variants = config.selectedVariants.map((sv) => {
     const variant = config.variants.find((v) => v.name === sv.variantName);
     const option = variant?.options.find((o) => o.value === sv.optionValue);
+    
+    const subVariants = sv.subVariants?.map(ssv => {
+      const selectedOption = option?.subVariants?.find(sv => sv.name === ssv.subVariantName)
+        ?.options.find(so => so.value === ssv.optionValue);
+        
+      return {
+        name: ssv.subVariantName,
+        option: selectedOption?.label || ssv.optionValue,
+        subSubVariants: ssv.subSubVariants?.map(sssv => {
+          const selectedSubSubOption = selectedOption?.subSubVariants?.find(ssv => ssv.name === sssv.subSubVariantName)
+            ?.options.find(sso => sso.value === sssv.optionValue);
+            
+          return {
+            name: sssv.subSubVariantName,
+            option: selectedSubSubOption?.label || sssv.optionValue
+          };
+        })
+      };
+    });
+
     return {
       name: sv.variantName,
       value: option?.label || sv.optionValue,
+      subVariants: subVariants
     };
   });
 

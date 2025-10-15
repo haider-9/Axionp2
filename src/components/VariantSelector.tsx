@@ -567,9 +567,9 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
           variant.options.some((opt) => isColorValue(normalizeColorValue(opt.value)));
 
         return (
-          <div key={variant.name} className="space-y-4">
-            <h4 className="font-semibold text-lg py-2 ">{variant.name}</h4>
-            <div className="flex gap-3 flex-wrap">
+          <div key={variant.name} className="space-y-2">
+            <h4 className="font-semibold text-lg ">{variant.name}</h4>
+            <div className="flex gap-2 flex-wrap">
               {' '}
               {variant.options.map((option: VariantOption) => {
                 const isSelected = isOptionSelected(variant.name, option.value);
@@ -590,7 +590,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                       onClick={() => handleVariantSelection(variant, option)}
                       className={`w-12 h-12 rounded-full border-2 transition-all duration-200 relative ${
                         isSelected
-                          ? 'border-blue-500 ring-2 ring-blue-200 scale-105'
+                          ? 'border-blue-500 ring-2  ring-blue-200 scale-105'
                           : 'border-gray-300 hover:border-gray-400 hover:scale-105'
                       } ${isOutOfStock ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                       style={hasValidColor ? colorStyle : { backgroundColor: '#f3f4f6' }}
@@ -615,8 +615,8 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                         isSelected
                           ? isColor
                             ? 'border-blue-500 ring-2 ring-blue-200'
-                            : 'border-transparent text-white shadow-sm bg-gray-800'
-                          : 'border-gray-300 text-gray-900 hover:bg-gray-50'
+                            : 'border-transparent text-white shadow-sm bg-black'
+                          : 'border-gray-300 text-black  hover:bg-gray-50'
                       }`}
                       style={isColor ? getColorStyle(option.value, option.label) : {}}
                       onClick={() => handleVariantSelection(variant, option)}
@@ -658,7 +658,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
 
                           return (
                             <div key={subVariant._id}>
-                              <h5 className="text-md font-medium text-gray-600 mb-2">
+                              <h5 className="text-md font-medium text-black mb-2">
                                 {subVariant.name}
                               </h5>
                               <div className="flex gap-2 flex-wrap">
@@ -729,7 +729,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                         title={`${subOption.label || subOption.value}${isSubOutOfStock ? ' (Out of Stock)' : hasSubSubVariants ? '' : ` - ${subOption.stock} left`}`}
                                       >
                                         {!hasValidColor && (
-                                          <span className="text-xs text-gray-600 font-medium">
+                                          <span className="text-xs text-black  font-medium">
                                             {(subOption.label || subOption.value).substring(0, 2)}
                                           </span>
                                         )}
@@ -788,19 +788,19 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                           subSubVariant.name.toLowerCase().includes('color') ||
                                           subSubVariant.name.toLowerCase().includes('colour') ||
                                           // Also check if any of the sub-sub-option values look like colors
-                                          subSubVariant.options.some((opt) =>
+                                        subSubVariant.options.some((opt) =>
                                             isColorValue(normalizeColorValue(opt.value)),
                                           );
 
                                         return (
                                           <div key={subSubVariant._id} className="space-y-1">
-                                            <span className="text-md font-medium">
+                                            <span className="text-md  font-medium">
                                               {subSubVariant.name}
                                             </span>
                                             <div
                                               className={
                                                 isSubSubColorVariant
-                                                  ? 'flex gap-1 flex-wrap'
+                                                  ? 'flex gap-3 flex-wrap mt-2'
                                                   : 'grid grid-cols-3 gap-1'
                                               }
                                             >

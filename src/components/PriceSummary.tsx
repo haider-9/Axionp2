@@ -70,12 +70,44 @@ const PriceSummary: React.FC<PriceSummaryProps> = ({
 
       {/* Selected Variants */}
       {hasVariants && (
-        <div className="space-y-1">
+        <div className="space-y-2">
           <span className="text-sm font-medium text-gray-600">Selected Options:</span>
           {summary.variants.map((variant, index) => (
-            <div key={index} className="flex items-center text-sm gap-2 ">
-              <span className='font-semibold'>{variant.name}: </span>
-              <Badge className='bg-(--color-logo)'>{variant.value}</Badge>
+            <div key={index} className="space-y-2">
+              {/* Main variant */}
+              <div className="flex items-center text-sm gap-2">
+                <span className="font-semibold">{variant.name}:</span>
+                <Badge className="bg-(--color-logo)">{variant.value}</Badge>
+              </div>
+              
+              {/* Sub-variants */}
+              {variant.subVariants && variant.subVariants.length > 0 && (
+                <div className="pl-4 space-y-2">
+                  {variant.subVariants.map((subVar, subIndex) => (
+                    <div key={`${index}-${subIndex}`} className="space-y-2">
+                      <div className="flex items-center text-sm gap-2">
+                        <span className="font-medium text-gray-600">{subVar.name}:</span>
+                        <Badge variant="outline">{subVar.option}</Badge>
+                      </div>
+                      
+                      {/* Sub-sub-variants */}
+                      {subVar.subSubVariants && subVar.subSubVariants.length > 0 && (
+                        <div className="pl-4 space-y-1">
+                          {subVar.subSubVariants.map((subSubVar, subSubIndex) => (
+                            <div 
+                              key={`${index}-${subIndex}-${subSubIndex}`} 
+                              className="flex items-center text-sm gap-2"
+                            >
+                              <span className="text-gray-500">{subSubVar.name}:</span>
+                              <Badge variant="secondary">{subSubVar.option}</Badge>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>

@@ -1,33 +1,31 @@
 'use client';
+
+import { ArrowRight } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+
 const HeroSection = () => {
   return (
     <section className="relative flex items-center justify-center min-h-[70vh] sm:min-h-[80vh]">
       {/* Background Image */}
       <div className="absolute inset-0 -z-10">
-        <video
-          src="/hero-video.mp4"
-          autoPlay
-          loop
-          muted
-          playsInline
-          poster="/hero-image.jpg"
+        <Image
+          src="/hero-image.jpg"
+          alt="Hero Background" 
+          fill
           className="w-full h-full object-cover "
           // onError={(e) => {
           //   e.currentTarget.style.display = 'none';
           //   document.querySelector('.fallback-bg')?.classList.remove('hidden');
           // }}
         />
-        {/* Fallback background for video error */}
-        <div
-          className="fallback-bg hidden absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: 'url(/hero-image.jpg)' }}
-        />
+      
         {/* Overlay for better text contrast */}
-        {/* <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-black/40 to-black/50" /> */}
+        <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-black/40 to-black/50" />
       </div>
 
       {/* Content */}
-      {/* <div className="max-w-[85rem] mx-auto px-4 sm:px-6 w-full">
+      <div className="max-w-[85rem] mx-auto px-4 sm:px-6 w-full">
         <div className="max-w-3xl text-center mx-auto text-white space-y-6 sm:space-y-8">
           <h1 className="font-semibold leading-tight text-3xl sm:text-4xl md:text-5xl lg:text-6xl">
             Illuminate Your World with <span className="text-[#3FA9F5]">Axion</span>
@@ -48,7 +46,7 @@ const HeroSection = () => {
             </Link>
           </div>
         </div>
-      </div> */}
+      </div>
     </section>
   );
 };
