@@ -1,10 +1,9 @@
-'use client';
-
-import { useState, useEffect } from 'react';
+'use client'
 import PageHeader from '@/components/PageHeader';
 import BlogCard from '@/components/BlogCard';
 import Pagination from '@/components/Pagination';
 import Loading from '@/loading';
+import { useEffect, useState } from 'react';
 
 type ApiBlog = {
   _id: string;

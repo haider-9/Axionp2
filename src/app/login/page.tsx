@@ -369,11 +369,7 @@ export default function LoginPage() {
             <h1 className="text-xl font-semibold text-gray-900 mb-2">
               {isSignUp ? 'Create your account' : 'Sign in with email'}
             </h1>
-            <p className="text-sm text-gray-500">
-              {isSignUp
-                ? 'Join Axion to get started with smart lighting solutions.'
-                : 'Make a new doc to bring your words, data, and teams together. For free'}
-            </p>
+           
           </div>
 
           {/* Tab Switcher */}

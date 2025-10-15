@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     siteName: 'Axion Lighting Solutions',
     images: [
       {
-        url: '/Logo.svg',
+        url: '/Logo.png',
         width: 1200,
         height: 630,
         alt: 'Axion Lighting Solutions',
@@ -40,12 +40,12 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Axion Lighting Solutions',
     description: 'Premium indoor and outdoor lighting solutions.',
-    images: ['/Logo.svg'],
+    images: ['/Logo.png'],
   },
   icons: {
-    icon: '/Logo.svg',
-    shortcut: '/Logo.svg',
-    apple: '/Logo.svg',
+    icon: '/Logo.png',
+    shortcut: '/Logo.png',
+    apple: '/Logo.png',
   },
 };
 
