@@ -10,6 +10,7 @@ import {
   SubSubVariantOption,
   SelectedVariant,
 } from '@/lib/productVariants';
+import { cn } from '@/lib/utils';
 
 interface VariantSelectorProps {
   variants: Variant[];
@@ -33,7 +34,6 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
   selectedVariants,
   onVariantChange,
 }) => {
-  const [clickedOption, setClickedOption] = React.useState<string | null>(null);
   // Auto-select single option chains
   useEffect(() => {
     if (!variants || variants.length === 0) return;
@@ -113,21 +113,12 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
   if (!variants || variants.length === 0) return null;
 
   const handleVariantSelection = (variant: Variant, option: VariantOption) => {
-    // Set temporary clicked state for immediate visual feedback
-    const optionKey = `${variant.name}-${option.value}`;
-    setClickedOption(optionKey);
-
-    // Clear the clicked state after a short delay
-    setTimeout(() => setClickedOption(null), 200);
-
     const updatedVariants = [...selectedVariants];
     const existingIndex = updatedVariants.findIndex((sv) => sv.variantName === variant.name);
 
     // Get the selected option to check for available sub-variants
     const selectedOption = variant.options.find((o) => o.value === option.value);
     const availableSubVariants = selectedOption?.subVariants || [];
-
-
 
     const newSelectedVariant: SelectedVariant = {
       variantName: variant.name,
@@ -147,8 +138,6 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
             optionValue: subOption.value,
           };
 
-
-
           // Auto-select sub-sub-variants if they exist
           if (Array.isArray(subOption.subSubVariants) && subOption.subSubVariants.length > 0) {
             const subSubVariants: SubSubVariantSelection[] = [];
@@ -160,7 +149,6 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                   subSubVariantName: subSubVariant.name,
                   optionValue: subSubOption.value,
                 });
-
               }
             });
 
@@ -177,9 +165,6 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
         newSelectedVariant.subVariants = subVariants;
       }
     }
-
-
-
 
     if (existingIndex >= 0) {
       updatedVariants[existingIndex] = newSelectedVariant;
@@ -336,25 +321,46 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
     if (/^#([0-9A-F]{3}){1,2}$/i.test(value)) return true;
 
     // Check for rgb/rgba colors with flexible spacing
-    if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*[01]?\.?\d*)?\s*\)$/i.test(value)) return true;
+    if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*[01]?\.?\d*)?\s*\)$/i.test(value))
+      return true;
 
     // Check for comma-separated RGB values like "255,0,0"
     if (/^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/.test(value)) {
-      const parts = value.split(',').map(p => parseInt(p.trim()));
-      return parts.every(p => p >= 0 && p <= 255);
+      const parts = value.split(',').map((p) => parseInt(p.trim()));
+      return parts.every((p) => p >= 0 && p <= 255);
     }
 
     // Check for space-separated RGB values like "255 0 0"
     if (/^\d{1,3}\s+\d{1,3}\s+\d{1,3}$/.test(value)) {
-      const parts = value.split(/\s+/).map(p => parseInt(p));
-      return parts.every(p => p >= 0 && p <= 255);
+      const parts = value.split(/\s+/).map((p) => parseInt(p));
+      return parts.every((p) => p >= 0 && p <= 255);
     }
 
     // Check for named colors (extended list)
     const namedColors = [
-      'red', 'blue', 'green', 'yellow', 'black', 'white', 'gray', 'grey',
-      'orange', 'purple', 'pink', 'brown', 'cyan', 'magenta', 'lime',
-      'maroon', 'navy', 'olive', 'teal', 'silver', 'gold', 'indigo', 'violet'
+      'red',
+      'blue',
+      'green',
+      'yellow',
+      'black',
+      'white',
+      'gray',
+      'grey',
+      'orange',
+      'purple',
+      'pink',
+      'brown',
+      'cyan',
+      'magenta',
+      'lime',
+      'maroon',
+      'navy',
+      'olive',
+      'teal',
+      'silver',
+      'gold',
+      'indigo',
+      'violet',
     ];
     if (namedColors.includes(value.toLowerCase())) return true;
 
@@ -375,7 +381,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
 
     // If it's comma-separated RGB values like "255,0,0" or "255, 0, 0"
     if (/^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/.test(trimmedValue)) {
-      const parts = trimmedValue.split(',').map(p => p.trim());
+      const parts = trimmedValue.split(',').map((p) => p.trim());
       return `rgb(${parts.join(', ')})`;
     }
 
@@ -387,9 +393,29 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
 
     // If it's a named color, return as is
     const namedColors = [
-      'red', 'blue', 'green', 'yellow', 'black', 'white', 'gray', 'grey',
-      'orange', 'purple', 'pink', 'brown', 'cyan', 'magenta', 'lime',
-      'maroon', 'navy', 'olive', 'teal', 'silver', 'gold', 'indigo', 'violet'
+      'red',
+      'blue',
+      'green',
+      'yellow',
+      'black',
+      'white',
+      'gray',
+      'grey',
+      'orange',
+      'purple',
+      'pink',
+      'brown',
+      'cyan',
+      'magenta',
+      'lime',
+      'maroon',
+      'navy',
+      'olive',
+      'teal',
+      'silver',
+      'gold',
+      'indigo',
+      'violet',
     ];
     if (namedColors.includes(trimmedValue.toLowerCase())) {
       return trimmedValue.toLowerCase();
@@ -453,9 +479,29 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
 
       // For named colors, create a simple radial gradient
       const namedColors = [
-        'red', 'blue', 'green', 'yellow', 'black', 'white', 'gray', 'grey',
-        'orange', 'purple', 'pink', 'brown', 'cyan', 'magenta', 'lime',
-        'maroon', 'navy', 'olive', 'teal', 'silver', 'gold', 'indigo', 'violet'
+        'red',
+        'blue',
+        'green',
+        'yellow',
+        'black',
+        'white',
+        'gray',
+        'grey',
+        'orange',
+        'purple',
+        'pink',
+        'brown',
+        'cyan',
+        'magenta',
+        'lime',
+        'maroon',
+        'navy',
+        'olive',
+        'teal',
+        'silver',
+        'gold',
+        'indigo',
+        'violet',
       ];
 
       if (namedColors.includes(color.toLowerCase())) {
@@ -473,7 +519,8 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
     // Special case: if label is "RGB", show linear gradient regardless of color value
     if (label && label.toLowerCase() === 'rgb') {
       return {
-        background: 'linear-gradient(45deg, rgba(255, 80, 80, 0.8) 0%, rgba(255, 120, 0, 0.8) 20%, rgba(80, 255, 120, 0.8) 50%, rgba(80, 120, 255, 0.8) 80%, rgba(150, 80, 255, 0.8) 100%)',
+        background:
+          'linear-gradient(45deg, rgba(255, 80, 80, 0.8) 0%, rgba(255, 120, 0, 0.8) 20%, rgba(80, 255, 120, 0.8) 50%, rgba(80, 120, 255, 0.8) 80%, rgba(150, 80, 255, 0.8) 100%)',
         border: '2px solid #d1d5db',
       };
     }
@@ -489,8 +536,12 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
       };
 
       // Add border for white/light colors for better visibility
-      if (normalizedValue === '#ffffff' || normalizedValue === 'white' ||
-        normalizedValue === 'rgb(255, 255, 255)' || normalizedValue === 'rgba(255, 255, 255, 1)') {
+      if (
+        normalizedValue === '#ffffff' ||
+        normalizedValue === 'white' ||
+        normalizedValue === 'rgb(255, 255, 255)' ||
+        normalizedValue === 'rgba(255, 255, 255, 1)'
+      ) {
         style.border = '2px solid #e5e7eb';
       } else {
         // Add subtle border for all colors for better definition
@@ -513,7 +564,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
           variant.name.toLowerCase().includes('color') ||
           variant.name.toLowerCase().includes('colour') ||
           // Also check if any of the option values look like colors
-          variant.options.some(opt => isColorValue(normalizeColorValue(opt.value)));
+          variant.options.some((opt) => isColorValue(normalizeColorValue(opt.value)));
 
         return (
           <div key={variant.name} className="space-y-4">
@@ -522,9 +573,6 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
               {' '}
               {variant.options.map((option: VariantOption) => {
                 const isSelected = isOptionSelected(variant.name, option.value);
-                const optionKey = `${variant.name}-${option.value}`;
-                const isClicked = clickedOption === optionKey;
-                const showAsSelected = isSelected || isClicked;
 
                 // Only consider out of stock if it's a leaf node (no sub-variants) and has 0 stock
                 const hasSubVariants =
@@ -535,17 +583,16 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                   const colorStyle = getColorStyle(option.value, option.label);
                   const hasValidColor = Object.keys(colorStyle).length > 0;
 
-
-
                   return (
                     <button
                       key={`${variant.name}-${option.value}`}
                       disabled={isOutOfStock}
                       onClick={() => handleVariantSelection(variant, option)}
-                      className={`w-12 h-12 rounded-full border-2 transition-colors duration-150 relative ${showAsSelected
-                        ? 'border-blue-500 ring-2 ring-blue-200'
-                        : 'border-gray-300 hover:border-gray-400'
-                        } ${isOutOfStock ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                      className={`w-12 h-12 rounded-full border-2 transition-all duration-200 relative ${
+                        isSelected
+                          ? 'border-blue-500 ring-2 ring-blue-200 scale-105'
+                          : 'border-gray-300 hover:border-gray-400 hover:scale-105'
+                      } ${isOutOfStock ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                       style={hasValidColor ? colorStyle : { backgroundColor: '#f3f4f6' }}
                       title={`${option.label || option.value}${isOutOfStock ? ' (Out of Stock)' : hasSubVariants ? '' : ` - ${option.stock} left`}`}
                     >
@@ -564,12 +611,13 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                     <button
                       key={option.value}
                       type="button"
-                      className={`relative flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium focus:outline-none transition-colors duration-150 ${showAsSelected
-                        ? isColor
-                          ? 'border-blue-500 ring-2 ring-blue-200'
-                          : 'border-transparent text-white shadow-sm bg-gray-800'
-                        : 'border-gray-300 text-gray-900 hover:bg-gray-50'
-                        }`}
+                      className={`relative flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium focus:outline-none transition-colors duration-150 ${
+                        isSelected
+                          ? isColor
+                            ? 'border-blue-500 ring-2 ring-blue-200'
+                            : 'border-transparent text-white shadow-sm bg-gray-800'
+                          : 'border-gray-300 text-gray-900 hover:bg-gray-50'
+                      }`}
                       style={isColor ? getColorStyle(option.value, option.label) : {}}
                       onClick={() => handleVariantSelection(variant, option)}
                     >
@@ -604,7 +652,9 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                             subVariant.name.toLowerCase().includes('color') ||
                             subVariant.name.toLowerCase().includes('colour') ||
                             // Also check if any of the sub-option values look like colors
-                            subVariant.options.some(opt => isColorValue(normalizeColorValue(opt.value)));
+                            subVariant.options.some((opt) =>
+                              isColorValue(normalizeColorValue(opt.value)),
+                            );
 
                           return (
                             <div key={subVariant._id}>
@@ -627,7 +677,10 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
 
                                   if (isSubColorVariant) {
                                     // Sub-variant color - round button with proper color display
-                                    const colorStyle = getColorStyle(subOption.value, subOption.label);
+                                    const colorStyle = getColorStyle(
+                                      subOption.value,
+                                      subOption.label,
+                                    );
                                     const hasValidColor = Object.keys(colorStyle).length > 0;
 
                                     // Debug logging for sub-variant colors
@@ -637,9 +690,11 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                         subOptionValue: subOption.value,
                                         subOptionLabel: subOption.label,
                                         normalizedValue: normalizeColorValue(subOption.value),
-                                        isValidColor: isColorValue(normalizeColorValue(subOption.value)),
+                                        isValidColor: isColorValue(
+                                          normalizeColorValue(subOption.value),
+                                        ),
                                         hasValidColor,
-                                        colorStyle
+                                        colorStyle,
                                       });
                                     }
 
@@ -654,14 +709,23 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                             subOption,
                                           )
                                         }
-                                        className={`w-10 h-10 rounded-full transition-all relative ${isSubSelected
-                                          ? 'ring-2 ring-black ring-offset-1'
-                                          : 'hover:scale-105'
-                                          } ${isSubOutOfStock
+                                        className={`w-10 h-10 rounded-full transition-all duration-200 relative ${
+                                          isSubSelected
+                                            ? 'ring-2 ring-blue-500 ring-offset-1 scale-105'
+                                            : 'hover:scale-105 hover:ring-1 hover:ring-gray-300'
+                                        } ${
+                                          isSubOutOfStock
                                             ? 'opacity-50 cursor-not-allowed'
                                             : 'cursor-pointer'
-                                          }`}
-                                        style={hasValidColor ? colorStyle : { backgroundColor: '#f3f4f6', border: '2px solid #e5e7eb' }}
+                                        }`}
+                                        style={
+                                          hasValidColor
+                                            ? colorStyle
+                                            : {
+                                                backgroundColor: '#f3f4f6',
+                                                border: '2px solid #e5e7eb',
+                                              }
+                                        }
                                         title={`${subOption.label || subOption.value}${isSubOutOfStock ? ' (Out of Stock)' : hasSubSubVariants ? '' : ` - ${subOption.stock} left`}`}
                                       >
                                         {!hasValidColor && (
@@ -685,13 +749,15 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                           )
                                         }
                                         disabled={isSubOutOfStock}
-                                        className={`px-4 py-2 rounded-lg border text-sm font-medium transition-all ${isSubSelected
-                                          ? 'border-blue-500 bg-black text-white '
-                                          : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
-                                          } ${isSubOutOfStock
+                                        className={`px-4 py-2 rounded-lg border text-sm font-medium transition-all ${
+                                          isSubSelected
+                                            ? 'border-blue-500 bg-black text-white '
+                                            : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
+                                        } ${
+                                          isSubOutOfStock
                                             ? 'opacity-50 cursor-not-allowed'
                                             : 'cursor-pointer'
-                                          }`}
+                                        }`}
                                       >
                                         {subOption.label}
                                       </button>
@@ -722,7 +788,9 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                           subSubVariant.name.toLowerCase().includes('color') ||
                                           subSubVariant.name.toLowerCase().includes('colour') ||
                                           // Also check if any of the sub-sub-option values look like colors
-                                          subSubVariant.options.some(opt => isColorValue(normalizeColorValue(opt.value)));
+                                          subSubVariant.options.some((opt) =>
+                                            isColorValue(normalizeColorValue(opt.value)),
+                                          );
 
                                         return (
                                           <div key={subSubVariant._id} className="space-y-1">
@@ -749,8 +817,12 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
 
                                                 if (isSubSubColorVariant) {
                                                   // Sub-sub-variant color - round button with proper color display
-                                                  const colorStyle = getColorStyle(subSubOption.value, subSubOption.label);
-                                                  const hasValidColor = Object.keys(colorStyle).length > 0;
+                                                  const colorStyle = getColorStyle(
+                                                    subSubOption.value,
+                                                    subSubOption.label,
+                                                  );
+                                                  const hasValidColor =
+                                                    Object.keys(colorStyle).length > 0;
 
                                                   return (
                                                     <button
@@ -764,19 +836,30 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                                           subSubOption,
                                                         )
                                                       }
-                                                      className={`relative w-8 h-8 rounded-full transition-all ${isSubSubSelected
-                                                        ? 'ring-2 ring-black ring-offset-1'
-                                                        : 'hover:scale-105'
-                                                        } ${isSubSubOutOfStock
+                                                      className={cn(
+                                                        'relative w-8 h-8 rounded-full transition-all',
+                                                        isSubSubSelected
+                                                          ? 'ring-2 ring-black ring-offset-1'
+                                                          : 'hover:scale-105',
+                                                        isSubSubOutOfStock
                                                           ? 'opacity-50 cursor-not-allowed'
-                                                          : 'cursor-pointer'
-                                                        }`}
-                                                      style={hasValidColor ? colorStyle : { backgroundColor: '#f3f4f6', border: '2px solid #e5e7eb' }}
+                                                          : 'cursor-pointer',
+                                                      )}
+                                                      style={
+                                                        hasValidColor
+                                                          ? colorStyle
+                                                          : {
+                                                              backgroundColor: '#f3f4f6',
+                                                              border: '2px solid #e5e7eb',
+                                                            }
+                                                      }
                                                       title={`${subSubOption.label || subSubOption.value}${isSubSubOutOfStock ? ' (Out of Stock)' : ` - ${subSubOption.stock} left`}`}
                                                     >
                                                       {!hasValidColor && (
                                                         <span className="text-xs text-gray-500 font-medium">
-                                                          {(subSubOption.label || subSubOption.value).substring(0, 1)}
+                                                          {(
+                                                            subSubOption.label || subSubOption.value
+                                                          ).substring(0, 1)}
                                                         </span>
                                                       )}
                                                     </button>
@@ -796,13 +879,15 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                                         )
                                                       }
                                                       disabled={isSubSubOutOfStock}
-                                                      className={`py-1 rounded-lg border text-sm font-medium transition-all ${isSubSubSelected
-                                                        ? 'border-blue-500'
-                                                        : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
-                                                        } ${isSubSubOutOfStock
+                                                      className={`py-1 rounded-lg border text-sm font-medium transition-all ${
+                                                        isSubSubSelected
+                                                          ? 'border-blue-500'
+                                                          : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
+                                                      } ${
+                                                        isSubSubOutOfStock
                                                           ? 'opacity-50 cursor-not-allowed'
                                                           : 'cursor-pointer'
-                                                        }`}
+                                                      }`}
                                                     >
                                                       {subSubOption.label}
                                                     </button>
