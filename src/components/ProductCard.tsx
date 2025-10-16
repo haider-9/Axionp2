@@ -108,12 +108,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   // Calculate price range from all nested variants
   const getPriceRange = () => {
-    if ((!variants || variants.length === 0) && (!price || price <= 0)) {
-      return { min: null, max: null, hasRange: false };
-    }
-
+    // If no variants, return base price (even if 0)
     if (!variants || variants.length === 0) {
-      return { min: price, max: price, hasRange: false };
+      return { min: price || 0, max: price || 0, hasRange: false };
     }
 
     const allPrices: number[] = [];
@@ -153,12 +150,12 @@ const ProductCard: React.FC<ProductCardProps> = ({
     });
 
     if (allPrices.length === 0) {
-      return { min: price || null, max: price || null, hasRange: false };
+      return { min: price || 0, max: price || 0, hasRange: false };
     }
 
-    const uniquePrices = [...new Set(allPrices)].filter((p) => p > 0);
+    const uniquePrices = [...new Set(allPrices)].filter((p) => p >= 0);
     if (uniquePrices.length === 0) {
-      return { min: price || null, max: price || null, hasRange: false };
+      return { min: price || 0, max: price || 0, hasRange: false };
     }
 
     const minPrice = Math.min(...uniquePrices);
@@ -280,9 +277,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
           ) : (
             <>
               <p className="text-black font-bold text-sm">
-                {priceRange.hasRange
-                  ? `Rs. ${priceRange?.min?.toLocaleString()} - ${priceRange?.max?.toLocaleString()}`
-                  : `Rs. ${price.toLocaleString()}`}
+                {priceRange.hasRange && priceRange.min !== null && priceRange.max !== null
+                  ? `Rs. ${priceRange.min.toLocaleString()} - ${priceRange.max.toLocaleString()}`
+                  : `Rs. ${(priceRange.min ?? price).toLocaleString()}`}
               </p>
             </>
           )}

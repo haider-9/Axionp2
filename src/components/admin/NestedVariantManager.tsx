@@ -103,7 +103,8 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
     if (/^#([0-9A-F]{3}){1,2}$/i.test(value)) return true;
 
     // Check for rgb/rgba colors
-    if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*[01]?\.?\d*)?\s*\)$/i.test(value)) return true;
+    if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(,\s*[01]?\.?\d*)?\s*\)$/i.test(value))
+      return true;
 
     // Check for comma-separated RGB values like "255,0,0"
     if (/^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/.test(value)) return true;
@@ -112,7 +113,20 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
     if (/^\d{1,3}\s+\d{1,3}\s+\d{1,3}$/.test(value)) return true;
 
     // Check for named colors (basic ones)
-    const namedColors = ['red', 'blue', 'green', 'yellow', 'black', 'white', 'gray', 'grey', 'orange', 'purple', 'pink', 'brown'];
+    const namedColors = [
+      'red',
+      'blue',
+      'green',
+      'yellow',
+      'black',
+      'white',
+      'gray',
+      'grey',
+      'orange',
+      'purple',
+      'pink',
+      'brown',
+    ];
     if (namedColors.includes(value.toLowerCase())) return true;
 
     return false;
@@ -149,12 +163,15 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
     subVariantIndex?: number,
     subOptionIndex?: number,
     subSubVariantIndex?: number,
-    subSubOptionIndex?: number
+    subSubOptionIndex?: number,
   ) => {
     let normalizedValue = value;
 
     // Auto-normalize RGB values on blur or when they look complete
-    if (/^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/.test(value) || /^\d{1,3}\s+\d{1,3}\s+\d{1,3}$/.test(value)) {
+    if (
+      /^\d{1,3},\s*\d{1,3},\s*\d{1,3}$/.test(value) ||
+      /^\d{1,3}\s+\d{1,3}\s+\d{1,3}$/.test(value)
+    ) {
       normalizedValue = normalizeColorForDisplay(value);
     }
 
@@ -163,19 +180,79 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
       updateOption(variantIndex, optionIndex, 'value', normalizedValue);
       updateOption(variantIndex, optionIndex, 'label', normalizedValue);
       if (isColorValue(normalizedValue)) {
-        updateOption(variantIndex, optionIndex, 'specifications', [{ name: 'Color', value: normalizedValue }]);
+        updateOption(variantIndex, optionIndex, 'specifications', [
+          { name: 'Color', value: normalizedValue },
+        ]);
       }
-    } else if (level === 'subvariant' && subVariantIndex !== undefined && subOptionIndex !== undefined) {
-      updateSubOption(variantIndex, optionIndex, subVariantIndex, subOptionIndex, 'value', normalizedValue);
-      updateSubOption(variantIndex, optionIndex, subVariantIndex, subOptionIndex, 'label', normalizedValue);
+    } else if (
+      level === 'subvariant' &&
+      subVariantIndex !== undefined &&
+      subOptionIndex !== undefined
+    ) {
+      updateSubOption(
+        variantIndex,
+        optionIndex,
+        subVariantIndex,
+        subOptionIndex,
+        'value',
+        normalizedValue,
+      );
+      updateSubOption(
+        variantIndex,
+        optionIndex,
+        subVariantIndex,
+        subOptionIndex,
+        'label',
+        normalizedValue,
+      );
       if (isColorValue(normalizedValue)) {
-        updateSubOption(variantIndex, optionIndex, subVariantIndex, subOptionIndex, 'specifications', [{ name: 'Color', value: normalizedValue }]);
+        updateSubOption(
+          variantIndex,
+          optionIndex,
+          subVariantIndex,
+          subOptionIndex,
+          'specifications',
+          [{ name: 'Color', value: normalizedValue }],
+        );
       }
-    } else if (level === 'subsubvariant' && subVariantIndex !== undefined && subOptionIndex !== undefined && subSubVariantIndex !== undefined && subSubOptionIndex !== undefined) {
-      updateSubSubOption(variantIndex, optionIndex, subVariantIndex, subOptionIndex, subSubVariantIndex, subSubOptionIndex, 'value', normalizedValue);
-      updateSubSubOption(variantIndex, optionIndex, subVariantIndex, subOptionIndex, subSubVariantIndex, subSubOptionIndex, 'label', normalizedValue);
+    } else if (
+      level === 'subsubvariant' &&
+      subVariantIndex !== undefined &&
+      subOptionIndex !== undefined &&
+      subSubVariantIndex !== undefined &&
+      subSubOptionIndex !== undefined
+    ) {
+      updateSubSubOption(
+        variantIndex,
+        optionIndex,
+        subVariantIndex,
+        subOptionIndex,
+        subSubVariantIndex,
+        subSubOptionIndex,
+        'value',
+        normalizedValue,
+      );
+      updateSubSubOption(
+        variantIndex,
+        optionIndex,
+        subVariantIndex,
+        subOptionIndex,
+        subSubVariantIndex,
+        subSubOptionIndex,
+        'label',
+        normalizedValue,
+      );
       if (isColorValue(normalizedValue)) {
-        updateSubSubOption(variantIndex, optionIndex, subVariantIndex, subOptionIndex, subSubVariantIndex, subSubOptionIndex, 'specifications', [{ name: 'Color', value: normalizedValue }]);
+        updateSubSubOption(
+          variantIndex,
+          optionIndex,
+          subVariantIndex,
+          subOptionIndex,
+          subSubVariantIndex,
+          subSubOptionIndex,
+          'specifications',
+          [{ name: 'Color', value: normalizedValue }],
+        );
       }
     }
   };
@@ -1014,17 +1091,36 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                   value={option.value}
                                   onChange={(e) => {
                                     if (variant.type === 'color') {
-                                      handleColorInputChange(e.target.value, variantIndex, optionIndex, 'variant');
+                                      handleColorInputChange(
+                                        e.target.value,
+                                        variantIndex,
+                                        optionIndex,
+                                        'variant',
+                                      );
                                     } else {
-                                      updateOption(variantIndex, optionIndex, 'value', e.target.value);
+                                      updateOption(
+                                        variantIndex,
+                                        optionIndex,
+                                        'value',
+                                        e.target.value,
+                                      );
                                     }
                                   }}
                                   onBlur={(e) => {
                                     if (variant.type === 'color') {
-                                      handleColorInputChange(e.target.value, variantIndex, optionIndex, 'variant');
+                                      handleColorInputChange(
+                                        e.target.value,
+                                        variantIndex,
+                                        optionIndex,
+                                        'variant',
+                                      );
                                     }
                                   }}
-                                  placeholder={variant.type === 'color' ? '#FF0000 or 255,0,0 or rgb(255,0,0)' : 'value'}
+                                  placeholder={
+                                    variant.type === 'color'
+                                      ? '#FF0000 or 255,0,0 or rgb(255,0,0)'
+                                      : 'value'
+                                  }
                                   className={variant.type === 'color' ? 'pl-10' : ''}
                                 />
                                 {variant.type === 'color' && (
@@ -1054,7 +1150,9 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                           />
                                           <ChromePicker
                                             color={
-                                              isColorValue(option.value) ? normalizeColorForDisplay(option.value) : '#000000'
+                                              isColorValue(option.value)
+                                                ? normalizeColorForDisplay(option.value)
+                                                : '#000000'
                                             }
                                             onChange={(color: ColorResult) =>
                                               handleColorChange(color, showColorPicker)
@@ -1069,51 +1167,51 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                             {/* Only show price modifier input if this option has no sub-variants */}
                             {(!Array.isArray(option.subVariants) ||
                               option.subVariants.length === 0) && (
-                                <div>
-                                  <Label>Price Modifier</Label>
-                                  <Input
-                                    type="number"
-                                    step="0.01"
-                                    value={option.priceModifier === 0 ? '' : option.priceModifier}
-                                    onChange={(e) => {
-                                      const value =
-                                        e.target.value === '' ? 0 : parseFloat(e.target.value);
-                                      updateOption(
-                                        variantIndex,
-                                        optionIndex,
-                                        'priceModifier',
-                                        isNaN(value) ? 0 : value,
-                                      );
-                                    }}
-                                    placeholder="Leave Empty if sub-Variant Exist"
-                                    className="w-full"
-                                  />
-                                </div>
-                              )}
+                              <div>
+                                <Label>Price Modifier</Label>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  value={option.priceModifier === 0 ? '' : option.priceModifier}
+                                  onChange={(e) => {
+                                    const value =
+                                      e.target.value === '' ? 0 : parseFloat(e.target.value);
+                                    updateOption(
+                                      variantIndex,
+                                      optionIndex,
+                                      'priceModifier',
+                                      isNaN(value) ? 0 : value,
+                                    );
+                                  }}
+                                  placeholder="Leave Empty if sub-Variant Exist"
+                                  className="w-full"
+                                />
+                              </div>
+                            )}
                             {/* Only show stock input if this option has no sub-variants */}
                             {(!Array.isArray(option.subVariants) ||
                               option.subVariants.length === 0) && (
-                                <div>
-                                  <Label>Stock Quantity</Label>
-                                  <Input
-                                    type="number"
-                                    min="0"
-                                    value={option.stock === 0 ? '' : option.stock}
-                                    onChange={(e) => {
-                                      const value =
-                                        e.target.value === '' ? 0 : parseInt(e.target.value, 10);
-                                      updateOption(
-                                        variantIndex,
-                                        optionIndex,
-                                        'stock',
-                                        isNaN(value) ? 0 : Math.max(0, value),
-                                      );
-                                    }}
-                                    placeholder="Leave Empty if sub-Variant Exist"
-                                    className="w-full"
-                                  />
-                                </div>
-                              )}
+                              <div>
+                                <Label>Stock Quantity</Label>
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  value={option.stock === 0 ? '' : option.stock}
+                                  onChange={(e) => {
+                                    const value =
+                                      e.target.value === '' ? 0 : parseInt(e.target.value, 10);
+                                    updateOption(
+                                      variantIndex,
+                                      optionIndex,
+                                      'stock',
+                                      isNaN(value) ? 0 : Math.max(0, value),
+                                    );
+                                  }}
+                                  placeholder="Leave Empty if sub-Variant Exist"
+                                  className="w-full"
+                                />
+                              </div>
+                            )}
                             <div>
                               <Label>SKU (Optional)</Label>
                               <Input
@@ -1306,18 +1404,18 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                     editingSubOption?.variantIndex ===
                                                       variantIndex &&
                                                       editingSubOption?.optionIndex ===
-                                                      optionIndex &&
+                                                        optionIndex &&
                                                       editingSubOption?.subVariantIndex ===
-                                                      subVariantIndex &&
+                                                        subVariantIndex &&
                                                       editingSubOption?.subOptionIndex ===
-                                                      subOptionIndex
+                                                        subOptionIndex
                                                       ? null
                                                       : {
-                                                        variantIndex,
-                                                        optionIndex,
-                                                        subVariantIndex,
-                                                        subOptionIndex,
-                                                      },
+                                                          variantIndex,
+                                                          optionIndex,
+                                                          subVariantIndex,
+                                                          subOptionIndex,
+                                                        },
                                                   )
                                                 }
                                                 className="p-1 h-6 w-6"
@@ -1380,7 +1478,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                               optionIndex,
                                                               'subvariant',
                                                               subVariantIndex,
-                                                              subOptionIndex
+                                                              subOptionIndex,
                                                             );
                                                           } else {
                                                             updateSubOption(
@@ -1401,7 +1499,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                               optionIndex,
                                                               'subvariant',
                                                               subVariantIndex,
-                                                              subOptionIndex
+                                                              subOptionIndex,
                                                             );
                                                           }
                                                         }}
@@ -1410,8 +1508,9 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                             ? '#FF0000 or 255,0,0 or rgb(255,0,0)'
                                                             : 'Value'
                                                         }
-                                                        className={`text-sm ${subVariant.type === 'color' ? 'pl-10' : ''
-                                                          }`}
+                                                        className={`text-sm ${
+                                                          subVariant.type === 'color' ? 'pl-10' : ''
+                                                        }`}
                                                       />
                                                       {subVariant.type === 'color' && (
                                                         <>
@@ -1421,7 +1520,9 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                               backgroundColor: isColorValue(
                                                                 subOption.value,
                                                               )
-                                                                ? normalizeColorForDisplay(subOption.value)
+                                                                ? normalizeColorForDisplay(
+                                                                    subOption.value,
+                                                                  )
                                                                 : '#ffffff',
                                                             }}
                                                             onClick={() =>
@@ -1436,13 +1537,13 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                           />
                                                           {showColorPicker?.type === 'subvariant' &&
                                                             showColorPicker?.variantIndex ===
-                                                            variantIndex &&
+                                                              variantIndex &&
                                                             showColorPicker?.optionIndex ===
-                                                            optionIndex &&
+                                                              optionIndex &&
                                                             showColorPicker?.subVariantIndex ===
-                                                            subVariantIndex &&
+                                                              subVariantIndex &&
                                                             showColorPicker?.subOptionIndex ===
-                                                            subOptionIndex && (
+                                                              subOptionIndex && (
                                                               <div className="absolute z-10 mt-1 right-0">
                                                                 <div
                                                                   className="fixed inset-0"
@@ -1453,7 +1554,9 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                 <ChromePicker
                                                                   color={
                                                                     isColorValue(subOption.value)
-                                                                      ? normalizeColorForDisplay(subOption.value)
+                                                                      ? normalizeColorForDisplay(
+                                                                          subOption.value,
+                                                                        )
                                                                       : '#000000'
                                                                   }
                                                                   onChange={(color: ColorResult) =>
@@ -1474,67 +1577,67 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                   {/* Only show price modifier input if this sub-option has no sub-sub-variants */}
                                                   {(!subOption.subSubVariants ||
                                                     subOption.subSubVariants.length === 0) && (
-                                                      <div>
-                                                        <Label className="text-xs">Price +/-</Label>
-                                                        <Input
-                                                          type="number"
-                                                          step="0.01"
-                                                          value={
-                                                            subOption.priceModifier === 0
-                                                              ? ''
-                                                              : subOption.priceModifier
-                                                          }
-                                                          onChange={(e) => {
-                                                            const value =
-                                                              e.target.value === ''
-                                                                ? 0
-                                                                : parseFloat(e.target.value);
-                                                            updateSubOption(
-                                                              variantIndex,
-                                                              optionIndex,
-                                                              subVariantIndex,
-                                                              subOptionIndex,
-                                                              'priceModifier',
-                                                              isNaN(value) ? 0 : value,
-                                                            );
-                                                          }}
-                                                          placeholder="Leave Empty if sub-sub-Variant Exist"
-                                                          className="h-8 text-xs mt-1"
-                                                        />
-                                                      </div>
-                                                    )}
+                                                    <div>
+                                                      <Label className="text-xs">Price +/-</Label>
+                                                      <Input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={
+                                                          subOption.priceModifier === 0
+                                                            ? ''
+                                                            : subOption.priceModifier
+                                                        }
+                                                        onChange={(e) => {
+                                                          const value =
+                                                            e.target.value === ''
+                                                              ? 0
+                                                              : parseFloat(e.target.value);
+                                                          updateSubOption(
+                                                            variantIndex,
+                                                            optionIndex,
+                                                            subVariantIndex,
+                                                            subOptionIndex,
+                                                            'priceModifier',
+                                                            isNaN(value) ? 0 : value,
+                                                          );
+                                                        }}
+                                                        placeholder="Leave Empty if sub-sub-Variant Exist"
+                                                        className="h-8 text-xs mt-1"
+                                                      />
+                                                    </div>
+                                                  )}
                                                   {/* Only show stock input if this sub-option has no sub-sub-variants */}
                                                   {(!subOption.subSubVariants ||
                                                     subOption.subSubVariants.length === 0) && (
-                                                      <div>
-                                                        <Label className="text-xs">Stock</Label>
-                                                        <Input
-                                                          type="number"
-                                                          min="0"
-                                                          value={
-                                                            subOption.stock === 0
-                                                              ? ''
-                                                              : subOption.stock
-                                                          }
-                                                          onChange={(e) => {
-                                                            const value =
-                                                              e.target.value === ''
-                                                                ? 0
-                                                                : parseInt(e.target.value, 10);
-                                                            updateSubOption(
-                                                              variantIndex,
-                                                              optionIndex,
-                                                              subVariantIndex,
-                                                              subOptionIndex,
-                                                              'stock',
-                                                              isNaN(value) ? 0 : Math.max(0, value),
-                                                            );
-                                                          }}
-                                                          placeholder="Leave Empty if sub-Sub-Variant Exist"
-                                                          className="h-8 text-xs mt-1"
-                                                        />
-                                                      </div>
-                                                    )}
+                                                    <div>
+                                                      <Label className="text-xs">Stock</Label>
+                                                      <Input
+                                                        type="number"
+                                                        min="0"
+                                                        value={
+                                                          subOption.stock === 0
+                                                            ? ''
+                                                            : subOption.stock
+                                                        }
+                                                        onChange={(e) => {
+                                                          const value =
+                                                            e.target.value === ''
+                                                              ? 0
+                                                              : parseInt(e.target.value, 10);
+                                                          updateSubOption(
+                                                            variantIndex,
+                                                            optionIndex,
+                                                            subVariantIndex,
+                                                            subOptionIndex,
+                                                            'stock',
+                                                            isNaN(value) ? 0 : Math.max(0, value),
+                                                          );
+                                                        }}
+                                                        placeholder="Leave Empty if sub-Sub-Variant Exist"
+                                                        className="h-8 text-xs mt-1"
+                                                      />
+                                                    </div>
+                                                  )}
                                                 </div>
 
                                                 <div>
@@ -1587,21 +1690,21 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                         editingSubSubVariant?.variantIndex ===
                                                                           variantIndex &&
                                                                           editingSubSubVariant?.optionIndex ===
-                                                                          optionIndex &&
+                                                                            optionIndex &&
                                                                           editingSubSubVariant?.subVariantIndex ===
-                                                                          subVariantIndex &&
+                                                                            subVariantIndex &&
                                                                           editingSubSubVariant?.subOptionIndex ===
-                                                                          subOptionIndex &&
+                                                                            subOptionIndex &&
                                                                           editingSubSubVariant?.subSubVariantIndex ===
-                                                                          subSubVariantIndex
+                                                                            subSubVariantIndex
                                                                           ? null
                                                                           : {
-                                                                            variantIndex,
-                                                                            optionIndex,
-                                                                            subVariantIndex,
-                                                                            subOptionIndex,
-                                                                            subSubVariantIndex,
-                                                                          },
+                                                                              variantIndex,
+                                                                              optionIndex,
+                                                                              subVariantIndex,
+                                                                              subOptionIndex,
+                                                                              subSubVariantIndex,
+                                                                            },
                                                                       )
                                                                     }
                                                                     className="p-0.5 h-5 w-5"
@@ -1631,13 +1734,13 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                               {editingSubSubVariant?.variantIndex ===
                                                                 variantIndex &&
                                                                 editingSubSubVariant?.optionIndex ===
-                                                                optionIndex &&
+                                                                  optionIndex &&
                                                                 editingSubSubVariant?.subVariantIndex ===
-                                                                subVariantIndex &&
+                                                                  subVariantIndex &&
                                                                 editingSubSubVariant?.subOptionIndex ===
-                                                                subOptionIndex &&
+                                                                  subOptionIndex &&
                                                                 editingSubSubVariant?.subSubVariantIndex ===
-                                                                subSubVariantIndex && (
+                                                                  subSubVariantIndex && (
                                                                   <div className="space-y-2 p-2 bg-gray-50 rounded">
                                                                     <div>
                                                                       <Label className="text-xs">
@@ -1723,18 +1826,20 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                         <div className="flex items-center gap-2 flex-1 min-w-0">
                                                                           {subSubVariant.type ===
                                                                             'color' && (
-                                                                              <div
-                                                                                className="w-4 h-4 rounded-full border border-gray-300 flex-shrink-0"
-                                                                                style={{
-                                                                                  backgroundColor:
-                                                                                    isColorValue(
-                                                                                      subSubOption.value,
-                                                                                    )
-                                                                                      ? normalizeColorForDisplay(subSubOption.value)
-                                                                                      : '#ffffff',
-                                                                                }}
-                                                                              />
-                                                                            )}
+                                                                            <div
+                                                                              className="w-4 h-4 rounded-full border border-gray-300 flex-shrink-0"
+                                                                              style={{
+                                                                                backgroundColor:
+                                                                                  isColorValue(
+                                                                                    subSubOption.value,
+                                                                                  )
+                                                                                    ? normalizeColorForDisplay(
+                                                                                        subSubOption.value,
+                                                                                      )
+                                                                                    : '#ffffff',
+                                                                              }}
+                                                                            />
+                                                                          )}
                                                                           <span className="text-xs truncate">
                                                                             {subSubOption.label ||
                                                                               'Unnamed'}{' '}
@@ -1752,24 +1857,24 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                                 editingSubSubOption?.variantIndex ===
                                                                                   variantIndex &&
                                                                                   editingSubSubOption?.optionIndex ===
-                                                                                  optionIndex &&
+                                                                                    optionIndex &&
                                                                                   editingSubSubOption?.subVariantIndex ===
-                                                                                  subVariantIndex &&
+                                                                                    subVariantIndex &&
                                                                                   editingSubSubOption?.subOptionIndex ===
-                                                                                  subOptionIndex &&
+                                                                                    subOptionIndex &&
                                                                                   editingSubSubOption?.subSubVariantIndex ===
-                                                                                  subSubVariantIndex &&
+                                                                                    subSubVariantIndex &&
                                                                                   editingSubSubOption?.subSubOptionIndex ===
-                                                                                  subSubOptionIndex
+                                                                                    subSubOptionIndex
                                                                                   ? null
                                                                                   : {
-                                                                                    variantIndex,
-                                                                                    optionIndex,
-                                                                                    subVariantIndex,
-                                                                                    subOptionIndex,
-                                                                                    subSubVariantIndex,
-                                                                                    subSubOptionIndex,
-                                                                                  },
+                                                                                      variantIndex,
+                                                                                      optionIndex,
+                                                                                      subVariantIndex,
+                                                                                      subOptionIndex,
+                                                                                      subSubVariantIndex,
+                                                                                      subSubOptionIndex,
+                                                                                    },
                                                                               )
                                                                             }
                                                                             className="p-0.5 h-5 w-5"
@@ -1800,15 +1905,15 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                       {editingSubSubOption?.variantIndex ===
                                                                         variantIndex &&
                                                                         editingSubSubOption?.optionIndex ===
-                                                                        optionIndex &&
+                                                                          optionIndex &&
                                                                         editingSubSubOption?.subVariantIndex ===
-                                                                        subVariantIndex &&
+                                                                          subVariantIndex &&
                                                                         editingSubSubOption?.subOptionIndex ===
-                                                                        subOptionIndex &&
+                                                                          subOptionIndex &&
                                                                         editingSubSubOption?.subSubVariantIndex ===
-                                                                        subSubVariantIndex &&
+                                                                          subSubVariantIndex &&
                                                                         editingSubSubOption?.subSubOptionIndex ===
-                                                                        subSubOptionIndex && (
+                                                                          subSubOptionIndex && (
                                                                           <div className="space-y-2 p-2 bg-gray-50 rounded">
                                                                             <div className="grid grid-cols-2 gap-2">
                                                                               <div>
@@ -1860,87 +1965,92 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                                     }
                                                                                     placeholder={
                                                                                       subSubVariant.type ===
-                                                                                        'color'
+                                                                                      'color'
                                                                                         ? '#FF0000'
                                                                                         : 'Value'
                                                                                     }
-                                                                                    className={`text-xs ${subSubVariant.type ===
+                                                                                    className={`text-xs ${
+                                                                                      subSubVariant.type ===
                                                                                       'color'
-                                                                                      ? 'pl-8'
-                                                                                      : ''
-                                                                                      }`}
+                                                                                        ? 'pl-8'
+                                                                                        : ''
+                                                                                    }`}
                                                                                   />
                                                                                   {subSubVariant.type ===
                                                                                     'color' && (
-                                                                                      <>
-                                                                                        <div
-                                                                                          className="absolute left-1 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full border border-gray-300 cursor-pointer"
-                                                                                          style={{
-                                                                                            backgroundColor:
-                                                                                              isColorValue(
-                                                                                                subSubOption.value,
-                                                                                              )
-                                                                                                ? normalizeColorForDisplay(subSubOption.value)
-                                                                                                : '#ffffff',
-                                                                                          }}
-                                                                                          onClick={() =>
-                                                                                            setShowColorPicker(
-                                                                                              {
-                                                                                                type: 'subsubvariant',
-                                                                                                variantIndex,
-                                                                                                optionIndex,
-                                                                                                subVariantIndex,
-                                                                                                subOptionIndex,
-                                                                                                subSubVariantIndex,
-                                                                                                subSubOptionIndex,
-                                                                                              },
+                                                                                    <>
+                                                                                      <div
+                                                                                        className="absolute left-1 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full border border-gray-300 cursor-pointer"
+                                                                                        style={{
+                                                                                          backgroundColor:
+                                                                                            isColorValue(
+                                                                                              subSubOption.value,
                                                                                             )
-                                                                                          }
-                                                                                        />
-                                                                                        {showColorPicker?.type ===
-                                                                                          'subsubvariant' &&
-                                                                                          showColorPicker?.variantIndex ===
+                                                                                              ? normalizeColorForDisplay(
+                                                                                                  subSubOption.value,
+                                                                                                )
+                                                                                              : '#ffffff',
+                                                                                        }}
+                                                                                        onClick={() =>
+                                                                                          setShowColorPicker(
+                                                                                            {
+                                                                                              type: 'subsubvariant',
+                                                                                              variantIndex,
+                                                                                              optionIndex,
+                                                                                              subVariantIndex,
+                                                                                              subOptionIndex,
+                                                                                              subSubVariantIndex,
+                                                                                              subSubOptionIndex,
+                                                                                            },
+                                                                                          )
+                                                                                        }
+                                                                                      />
+                                                                                      {showColorPicker?.type ===
+                                                                                        'subsubvariant' &&
+                                                                                        showColorPicker?.variantIndex ===
                                                                                           variantIndex &&
-                                                                                          showColorPicker?.optionIndex ===
+                                                                                        showColorPicker?.optionIndex ===
                                                                                           optionIndex &&
-                                                                                          showColorPicker?.subVariantIndex ===
+                                                                                        showColorPicker?.subVariantIndex ===
                                                                                           subVariantIndex &&
-                                                                                          showColorPicker?.subOptionIndex ===
+                                                                                        showColorPicker?.subOptionIndex ===
                                                                                           subOptionIndex &&
-                                                                                          showColorPicker?.subSubVariantIndex ===
+                                                                                        showColorPicker?.subSubVariantIndex ===
                                                                                           subSubVariantIndex &&
-                                                                                          showColorPicker?.subSubOptionIndex ===
+                                                                                        showColorPicker?.subSubOptionIndex ===
                                                                                           subSubOptionIndex && (
-                                                                                            <div className="absolute z-20 mt-1 right-0">
-                                                                                              <div
-                                                                                                className="fixed inset-0"
-                                                                                                onClick={() =>
-                                                                                                  setShowColorPicker(
-                                                                                                    null,
-                                                                                                  )
-                                                                                                }
-                                                                                              />
-                                                                                              <ChromePicker
-                                                                                                color={
-                                                                                                  isColorValue(
-                                                                                                    subSubOption.value,
-                                                                                                  )
-                                                                                                    ? normalizeColorForDisplay(subSubOption.value)
-                                                                                                    : '#000000'
-                                                                                                }
-                                                                                                onChange={(
-                                                                                                  color: ColorResult,
-                                                                                                ) =>
-                                                                                                  handleColorChange(
-                                                                                                    color,
-                                                                                                    showColorPicker,
-                                                                                                  )
-                                                                                                }
-                                                                                              />
-                                                                                            </div>
-                                                                                          )}
-                                                                                      </>
-                                                                                    )}
+                                                                                          <div className="absolute z-20 mt-1 right-0">
+                                                                                            <div
+                                                                                              className="fixed inset-0"
+                                                                                              onClick={() =>
+                                                                                                setShowColorPicker(
+                                                                                                  null,
+                                                                                                )
+                                                                                              }
+                                                                                            />
+                                                                                            <ChromePicker
+                                                                                              color={
+                                                                                                isColorValue(
+                                                                                                  subSubOption.value,
+                                                                                                )
+                                                                                                  ? normalizeColorForDisplay(
+                                                                                                      subSubOption.value,
+                                                                                                    )
+                                                                                                  : '#000000'
+                                                                                              }
+                                                                                              onChange={(
+                                                                                                color: ColorResult,
+                                                                                              ) =>
+                                                                                                handleColorChange(
+                                                                                                  color,
+                                                                                                  showColorPicker,
+                                                                                                )
+                                                                                              }
+                                                                                            />
+                                                                                          </div>
+                                                                                        )}
+                                                                                    </>
+                                                                                  )}
                                                                                 </div>
                                                                               </div>
                                                                             </div>
@@ -1954,7 +2064,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                                   step="0.01"
                                                                                   value={
                                                                                     subSubOption.priceModifier ===
-                                                                                      0
+                                                                                    0
                                                                                       ? ''
                                                                                       : subSubOption.priceModifier
                                                                                   }
@@ -1962,12 +2072,12 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                                     const value =
                                                                                       e.target
                                                                                         .value ===
-                                                                                        ''
+                                                                                      ''
                                                                                         ? 0
                                                                                         : parseFloat(
-                                                                                          e.target
-                                                                                            .value,
-                                                                                        );
+                                                                                            e.target
+                                                                                              .value,
+                                                                                          );
                                                                                     updateSubSubOption(
                                                                                       variantIndex,
                                                                                       optionIndex,
@@ -2010,8 +2120,8 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                                       value === ''
                                                                                         ? 0
                                                                                         : Number(
-                                                                                          value,
-                                                                                        ),
+                                                                                            value,
+                                                                                          ),
                                                                                     );
                                                                                   }}
                                                                                   placeholder="0"
