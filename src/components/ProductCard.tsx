@@ -108,12 +108,14 @@ const ProductCard: React.FC<ProductCardProps> = ({
 
   // Calculate price range from all nested variants
   const getPriceRange = () => {
-    if ((!variants || variants.length === 0) && (!price || price <= 0)) {
-      return { min: null, max: null, hasRange: false };
+    // If no variants or no base price, return base price
+    if (!variants || variants.length === 0) {
+      return { min: price || 0, max: price || 0, hasRange: false };
     }
 
-    if (!variants || variants.length === 0) {
-      return { min: price, max: price, hasRange: false };
+    // If base price is invalid, return null
+    if (!price || price <= 0) {
+      return { min: null, max: null, hasRange: false };
     }
 
     const allPrices: number[] = [];
@@ -149,16 +151,19 @@ const ProductCard: React.FC<ProductCardProps> = ({
     };
 
     variants.forEach((variant) => {
-      collectPrices(price || 0, variant.options || []);
+      collectPrices(price, variant.options || []);
     });
 
+    // If no prices collected from variants, fall back to base price
     if (allPrices.length === 0) {
-      return { min: price || null, max: price || null, hasRange: false };
+      return { min: price, max: price, hasRange: false };
     }
 
     const uniquePrices = [...new Set(allPrices)].filter((p) => p > 0);
+    
+    // If no valid prices from variants, fall back to base price
     if (uniquePrices.length === 0) {
-      return { min: price || null, max: price || null, hasRange: false };
+      return { min: price, max: price, hasRange: false };
     }
 
     const minPrice = Math.min(...uniquePrices);
@@ -251,24 +256,23 @@ const ProductCard: React.FC<ProductCardProps> = ({
           {isProductOnSale ? (
             <div className="flex flex-col">
               <div className="flex items-center gap-1">
-                {priceRange.hasRange ? (
+                {priceRange.hasRange && priceRange.min !== null && priceRange.max !== null ? (
                   <>
                     <p className="text-black font-bold text-sm">
-                      Rs. {calculateSalePrice(priceRange.min ?? 0, discount ?? 0).toLocaleString()}{' '}
-                      - {calculateSalePrice(priceRange.max ?? 0, discount || 0).toLocaleString()}
+                      Rs. {calculateSalePrice(priceRange.min, discount ?? 0).toLocaleString()}{' '}
+                      - {calculateSalePrice(priceRange.max, discount || 0).toLocaleString()}
                     </p>
                     <p className="text-gray-500 line-through text-xs">
-                      Rs. {(priceRange.min ?? 0).toLocaleString()} -{' '}
-                      {(priceRange.max ?? 0).toLocaleString()}
+                      Rs. {priceRange.min.toLocaleString()} - {priceRange.max.toLocaleString()}
                     </p>
                   </>
                 ) : (
                   <>
                     <p className="text-black font-bold text-sm">
-                      Rs. {calculateSalePrice(price, discount || 0).toLocaleString()}
+                      Rs. {calculateSalePrice(priceRange.min ?? price, discount || 0).toLocaleString()}
                     </p>
                     <p className="text-gray-500 line-through text-xs">
-                      Rs. {price.toLocaleString()}
+                      Rs. {(priceRange.min ?? price).toLocaleString()}
                     </p>
                   </>
                 )}
@@ -280,9 +284,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
           ) : (
             <>
               <p className="text-black font-bold text-sm">
-                {priceRange.hasRange
-                  ? `Rs. ${priceRange?.min?.toLocaleString()} - ${priceRange?.max?.toLocaleString()}`
-                  : `Rs. ${price.toLocaleString()}`}
+                {priceRange.hasRange && priceRange.min !== null && priceRange.max !== null
+                  ? `Rs. ${priceRange.min.toLocaleString()} - ${priceRange.max.toLocaleString()}`
+                  : `Rs. ${(priceRange.min ?? price).toLocaleString()}`}
               </p>
             </>
           )}
