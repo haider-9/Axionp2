@@ -277,9 +277,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
           ) : (
             <>
               <p className="text-black font-bold text-sm">
-                {priceRange.hasRange
-                  ? `Rs. ${priceRange?.min?.toLocaleString()} - ${priceRange?.max?.toLocaleString()}`
-                  : `Rs. ${price.toLocaleString()}`}
+                {priceRange.hasRange && priceRange.min !== null && priceRange.max !== null
+                  ? `Rs. ${priceRange.min.toLocaleString()} - ${priceRange.max.toLocaleString()}`
+                  : `Rs. ${(priceRange.min ?? price).toLocaleString()}`}
               </p>
             </>
           )}
