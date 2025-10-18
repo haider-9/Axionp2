@@ -6,14 +6,14 @@ import Link from "next/link";
 
 const HeroSection = () => {
   return (
-    <section className="relative flex items-center justify-center min-h-[70vh] sm:min-h-[80vh]">
+    <section className="relative flex items-center justify-center h-[70vh] sm:h-[95vh]">
       {/* Background Image */}
       <div className="absolute inset-0 -z-10">
         <Image
-          src="/hero-image.jpg"
+          src="/hero section Axion.jpg"
           alt="Hero Background" 
           fill
-          className="w-full h-full object-cover "
+          className="w-full h-full object-cover brightness-50"
           // onError={(e) => {
           //   e.currentTarget.style.display = 'none';
           //   document.querySelector('.fallback-bg')?.classList.remove('hidden');
@@ -21,7 +21,7 @@ const HeroSection = () => {
         />
       
         {/* Overlay for better text contrast */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-black/40 to-black/50" />
+        {/* <div className="absolute inset-0 bg-gradient-to-br from-[#2604ff]  opacity-50" /> */}
       </div>
 
       {/* Content */}
