@@ -10,7 +10,7 @@ const HeroSection = () => {
       {/* Background Image */}
       <div className="absolute inset-0 -z-10">
         <Image
-          src="/hero section Axion.jpg"
+          src="/hero-section.jpg"
           alt="Hero Background" 
           fill
           className="w-full h-full object-cover brightness-50"
