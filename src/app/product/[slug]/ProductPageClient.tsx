@@ -1293,7 +1293,7 @@ Please provide me with a detailed quote. Thank you!`,
           <div className="mt-6">
             {activeTab === 'description' && (
               <div
-                className="text-gray-700 prose max-w-none"
+                className="text-gray-700 prose prose-sm sm:prose lg:prose-lg xl:prose-2xl max-w-none"
                 dangerouslySetInnerHTML={{ __html: fetchedproduct[0]?.description || '' }}
               />
             )}
