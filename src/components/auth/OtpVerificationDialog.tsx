@@ -11,7 +11,7 @@ interface OtpVerificationDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     email: string;
-    onSuccess: () => void;
+    onSuccess: (otp: string) => void;
     onResend: () => Promise<boolean>;
 }
 
@@ -56,7 +56,7 @@ export function OtpVerificationDialog({
             }
 
             toast.success('Email verified successfully!');
-            onSuccess();
+            onSuccess(otp);
             onOpenChange(false);
         } catch (error) {
             console.error('OTP verification error:', error);

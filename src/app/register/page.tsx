@@ -44,6 +44,7 @@ export default function RegisterPage() {
   const [isOtpDialogOpen, setIsOtpDialogOpen] = useState(false);
   const [otpEmail, setOtpEmail] = useState('');
   const [otpVerified, setOtpVerified] = useState(false);
+  const [verifiedOtp, setVerifiedOtp] = useState('');
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
 
   // Load user data from localStorage
@@ -78,8 +79,10 @@ export default function RegisterPage() {
     }));
   };
 
-  const handleOtpSuccess = async () => {
+  const handleOtpSuccess = async (otp: string) => {
     // After OTP is verified, complete the registration
+    setVerifiedOtp(otp);
+    setOtpVerified(true);
     setIsVerifyingOtp(true);
     try {
       let avatarUrl = '';
@@ -114,6 +117,8 @@ export default function RegisterPage() {
           email: formData.email,
           password: formData.password,
           isAdmin: formData.isAdmin,
+          otp: verifiedOtp,
+          otpVerified: true,
           ...(avatarUrl && { avatar: avatarUrl }),
         }),
       });
