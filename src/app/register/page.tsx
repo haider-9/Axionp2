@@ -395,7 +395,7 @@ export default function RegisterPage() {
             <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
               <h4 className="font-medium text-blue-900 mb-2">Registration with OTP Verification</h4>
               <p className="text-sm text-blue-700">
-                Registration now includes email verification via OTP. You'll receive a 6-digit code
+                Registration now includes email verification via OTP. You&apos;ll receive a 6-digit code
                 to verify your email address before the account is created. This ensures secure
                 account registration and email validation.
               </p>
