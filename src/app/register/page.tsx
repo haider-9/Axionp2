@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import PageHeader from '@/components/PageHeader';
 import { UserPlus, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
+import { OtpVerificationDialog } from '@/components/auth/OtpVerificationDialog';
 
 interface UserData {
   id?: string;
@@ -38,6 +39,12 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [, setIsSubmitting] = useState(false);
+
+  // OTP verification state
+  const [isOtpDialogOpen, setIsOtpDialogOpen] = useState(false);
+  const [otpEmail, setOtpEmail] = useState('');
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
 
   // Load user data from localStorage
   useEffect(() => {
@@ -71,12 +78,102 @@ export default function RegisterPage() {
     }));
   };
 
- 
+  const handleOtpSuccess = async () => {
+    // After OTP is verified, complete the registration
+    setIsVerifyingOtp(true);
+    try {
+      let avatarUrl = '';
 
-  
+      // Upload image if exists
+      if (formData.avatar) {
+        const formDataToSend = new FormData();
+        formDataToSend.append('file', formData.avatar);
+
+        const uploadResponse = await fetch('/api/upload', {
+          method: 'POST',
+          body: formDataToSend,
+        });
+
+        if (!uploadResponse.ok) {
+          const error = await uploadResponse.json();
+          throw new Error(error.error || 'Failed to upload image');
+        }
+
+        const uploadResult = await uploadResponse.json();
+        avatarUrl = uploadResult.url;
+      }
+
+      // Create user in the database
+      const response = await fetch('/api/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          password: formData.password,
+          isAdmin: formData.isAdmin,
+          ...(avatarUrl && { avatar: avatarUrl }),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to register user');
+      }
+
+      toast.success('Registration successful! Redirecting...');
+      localStorage.clear();
+
+      // Redirect after successful registration
+      setTimeout(() => {
+        router.push(formData.isAdmin ? '/login' : '/login');
+      }, 1000);
+
+      return true;
+    } catch (error) {
+      console.error('Registration after OTP error:', error);
+      const errorMessage =
+        error instanceof Error ? error.message : 'An error occurred during registration';
+      toast.error(errorMessage);
+      return false;
+    } finally {
+      setIsVerifyingOtp(false);
+    }
+  };
+
+  const handleOtpResend = async () => {
+    try {
+      const response = await fetch('/api/otp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: otpEmail }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to resend OTP');
+      }
+
+      if (process.env.NODE_ENV === 'development' && result.otp) {
+        console.log('OTP for development:', result.otp);
+      }
+
+      toast.success('New OTP sent to your email!');
+      return true;
+    } catch (error) {
+      console.error('Resend OTP error:', error);
+      toast.error('Failed to resend OTP. Please try again.');
+      return false;
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Validate passwords match
     if (formData.password !== formData.confirmPassword) {
       toast.error('Passwords do not match');
@@ -92,74 +189,31 @@ export default function RegisterPage() {
     setIsSubmitting(true);
 
     try {
+      // Set the OTP email and open the dialog
+      setOtpEmail(formData.email);
 
-      await toast.promise(
-        (async () => {
-          let avatarUrl = '';
+      // Send OTP automatically when dialog opens
+      const response = await fetch('/api/otp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: formData.email }),
+      });
 
-          // Upload image if exists
-          if (formData.avatar) {
-            const formDataToSend = new FormData();
-            formDataToSend.append('file', formData.avatar);
+      const result = await response.json();
 
-            const uploadResponse = await fetch('/api/upload', {
-              method: 'POST',
-              body: formDataToSend,
-            });
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to send OTP');
+      }
 
-            if (!uploadResponse.ok) {
-              const error = await uploadResponse.json();
-              throw new Error(error.error || 'Failed to upload image');
-            }
+      if (process.env.NODE_ENV === 'development' && result.otp) {
+        console.log('OTP for development:', result.otp);
+      }
 
-            const uploadResult = await uploadResponse.json();
-            avatarUrl = uploadResult.url; // Use 'url' instead of 'fileUrl'
-          }
-
-          // Create user in the database
-          const response = await fetch('/api/register', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              name: formData.name,
-              email: formData.email,
-              password: formData.password,
-              isAdmin: formData.isAdmin,
-              ...(avatarUrl && { avatar: avatarUrl }),
-            }),
-          });
-
-          const data = await response.json();
-
-          if (!response.ok) {
-            throw new Error(data.error || 'Failed to register user');
-          }
-
-          // Return data for success handler
-          return data;
-        })(),
-        {
-          loading: 'Creating your account...',
-          success: () => {
-            localStorage.clear()
-            // Redirect after successful registration
-            setTimeout(() => {
-              router.push(formData.isAdmin ? '/login' : '/login');
-            }, 1000);
-            
-            return 'Registration successful! Redirecting...';
-          },
-          error: (err) => {
-            console.error('Registration error:', err);
-            return err.message || 'Failed to register. Please try again.';
-          },
-        },
-      );
+      setIsOtpDialogOpen(true);
+      toast.success('OTP sent to your email. Please verify to complete registration.');
     } catch (error) {
-      console.error('Unexpected error:', error);
-      toast.error('An unexpected error occurred');
+      console.error('Error sending OTP:', error);
+      toast.error('Failed to send OTP. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -167,7 +221,6 @@ export default function RegisterPage() {
 
   useEffect(() => {
     // This check is now handled in the useEffect above
-    
   }, []);
   return (
     <div className="min-h-screen bg-gray-50">
@@ -185,12 +238,12 @@ export default function RegisterPage() {
               Register New User
             </CardTitle>
             <CardDescription>
-              Create a new user account. Check the admin box to create an admin user.
+              Create a new user account with email verification. Check the admin box to create an
+              admin user.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">          
-
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <Label htmlFor="name">Full Name</Label>
                 <Input
@@ -214,7 +267,11 @@ export default function RegisterPage() {
                   onChange={handleInputChange}
                   placeholder="Enter email address"
                   required
+                  disabled={otpVerified}
                 />
+                {otpVerified && (
+                  <p className="text-sm text-green-600 mt-1">✓ Email verified successfully!</p>
+                )}
               </div>
 
               <div>
@@ -240,7 +297,9 @@ export default function RegisterPage() {
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </Button>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">Password must be at least 6 characters long</p>
+                <p className="text-xs text-gray-500 mt-1">
+                  Password must be at least 6 characters long
+                </p>
               </div>
 
               <div>
@@ -268,7 +327,11 @@ export default function RegisterPage() {
                     className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   >
-                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
                   </Button>
                 </div>
                 {formData.confirmPassword && formData.password !== formData.confirmPassword && (
@@ -292,29 +355,49 @@ export default function RegisterPage() {
                   Register as Admin (This will create an admin account with full access)
                 </label>
               </div>
-              <Button 
-                type="submit" 
-                className="w-full" 
+              <Button
+                type="submit"
+                className="w-full"
                 disabled={
-                  isLoading || 
-                  !formData.name || 
-                  !formData.email || 
-                  !formData.password || 
+                  isLoading ||
+                  !formData.name ||
+                  !formData.email ||
+                  !formData.password ||
                   !formData.confirmPassword ||
                   formData.password !== formData.confirmPassword ||
-                  formData.password.length < 6
+                  formData.password.length < 6 ||
+                  isVerifyingOtp
                 }
               >
-                {isLoading ? 'Creating User...' : 'Register User'}
+                {isLoading
+                  ? 'Sending OTP...'
+                  : isVerifyingOtp
+                    ? 'Creating User...'
+                    : 'Register User'}
               </Button>
             </form>
 
+            {/* OTP Verification Dialog */}
+            <OtpVerificationDialog
+              open={isOtpDialogOpen}
+              onOpenChange={(open) => {
+                setIsOtpDialogOpen(open);
+                if (!open) {
+                  // Reset OTP state when dialog is closed
+                  setOtpVerified(false);
+                }
+              }}
+              email={otpEmail}
+              onSuccess={handleOtpSuccess}
+              onResend={handleOtpResend}
+            />
+
             <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
-              <h4 className="font-medium text-blue-900 mb-2">Temporary Registration</h4>
+              <h4 className="font-medium text-blue-900 mb-2">Registration with OTP Verification</h4>
               <p className="text-sm text-blue-700">
-                This is a temporary registration page for testing. Users are stored in localStorage.
-                In production, you should implement proper backend registration with password
-                hashing.
+                Registration now includes email verification via OTP. You'll receive a 6-digit code
+                to verify your email address before the account is created. This ensures secure
+                account registration and email validation.
               </p>
             </div>
           </CardContent>
