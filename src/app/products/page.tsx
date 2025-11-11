@@ -266,29 +266,30 @@ const ProductsPage: React.FC = () => {
   }, [currentPage, filters, itemsPerPage, priceOptions]);
 
   // Apply client-side sorting
-  const sortedProducts = useMemo(() => {
-    const sorted = [...products];
+ const sortedProducts = useMemo(() => {
+  const sorted = [...products];
 
-    // Sort products (client-side)
-    switch (filters.sortBy) {
-      case 'price-asc':
-        sorted.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
-        break;
-      case 'price-desc':
-        sorted.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
-        break;
-      case 'name-asc':
-        sorted.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-        break;
-      case 'name-desc':
-        sorted.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
-        break;
-      default:
-        break;
-    }
+  switch (filters.sortBy) {
+    case 'price-asc':
+      sorted.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+      break;
+    case 'price-desc':
+      sorted.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+      break;
+    case 'name-asc':
+      sorted.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      break;
+    case 'name-desc':
+      sorted.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
+      break;
+    default:
+      // Default: Highest price first
+      sorted.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+      break;
+  }
 
-    return sorted;
-  }, [products, filters.sortBy]);
+  return sorted;
+}, [products, filters.sortBy]);
 
   // For display, we use the sorted products
   const currentProducts = useMemo(() => sortedProducts, [sortedProducts]);

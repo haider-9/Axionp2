@@ -77,7 +77,7 @@ export default function NewProjectPage() {
 
   // Check admin access after initial render
   useEffect(() => {
-    if (!loading && user?.role !== 'admin') {
+    if (user?.role !== 'admin' || user?.role==='order admin') {
       router.replace('/');
       setIsAuthorized(false);
     } else {

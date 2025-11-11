@@ -124,7 +124,6 @@ export default function BlogsManagement() {
           <p className="text-gray-600">Create and manage your blog posts</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          {user?.isAdmin && (
             <>
               <Link href="/admin/blogs/new" className="w-full sm:w-auto">
                 <Button className="bg-[#0077B6] hover:bg-[#0077B6]/90 w-full sm:w-auto">
@@ -133,7 +132,6 @@ export default function BlogsManagement() {
                 </Button>
               </Link>
             </>
-          )}
         </div>
       </div>
 

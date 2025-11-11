@@ -63,7 +63,7 @@ export default function NewBlogPage() {
   // 1) Auth check — keep above any early returns
   useEffect(() => {
     if (loading) return;
-    if (user?.role === 'admin') {
+    if (user?.role === 'admin' || user?.role==='order admin') {
       setIsAuthorized(true);
     } else {
       setIsAuthorized(false);
