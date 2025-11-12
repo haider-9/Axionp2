@@ -278,8 +278,8 @@ const ProductsPage: React.FC = () => {
       case 'price-asc':
         sorted.sort((a, b) => {
           // Use calculatedPrice if available, otherwise fall back to price
-          const baseA = (a as any).calculatedPrice || a.price;
-          const baseB = (b as any).calculatedPrice || b.price;
+          const baseA = (a as Product & { calculatedPrice?: number }).calculatedPrice || a.price;
+          const baseB = (b as Product & { calculatedPrice?: number }).calculatedPrice || b.price;
           const priceA = a.saleInfo ? baseA * (1 - a.saleInfo.discountPercent / 100) : baseA;
           const priceB = b.saleInfo ? baseB * (1 - b.saleInfo.discountPercent / 100) : baseB;
           return (Number(priceA) || 0) - (Number(priceB) || 0);
@@ -288,8 +288,8 @@ const ProductsPage: React.FC = () => {
       case 'price-desc':
         sorted.sort((a, b) => {
           // Use calculatedPrice if available, otherwise fall back to price
-          const baseA = (a as any).calculatedPrice || a.price;
-          const baseB = (b as any).calculatedPrice || b.price;
+          const baseA = (a as Product & { calculatedPrice?: number }).calculatedPrice || a.price;
+          const baseB = (b as Product & { calculatedPrice?: number }).calculatedPrice || b.price;
           const priceA = a.saleInfo ? baseA * (1 - a.saleInfo.discountPercent / 100) : baseA;
           const priceB = b.saleInfo ? baseB * (1 - b.saleInfo.discountPercent / 100) : baseB;
           return (Number(priceB) || 0) - (Number(priceA) || 0);

@@ -218,8 +218,8 @@ export async function GET(request: NextRequest) {
           let minPrice = Infinity;
           const basePrice = productObj.price || 0;
 
-          const findMinPrice = (options: any[], currentPrice: number) => {
-            options.forEach((option: any) => {
+          const findMinPrice = (options: SimpleVariantOption[], currentPrice: number) => {
+            options.forEach((option: SimpleVariantOption) => {
               const optionPrice = currentPrice + (option.priceModifier || 0);
 
               // Check if this option has sub-variants
@@ -227,18 +227,19 @@ export async function GET(request: NextRequest) {
 
               if (option.subVariants && option.subVariants.length > 0) {
                 hasSubVariants = true;
-                option.subVariants.forEach((subVariant: any) => {
+                option.subVariants.forEach((subVariant: SimpleSubVariant) => {
                   if (subVariant.options) {
-                    findMinPrice(subVariant.options, optionPrice);
+                    findMinPrice(subVariant.options as SimpleVariantOption[], optionPrice);
                   }
                 });
               }
 
-              if (option.subSubVariants && option.subSubVariants.length > 0) {
+              const optionWithSubSub = option as SimpleVariantOption & { subSubVariants?: SimpleSubSubVariant[] };
+              if (optionWithSubSub.subSubVariants && optionWithSubSub.subSubVariants.length > 0) {
                 hasSubVariants = true;
-                option.subSubVariants.forEach((subSubVariant: any) => {
+                optionWithSubSub.subSubVariants.forEach((subSubVariant: SimpleSubSubVariant) => {
                   if (subSubVariant.options) {
-                    findMinPrice(subSubVariant.options, optionPrice);
+                    findMinPrice(subSubVariant.options as SimpleVariantOption[], optionPrice);
                   }
                 });
               }
@@ -250,7 +251,7 @@ export async function GET(request: NextRequest) {
             });
           };
 
-          productObj.variants.forEach((variant: any) => {
+          (productObj.variants as unknown as SimpleVariant[]).forEach((variant: SimpleVariant) => {
             if (variant.options) {
               findMinPrice(variant.options, basePrice);
             }
@@ -374,26 +375,27 @@ export async function GET(request: NextRequest) {
           let minPrice = Infinity;
           const basePrice = productObj.price || 0;
 
-          const findMinPrice = (options: any[], currentPrice: number) => {
-            options.forEach((option: any) => {
+          const findMinPrice = (options: SimpleVariantOption[], currentPrice: number) => {
+            options.forEach((option: SimpleVariantOption) => {
               const optionPrice = currentPrice + (option.priceModifier || 0);
 
               let hasSubVariants = false;
 
               if (option.subVariants && option.subVariants.length > 0) {
                 hasSubVariants = true;
-                option.subVariants.forEach((subVariant: any) => {
+                option.subVariants.forEach((subVariant: SimpleSubVariant) => {
                   if (subVariant.options) {
-                    findMinPrice(subVariant.options, optionPrice);
+                    findMinPrice(subVariant.options as SimpleVariantOption[], optionPrice);
                   }
                 });
               }
 
-              if (option.subSubVariants && option.subSubVariants.length > 0) {
+              const optionWithSubSub = option as SimpleVariantOption & { subSubVariants?: SimpleSubSubVariant[] };
+              if (optionWithSubSub.subSubVariants && optionWithSubSub.subSubVariants.length > 0) {
                 hasSubVariants = true;
-                option.subSubVariants.forEach((subSubVariant: any) => {
+                optionWithSubSub.subSubVariants.forEach((subSubVariant: SimpleSubSubVariant) => {
                   if (subSubVariant.options) {
-                    findMinPrice(subSubVariant.options, optionPrice);
+                    findMinPrice(subSubVariant.options as SimpleVariantOption[], optionPrice);
                   }
                 });
               }
@@ -404,7 +406,7 @@ export async function GET(request: NextRequest) {
             });
           };
 
-          productObj.variants.forEach((variant: any) => {
+          (productObj.variants as unknown as SimpleVariant[]).forEach((variant: SimpleVariant) => {
             if (variant.options) {
               findMinPrice(variant.options, basePrice);
             }

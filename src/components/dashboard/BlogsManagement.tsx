@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { FileText, Search, Edit, Trash2 } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
 import { getImageUrl } from '@/lib/utils';
 import Loading from '@/loading';
 import Pagination from '@/components/Pagination';
@@ -29,7 +28,6 @@ interface BlogPost {
 }
 
 export default function BlogsManagement() {
-  const { user } = useAuth();
   const [blogs, setBlogs] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
