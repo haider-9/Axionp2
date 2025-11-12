@@ -103,6 +103,7 @@ export async function GET(request: NextRequest) {
     const idsParam = searchParams.get('ids');
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');
+    const sortBy = searchParams.get('sortBy');
 
     const query: {
       featured?: boolean;
@@ -127,14 +128,15 @@ export async function GET(request: NextRequest) {
 
       try {
         const products = await Product.find({ _id: { $in: rawIds } })
-        .select('name slug price images featured inStock stock rating numReviews category description variants')
-        .populate({
-          path: 'category',
-          select: 'name slug',
-          options: { strictPopulate: false },
-        })
-        .lean<ProductDTO[]>();
-      
+          .select(
+            'name slug price images featured inStock stock rating numReviews category description variants',
+          )
+          .populate({
+            path: 'category',
+            select: 'name slug',
+            options: { strictPopulate: false },
+          })
+          .lean<ProductDTO[]>();
 
         // Preserve input order
         const orderMap = new Map(rawIds.map((id, idx) => [id, idx]));
@@ -147,8 +149,10 @@ export async function GET(request: NextRequest) {
         console.error('Error fetching products by IDs:', idsError);
         // Fallback: try without population
         const products = await Product.find({ _id: { $in: rawIds } })
-        .select('name slug price images featured inStock stock rating numReviews category description variants')
-        .lean<ProductDTO[]>();
+          .select(
+            'name slug price images featured inStock stock rating numReviews category description variants',
+          )
+          .lean<ProductDTO[]>();
         return NextResponse.json({
           success: true,
           data: products,
@@ -157,27 +161,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Filter by price range if specified
-    console.log('Price filter params - raw:', { minPrice, maxPrice });
-    if (minPrice || maxPrice) {
-      query.price = {};
-      if (minPrice) {
-        const min = parseFloat(minPrice);
-        console.log('Parsed minPrice:', min);
-        query.price.$gte = min;
-      }
-      if (maxPrice) {
-        const max = parseFloat(maxPrice);
-        console.log('Parsed maxPrice:', max);
-        query.price.$lte = max;
-      }
-      console.log('Final price query:', JSON.stringify(query));
-      
-      // Add debug logging for the actual query being executed
-      console.log('Executing query with price filter:', JSON.stringify(query));
-      const count = await Product.countDocuments(query);
-      console.log(`Found ${count} products matching price filter`);
-    }
+    // Price filtering will be done after processing products since prices are in variants
 
     // Filter by featured status if specified
     if (featured === 'true') {
@@ -201,17 +185,23 @@ export async function GET(request: NextRequest) {
         }
       } catch (categoryError) {
         console.error('Error finding category:', categoryError);
-        return NextResponse.json({
-          success: false,
-          message: 'Error finding category',
-          error: categoryError instanceof Error ? categoryError.message : 'Unknown error',
-        }, { status: 500 });
+        return NextResponse.json(
+          {
+            success: false,
+            message: 'Error finding category',
+            error: categoryError instanceof Error ? categoryError.message : 'Unknown error',
+          },
+          { status: 500 },
+        );
       }
     }
 
     try {
-      let productsQuery = Product.find(query)
-        .select('name slug price images featured inStock stock rating numReviews category description variants')
+      // Step 1: Get ALL products first (without pagination) to properly filter and sort
+      const allProducts = await Product.find(query)
+        .select(
+          'name slug price images featured inStock stock rating numReviews category description variants',
+        )
         .populate({
           path: 'category',
           select: 'name slug',
@@ -219,70 +209,299 @@ export async function GET(request: NextRequest) {
         })
         .sort({ createdAt: -1 });
 
-      // Apply pagination
+      // Step 2: Process products to calculate actual prices from variants
+      const processedProducts = allProducts.map((product) => {
+        const productObj = product.toObject();
+
+        // Calculate the minimum price from variants
+        if (productObj.variants && productObj.variants.length > 0) {
+          let minPrice = Infinity;
+          const basePrice = productObj.price || 0;
+
+          const findMinPrice = (options: any[], currentPrice: number) => {
+            options.forEach((option: any) => {
+              const optionPrice = currentPrice + (option.priceModifier || 0);
+
+              // Check if this option has sub-variants
+              let hasSubVariants = false;
+
+              if (option.subVariants && option.subVariants.length > 0) {
+                hasSubVariants = true;
+                option.subVariants.forEach((subVariant: any) => {
+                  if (subVariant.options) {
+                    findMinPrice(subVariant.options, optionPrice);
+                  }
+                });
+              }
+
+              if (option.subSubVariants && option.subSubVariants.length > 0) {
+                hasSubVariants = true;
+                option.subSubVariants.forEach((subSubVariant: any) => {
+                  if (subSubVariant.options) {
+                    findMinPrice(subSubVariant.options, optionPrice);
+                  }
+                });
+              }
+
+              // If no sub-variants, this is a leaf node - record the price
+              if (!hasSubVariants && optionPrice > 0) {
+                minPrice = Math.min(minPrice, optionPrice);
+              }
+            });
+          };
+
+          productObj.variants.forEach((variant: any) => {
+            if (variant.options) {
+              findMinPrice(variant.options, basePrice);
+            }
+          });
+
+          // Set the calculated minimum price
+          if (minPrice !== Infinity && minPrice > 0) {
+            productObj.calculatedPrice = minPrice;
+            productObj.price = minPrice; // Update the price field for sorting/filtering
+          } else if (minPrice === Infinity) {
+            // No valid prices found in variants, keep base price
+            productObj.calculatedPrice = basePrice;
+          }
+        }
+
+        return productObj;
+      });
+
+      // Apply price filtering on processed products if needed
+      let filteredProducts = processedProducts;
+      if (minPrice || maxPrice) {
+        console.log(`\n========== PRICE FILTER APPLIED ==========`);
+        console.log(`Filter Range: Rs. ${minPrice || '0'} - ${maxPrice || '∞'}`);
+        console.log(`Total products before filtering: ${processedProducts.length}`);
+
+        filteredProducts = processedProducts.filter((product) => {
+          const productPrice = product.calculatedPrice || product.price;
+          let matchesPrice = true;
+
+          if (minPrice) {
+            const min = parseFloat(minPrice);
+            if (!isNaN(min)) {
+              matchesPrice = matchesPrice && productPrice >= min;
+            }
+          }
+
+          if (maxPrice) {
+            const max = parseFloat(maxPrice);
+            if (!isNaN(max)) {
+              matchesPrice = matchesPrice && productPrice <= max;
+            }
+          }
+
+          return matchesPrice;
+        });
+
+        console.log(`\nProducts after filtering: ${filteredProducts.length}`);
+        console.log(`\n--- Filtered Products ---`);
+        filteredProducts.forEach((product, index) => {
+          const price = product.calculatedPrice || product.price;
+          console.log(`${index + 1}. ${product.name} - Rs. ${price}`);
+        });
+        console.log(`==========================================\n`);
+      }
+
+      // Apply sorting on filtered products
+      if (sortBy && sortBy !== 'default') {
+        filteredProducts.sort((a, b) => {
+          const priceA = a.calculatedPrice || a.price;
+          const priceB = b.calculatedPrice || b.price;
+
+          switch (sortBy) {
+            case 'price-asc':
+              return (Number(priceA) || 0) - (Number(priceB) || 0);
+            case 'price-desc':
+              return (Number(priceB) || 0) - (Number(priceA) || 0);
+            case 'name-asc':
+              return (a.name || '').localeCompare(b.name || '');
+            case 'name-desc':
+              return (b.name || '').localeCompare(a.name || '');
+            default:
+              return 0;
+          }
+        });
+      }
+
+      // Get total count for pagination
+      let totalCount = filteredProducts.length;
+      if (page && limit && !minPrice && !maxPrice) {
+        // Only use database count if no client-side filtering was applied
+        totalCount = await Product.countDocuments(query);
+      }
+
+      // Apply pagination to filtered products
+      let paginatedProducts = filteredProducts;
       if (page && limit) {
         const pageNum = Math.max(1, Number(page));
         const limitNum = Math.max(1, Number(limit));
         const skip = (pageNum - 1) * limitNum;
-        productsQuery = productsQuery.skip(skip).limit(limitNum);
-      } else if (limit) {
-        productsQuery = productsQuery.limit(Number(limit));
-      }
-
-      const products = await productsQuery;
-
-      // Get total count for pagination
-      let totalCount = products.length;
-      if (page && limit) {
-        totalCount = await Product.countDocuments(query);
+        paginatedProducts = filteredProducts.slice(skip, skip + limitNum);
       }
 
       return NextResponse.json({
         success: true,
-        data: products.map((product) => product.toObject()),
-        pagination: page && limit ? {
-          currentPage: Number(page),
-          totalPages: Math.ceil(totalCount / Number(limit)),
-          totalItems: totalCount,
-          itemsPerPage: Number(limit)
-        } : undefined
+        data: paginatedProducts,
+        pagination:
+          page && limit
+            ? {
+                currentPage: Number(page),
+                totalPages: Math.ceil(totalCount / Number(limit)),
+                totalItems: totalCount,
+                itemsPerPage: Number(limit),
+              }
+            : undefined,
       });
     } catch (queryError) {
       console.warn('Query with population failed, trying without:', queryError);
 
-      // Fallback: try without population
-      let productsQuery = Product.find(query)
-        .select('name slug price images featured inStock stock rating numReviews category description variants')
+      // Fallback: try without population - use same structure as main logic
+      const allProducts = await Product.find(query)
+        .select(
+          'name slug price images featured inStock stock rating numReviews category description variants',
+        )
         .sort({ createdAt: -1 });
 
-      // Apply pagination
+      // Process products to calculate actual prices from variants (same logic as above)
+      const processedProducts = allProducts.map((product) => {
+        const productObj = product.toObject();
+
+        if (productObj.variants && productObj.variants.length > 0) {
+          let minPrice = Infinity;
+          const basePrice = productObj.price || 0;
+
+          const findMinPrice = (options: any[], currentPrice: number) => {
+            options.forEach((option: any) => {
+              const optionPrice = currentPrice + (option.priceModifier || 0);
+
+              let hasSubVariants = false;
+
+              if (option.subVariants && option.subVariants.length > 0) {
+                hasSubVariants = true;
+                option.subVariants.forEach((subVariant: any) => {
+                  if (subVariant.options) {
+                    findMinPrice(subVariant.options, optionPrice);
+                  }
+                });
+              }
+
+              if (option.subSubVariants && option.subSubVariants.length > 0) {
+                hasSubVariants = true;
+                option.subSubVariants.forEach((subSubVariant: any) => {
+                  if (subSubVariant.options) {
+                    findMinPrice(subSubVariant.options, optionPrice);
+                  }
+                });
+              }
+
+              if (!hasSubVariants && optionPrice > 0) {
+                minPrice = Math.min(minPrice, optionPrice);
+              }
+            });
+          };
+
+          productObj.variants.forEach((variant: any) => {
+            if (variant.options) {
+              findMinPrice(variant.options, basePrice);
+            }
+          });
+
+          if (minPrice !== Infinity && minPrice > 0) {
+            productObj.calculatedPrice = minPrice;
+            productObj.price = minPrice;
+          }
+        }
+
+        return productObj;
+      });
+
+      // Apply price filtering and sorting (same logic as above)
+      let filteredProducts = processedProducts;
+      if (minPrice || maxPrice) {
+        console.log(`\n========== PRICE FILTER APPLIED (Fallback) ==========`);
+        console.log(`Filter Range: Rs. ${minPrice || '0'} - ${maxPrice || '∞'}`);
+        console.log(`Total products before filtering: ${processedProducts.length}`);
+
+        filteredProducts = processedProducts.filter((product) => {
+          const productPrice = product.calculatedPrice || product.price;
+          let matchesPrice = true;
+
+          if (minPrice) {
+            const min = parseFloat(minPrice);
+            if (!isNaN(min)) {
+              matchesPrice = matchesPrice && productPrice >= min;
+            }
+          }
+
+          if (maxPrice) {
+            const max = parseFloat(maxPrice);
+            if (!isNaN(max)) {
+              matchesPrice = matchesPrice && productPrice <= max;
+            }
+          }
+
+          return matchesPrice;
+        });
+
+        console.log(`\nProducts after filtering: ${filteredProducts.length}`);
+        console.log(`\n--- Filtered Products ---`);
+        filteredProducts.forEach((product, index) => {
+          const price = product.calculatedPrice || product.price;
+          console.log(`${index + 1}. ${product.name} - Rs. ${price}`);
+        });
+        console.log(`==========================================\n`);
+      }
+
+      if (sortBy && sortBy !== 'default') {
+        filteredProducts.sort((a, b) => {
+          const priceA = a.calculatedPrice || a.price;
+          const priceB = b.calculatedPrice || b.price;
+
+          switch (sortBy) {
+            case 'price-asc':
+              return (Number(priceA) || 0) - (Number(priceB) || 0);
+            case 'price-desc':
+              return (Number(priceB) || 0) - (Number(priceA) || 0);
+            case 'name-asc':
+              return (a.name || '').localeCompare(b.name || '');
+            case 'name-desc':
+              return (b.name || '').localeCompare(a.name || '');
+            default:
+              return 0;
+          }
+        });
+      }
+
+      let totalCount = filteredProducts.length;
+      if (page && limit && !minPrice && !maxPrice) {
+        totalCount = await Product.countDocuments(query);
+      }
+
+      let paginatedProducts = filteredProducts;
       if (page && limit) {
         const pageNum = Math.max(1, Number(page));
         const limitNum = Math.max(1, Number(limit));
         const skip = (pageNum - 1) * limitNum;
-        productsQuery = productsQuery.skip(skip).limit(limitNum);
-      } else if (limit) {
-        productsQuery = productsQuery.limit(Number(limit));
-      }
-
-      const products = await productsQuery;
-
-      // Get total count for pagination
-      let totalCount = products.length;
-      if (page && limit) {
-        totalCount = await Product.countDocuments(query);
+        paginatedProducts = filteredProducts.slice(skip, skip + limitNum);
       }
 
       return NextResponse.json({
         success: true,
-        data: products.map((product) => product.toObject()),
+        data: paginatedProducts,
         warning: 'Fetched without category population due to error',
-        pagination: page && limit ? {
-          currentPage: Number(page),
-          totalPages: Math.ceil(totalCount / Number(limit)),
-          totalItems: totalCount,
-          itemsPerPage: Number(limit)
-        } : undefined
+        pagination:
+          page && limit
+            ? {
+                currentPage: Number(page),
+                totalPages: Math.ceil(totalCount / Number(limit)),
+                totalItems: totalCount,
+                itemsPerPage: Number(limit),
+              }
+            : undefined,
       });
     }
   } catch (error) {
@@ -351,7 +570,6 @@ export async function POST(request: NextRequest) {
     if (variantsData) {
       try {
         variants = JSON.parse(variantsData as string);
-
       } catch (error) {
         console.error('Error parsing variants:', error);
       }
@@ -391,33 +609,47 @@ export async function POST(request: NextRequest) {
         // Ensure customProperties is properly handled
         customProperties: option.customProperties || {},
         // Generate SKU if not provided
-        sku: option.sku || `${formData.get('slug')}-${variant.name}-${option.value}`.toUpperCase().replace(/[^A-Z0-9-]/g, '-'),
+        sku:
+          option.sku ||
+          `${formData.get('slug')}-${variant.name}-${option.value}`
+            .toUpperCase()
+            .replace(/[^A-Z0-9-]/g, '-'),
         // Process sub-variants if they exist (up to 3 levels)
-        subVariants: option.subVariants ? option.subVariants.map((subVariant) => ({
-          ...subVariant,
-          _id: new Types.ObjectId(), // Generate new ObjectId for sub-variant
-          options: subVariant.options.map((subOption) => ({
-            ...subOption,
-            _id: new Types.ObjectId(), // Generate new ObjectId for sub-option
-            customProperties: subOption.customProperties || {},
-            sku: subOption.sku || `${formData.get('slug')}-${variant.name}-${option.value}-${subVariant.name}-${subOption.value}`.toUpperCase().replace(/[^A-Z0-9-]/g, '-'),
-            // Process sub-sub-variants if they exist
-            subSubVariants: subOption.subSubVariants ? subOption.subSubVariants.map((subSubVariant) => ({
-              ...subSubVariant,
-              _id: new Types.ObjectId(), // Generate new ObjectId for sub-sub-variant
-              options: subSubVariant.options.map((subSubOption) => ({
-                ...subSubOption,
-                _id: new Types.ObjectId(), // Generate new ObjectId for sub-sub-option
-                customProperties: subSubOption.customProperties || {},
-                sku: subSubOption.sku || `${formData.get('slug')}-${variant.name}-${option.value}-${subVariant.name}-${subOption.value}-${subSubVariant.name}-${subSubOption.value}`.toUpperCase().replace(/[^A-Z0-9-]/g, '-')
-              }))
-            })) : undefined
-          }))
-        })) : undefined
-      }))
+        subVariants: option.subVariants
+          ? option.subVariants.map((subVariant) => ({
+              ...subVariant,
+              _id: new Types.ObjectId(), // Generate new ObjectId for sub-variant
+              options: subVariant.options.map((subOption) => ({
+                ...subOption,
+                _id: new Types.ObjectId(), // Generate new ObjectId for sub-option
+                customProperties: subOption.customProperties || {},
+                sku:
+                  subOption.sku ||
+                  `${formData.get('slug')}-${variant.name}-${option.value}-${subVariant.name}-${subOption.value}`
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9-]/g, '-'),
+                // Process sub-sub-variants if they exist
+                subSubVariants: subOption.subSubVariants
+                  ? subOption.subSubVariants.map((subSubVariant) => ({
+                      ...subSubVariant,
+                      _id: new Types.ObjectId(), // Generate new ObjectId for sub-sub-variant
+                      options: subSubVariant.options.map((subSubOption) => ({
+                        ...subSubOption,
+                        _id: new Types.ObjectId(), // Generate new ObjectId for sub-sub-option
+                        customProperties: subSubOption.customProperties || {},
+                        sku:
+                          subSubOption.sku ||
+                          `${formData.get('slug')}-${variant.name}-${option.value}-${subVariant.name}-${subOption.value}-${subSubVariant.name}-${subSubOption.value}`
+                            .toUpperCase()
+                            .replace(/[^A-Z0-9-]/g, '-'),
+                      })),
+                    }))
+                  : undefined,
+              })),
+            }))
+          : undefined,
+      })),
     }));
-
-
 
     const productData = {
       name: formData.get('name'),

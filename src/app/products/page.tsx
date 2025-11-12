@@ -132,7 +132,7 @@ const ProductsPage: React.FC = () => {
   const priceOptions = useMemo(
     () => [
       { value: 'all', label: 'All Prices', min: 0, max: Infinity },
-      { value: '0-999', label: 'Rs. 0 – 999', min: 0, max: 1000 },
+      { value: '0-999', label: 'Rs. 0 – 999', min: 0, max: 999 },
       { value: '1000-2000', label: 'Rs. 1000 – 2000', min: 1000, max: 2000 },
       { value: '2000-5000', label: 'Rs. 2000 – 5000', min: 2000, max: 5000 },
       { value: '5000+', label: 'Rs. 5000+', min: 5000, max: Infinity },
@@ -203,6 +203,11 @@ const ProductsPage: React.FC = () => {
           }
         }
 
+        // Add sorting parameter
+        if (filters.sortBy !== 'default') {
+          params.append('sortBy', filters.sortBy);
+        }
+
         // Fetch products and sale data in parallel
         const apiUrl = `/api/products?${params.toString()}`;
 
@@ -265,31 +270,44 @@ const ProductsPage: React.FC = () => {
     fetchData();
   }, [currentPage, filters, itemsPerPage, priceOptions]);
 
-  // Apply client-side sorting
- const sortedProducts = useMemo(() => {
-  const sorted = [...products];
+  // Apply client-side sorting (server-side sorting should handle most cases)
+  const sortedProducts = useMemo(() => {
+    const sorted = [...products];
 
-  switch (filters.sortBy) {
-    case 'price-asc':
-      sorted.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
-      break;
-    case 'price-desc':
-      sorted.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
-      break;
-    case 'name-asc':
-      sorted.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-      break;
-    case 'name-desc':
-      sorted.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
-      break;
-    default:
-      // Default: Highest price first
-      sorted.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
-      break;
-  }
+    switch (filters.sortBy) {
+      case 'price-asc':
+        sorted.sort((a, b) => {
+          // Use calculatedPrice if available, otherwise fall back to price
+          const baseA = (a as any).calculatedPrice || a.price;
+          const baseB = (b as any).calculatedPrice || b.price;
+          const priceA = a.saleInfo ? baseA * (1 - a.saleInfo.discountPercent / 100) : baseA;
+          const priceB = b.saleInfo ? baseB * (1 - b.saleInfo.discountPercent / 100) : baseB;
+          return (Number(priceA) || 0) - (Number(priceB) || 0);
+        });
+        break;
+      case 'price-desc':
+        sorted.sort((a, b) => {
+          // Use calculatedPrice if available, otherwise fall back to price
+          const baseA = (a as any).calculatedPrice || a.price;
+          const baseB = (b as any).calculatedPrice || b.price;
+          const priceA = a.saleInfo ? baseA * (1 - a.saleInfo.discountPercent / 100) : baseA;
+          const priceB = b.saleInfo ? baseB * (1 - b.saleInfo.discountPercent / 100) : baseB;
+          return (Number(priceB) || 0) - (Number(priceA) || 0);
+        });
+        break;
+      case 'name-asc':
+        sorted.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        break;
+      case 'name-desc':
+        sorted.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
+        break;
+      default:
+        // Default: Keep server order (newest first)
+        break;
+    }
 
-  return sorted;
-}, [products, filters.sortBy]);
+    return sorted;
+  }, [products, filters.sortBy]);
 
   // For display, we use the sorted products
   const currentProducts = useMemo(() => sortedProducts, [sortedProducts]);
@@ -403,7 +421,6 @@ const ProductsPage: React.FC = () => {
                     <SelectContent>
                       <SelectItem value="default">Default</SelectItem>
                       <SelectItem value="price-asc">Price: Low to High</SelectItem>
-                      <SelectItem value="price-desc">Price: High to Low</SelectItem>
                       <SelectItem value="name-asc">Name: A to Z</SelectItem>
                       <SelectItem value="name-desc">Name: Z to A</SelectItem>
                     </SelectContent>

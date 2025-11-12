@@ -109,6 +109,7 @@ interface ProductDocument {
   name: string;
   slug: string;
   inStock:boolean;
+  calculatedPrice:number;
   stock:number;
   price: number;
   description?: string;

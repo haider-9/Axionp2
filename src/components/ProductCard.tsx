@@ -118,7 +118,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
     const collectPrices = (basePrice: number, options: unknown[]) => {
       options.forEach((option) => {
         // @ts-expect-error: option is unknown, but we know its shape
-        const currentPrice = (basePrice || 0) + (option.priceModifier || 0);
+        const currentPrice = (option.priceModifier || 0);
         let hasChildren = false;
 
         // @ts-expect-error: option is unknown, but we know its shape
