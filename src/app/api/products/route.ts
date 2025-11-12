@@ -234,7 +234,9 @@ export async function GET(request: NextRequest) {
                 });
               }
 
-              const optionWithSubSub = option as SimpleVariantOption & { subSubVariants?: SimpleSubSubVariant[] };
+              const optionWithSubSub = option as SimpleVariantOption & {
+                subSubVariants?: SimpleSubSubVariant[];
+              };
               if (optionWithSubSub.subSubVariants && optionWithSubSub.subSubVariants.length > 0) {
                 hasSubVariants = true;
                 optionWithSubSub.subSubVariants.forEach((subSubVariant: SimpleSubSubVariant) => {
@@ -390,7 +392,9 @@ export async function GET(request: NextRequest) {
                 });
               }
 
-              const optionWithSubSub = option as SimpleVariantOption & { subSubVariants?: SimpleSubSubVariant[] };
+              const optionWithSubSub = option as SimpleVariantOption & {
+                subSubVariants?: SimpleSubSubVariant[];
+              };
               if (optionWithSubSub.subSubVariants && optionWithSubSub.subSubVariants.length > 0) {
                 hasSubVariants = true;
                 optionWithSubSub.subSubVariants.forEach((subSubVariant: SimpleSubSubVariant) => {
