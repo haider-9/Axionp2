@@ -84,7 +84,7 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
       const option = variant?.options.find((o) => o.value === sv.optionValue);
 
       if (option) {
-        totalPrice += option.priceModifier || 0;
+        totalPrice = option.priceModifier || 0;
 
         // Add price modifiers from sub-variants
         sv.subVariants?.forEach((ssv) => {
@@ -500,7 +500,7 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
                     </>
                   ) : (
                     <div className="text-2xl sm:text-3xl font-bold text-blue-600">
-                      Rs. {basePrice.toFixed(2).replace(/\.00$/, '')}
+                      Rs. {finalPrice.toFixed(2).replace(/\.00$/, '')}
                     </div>
                   )}
                 </div>
