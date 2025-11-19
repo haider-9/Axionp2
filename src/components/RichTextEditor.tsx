@@ -92,6 +92,25 @@ export default function RichTextEditor({ value, onChange, placeholder }: RichTex
       editor.chain().focus().setColor(color).run();
     }
   };
+const changeFontSize = (delta: number) => {
+  if (!editor) return;
+
+  // Get the current selection's font-size (if any)
+  const marks = editor.getAttributes('textStyle');
+  const currentSize = marks.style
+    ? parseInt((marks.style.match(/font-size:\s*(\d+)px/) || [])[1] || '16')
+    : 16;
+
+  const newSize = Math.max(8, Math.min(72, currentSize + delta)); // limit 8-72px
+
+  editor
+    .chain()
+    .focus()
+    .setMark('textStyle', {
+      style: `font-size: ${newSize}px;`,
+    })
+    .run();
+};
 
   return (
     <div className="border border-gray-300 rounded-lg overflow-hidden">
@@ -176,6 +195,20 @@ export default function RichTextEditor({ value, onChange, placeholder }: RichTex
         </button>
         <button onClick={setColor} className="p-2 rounded hover:bg-gray-200" title="Text Color">
           <Palette size={16} />
+        </button>
+        <button
+          onClick={() => changeFontSize(-2)}
+          className="p-2 rounded hover:bg-gray-200"
+          title="Decrease Font Size"
+        >
+          A-
+        </button>
+        <button
+          onClick={() => changeFontSize(2)}
+          className="p-2 rounded hover:bg-gray-200"
+          title="Increase Font Size"
+        >
+          A+
         </button>
 
         <div className="w-px h-6 bg-gray-300 mx-1" />

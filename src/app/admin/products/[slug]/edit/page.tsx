@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import RichTextEditor from '@/components/RichTextEditor';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +16,7 @@ import AddonManager from '@/components/admin/AddonManager';
 import { Variant, Addon } from '@/lib/productVariants';
 import { toast } from 'sonner';
 import ImagePreview from '@/components/imagePreview';
+import { TiptapEditor } from '@/components/ui/tiptap-editor';
 
 interface Category {
   _id: string;
@@ -540,8 +540,8 @@ export default function EditProductPage() {
                 )}
                 <div className="space-y-2">
                   <Label htmlFor="description">Description</Label>
-                  <RichTextEditor
-                    value={formData.description}
+                  <TiptapEditor
+                    content={formData.description}
                     onChange={(content) => handleInputChange('description', content)}
                     placeholder="Enter product description"
                   />

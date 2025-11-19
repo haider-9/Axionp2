@@ -7,7 +7,7 @@ interface ProductPageClientProps {
 }
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { Star, Heart, Minus, Plus, ShoppingCart, Tag, ClockFading, } from 'lucide-react';
+import { Star, Heart, Minus, Plus, ShoppingCart, Tag, ClockFading } from 'lucide-react';
 import { ReviewImageUpload } from '@/components/ReviewImageUpload';
 
 interface ReviewType {
@@ -179,7 +179,6 @@ Please provide me with a detailed quote. Thank you!`,
   const [quantity, setQuantity] = useState(1);
   const [selectedColor, setSelectedColor] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
-
 
   // Convert URLs inside plain text into clickable links
   const linkifyText = (text: string): (string | JSX.Element)[] => {
@@ -646,8 +645,6 @@ Please provide me with a detailed quote. Thank you!`,
     }
   }, [fetchedproduct]);
 
-
-
   // Load user data from localStorage
   useEffect(() => {
     const storedUserData = localStorage.getItem('userData');
@@ -685,11 +682,11 @@ Please provide me with a detailed quote. Thank you!`,
           prev.map((product) =>
             product.slug === productSlug
               ? {
-                ...product,
-                reviews: result.data.reviews || [],
-                rating: result.data.rating || 0,
-                numReviews: result.data.numReviews || 0,
-              }
+                  ...product,
+                  reviews: result.data.reviews || [],
+                  rating: result.data.rating || 0,
+                  numReviews: result.data.numReviews || 0,
+                }
               : product,
           ),
         );
@@ -777,7 +774,7 @@ Please provide me with a detailed quote. Thank you!`,
                   </div>
 
                   {/* Thumbnails below main image */}
-                  <div className="flex flex-wrap gap-3 mt-6 sm:justify-center w-full">
+                  <div className="flex flex-wrap gap-3 h-16 mt-6 sm:justify-center w-full">
                     {galleryImages.map((img, i) => (
                       <Image
                         key={`thumb-${i}-${img}`}
@@ -786,10 +783,11 @@ Please provide me with a detailed quote. Thank you!`,
                         width={70}
                         height={70}
                         onClick={() => setSelectedImage(img)}
-                        className={`rounded-lg cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${selectedImage === img
-                          ? 'border-blue-600 ring-2 ring-blue-300'
-                          : 'border-gray-300'
-                          }`}
+                        className={`rounded-lg object-cover object-center cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${
+                          selectedImage === img
+                            ? 'border-blue-600 ring-2 ring-blue-300'
+                            : 'border-gray-300'
+                        }`}
                         style={{
                           boxShadow: selectedImage === img ? '0 0 0 2px #2563eb' : undefined,
                         }}
@@ -804,8 +802,8 @@ Please provide me with a detailed quote. Thank you!`,
                 <h1 className="text-2xl md:text-4xl text-black font-semibold capitalize">
                   {product?.name}
                 </h1>
-                <p className="text-muted-foreground mt-2 line-clamp-4">
-                  {product?.description?.replace(/<[^>]+>/g, '')}
+                <p className="text-muted-foreground mt-2 line-clamp-2">
+                  {product?.description?.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/gi, '')}
                 </p>
 
                 {/* Rating */}
@@ -903,10 +901,11 @@ Please provide me with a detailed quote. Thank you!`,
                           {product.colors.map((c, index) => (
                             <button
                               key={`color-${c}-${index}`}
-                              className={`w-10 h-10 rounded-full border-2 shadow-md hover:scale-110 transition-all duration-200 ${selectedColor === c
-                                ? 'ring-2 ring-blue-600 ring-offset-2 border-blue-600'
-                                : 'border-gray-300 hover:border-gray-400'
-                                }`}
+                              className={`w-10 h-10 rounded-full border-2 shadow-md hover:scale-110 transition-all duration-200 ${
+                                selectedColor === c
+                                  ? 'ring-2 ring-blue-600 ring-offset-2 border-blue-600'
+                                  : 'border-gray-300 hover:border-gray-400'
+                              }`}
                               style={{
                                 backgroundColor: c,
                                 boxShadow:
@@ -930,10 +929,11 @@ Please provide me with a detailed quote. Thank you!`,
                           {product.sizes.map((s, index) => (
                             <button
                               key={`size-${s}-${index}`}
-                              className={`px-4 py-2 border rounded-lg ${selectedSize === s
-                                ? 'border-blue-600 text-blue-600'
-                                : 'border-gray-300'
-                                }`}
+                              className={`px-4 py-2 border rounded-lg ${
+                                selectedSize === s
+                                  ? 'border-blue-600 text-blue-600'
+                                  : 'border-gray-300'
+                              }`}
                               onClick={() => setSelectedSize(s)}
                             >
                               {s}
@@ -965,16 +965,16 @@ Please provide me with a detailed quote. Thank you!`,
 
                 {/* Price Summary - Only show for products with variants or addons */}
                 {(product?.variants && product.variants.length > 0) ||
-                  (product?.addons && product.addons.length > 0) ? (
+                (product?.addons && product.addons.length > 0) ? (
                   <PriceSummary
                     configuration={createProductConfiguration(product)}
                     discountPercent={Math.max(product?.discount || 0, salePercent || 0)}
                     saleInfo={
                       salePercent > 0
                         ? {
-                          discountPercent: salePercent,
-                          appliesToVariants: true,
-                        }
+                            discountPercent: salePercent,
+                            appliesToVariants: true,
+                          }
                         : undefined
                     }
                     className="mt-6"
@@ -1215,9 +1215,9 @@ Please provide me with a detailed quote. Thank you!`,
                       variant="outline"
                       disabled={Boolean(
                         user?.isAdmin ||
-                        user?.role === 'order admin' ||
-                        user?.role === 'admin' ||
-                        !userData,
+                          user?.role === 'order admin' ||
+                          user?.role === 'admin' ||
+                          !userData,
                       )}
                       onClick={async (e: React.MouseEvent) => {
                         e.preventDefault();
@@ -1281,8 +1281,9 @@ Please provide me with a detailed quote. Thank you!`,
             {['description', 'reviews', 'shipping'].map((tab) => (
               <button
                 key={`tab-${tab}`}
-                className={`pb-3 font-semibold capitalize ${activeTab === tab ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'
-                  }`}
+                className={`pb-3 font-semibold capitalize ${
+                  activeTab === tab ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'
+                }`}
                 onClick={() => setActiveTab(tab)}
               >
                 {tab}
@@ -1624,7 +1625,11 @@ Please provide me with a detailed quote. Thank you!`,
         {fetchedproduct.length > 0 && (
           <YouMayAlsoLike
             currentProductId={fetchedproduct[0]._id}
-            categorySlug={typeof fetchedproduct[0].category === 'string' ? fetchedproduct[0].category : fetchedproduct[0].category}
+            categorySlug={
+              typeof fetchedproduct[0].category === 'string'
+                ? fetchedproduct[0].category
+                : fetchedproduct[0].category
+            }
             limit={4}
           />
         )}
@@ -1675,10 +1680,11 @@ Please provide me with a detailed quote. Thank you!`,
                         className="focus:outline-none"
                       >
                         <Star
-                          className={`w-8 h-8 ${star <= reviewData.rating
-                            ? 'text-yellow-400 fill-current'
-                            : 'text-gray-300'
-                            }`}
+                          className={`w-8 h-8 ${
+                            star <= reviewData.rating
+                              ? 'text-yellow-400 fill-current'
+                              : 'text-gray-300'
+                          }`}
                         />
                       </button>
                     ))}

@@ -2,10 +2,11 @@
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { X } from 'lucide-react';
+import { X, Crop } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from './ui/card';
 import Image from 'next/image';
+import ImageCropModal from './ImageCropModal';
 
 interface PreviewFile {
   id: string; // Add unique ID
@@ -33,7 +34,41 @@ export default function ImagePreview({ initialUrls = [], onChange }: ImagePrevie
     }));
   });
 
+  const [cropModalOpen, setCropModalOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState<string>('');
+  const [cropImageId, setCropImageId] = useState<string>('');
+
   const prevFilesRef = useRef<PreviewFile[]>([]);
+
+  // Handle crop complete
+  const handleCropComplete = useCallback(
+    (croppedFile: File) => {
+      setPreviewFiles((prev) =>
+        prev.map((pf) => {
+          if (pf.id === cropImageId) {
+            return {
+              ...pf,
+              file: croppedFile,
+              url: URL.createObjectURL(croppedFile),
+              name: pf.name,
+            };
+          }
+          return pf;
+        })
+      );
+      setCropModalOpen(false);
+      setCropImageSrc('');
+      setCropImageId('');
+    },
+    [cropImageId]
+  );
+
+  // Handle open crop modal
+  const handleOpenCrop = useCallback((id: string, url: string) => {
+    setCropImageId(id);
+    setCropImageSrc(url);
+    setCropModalOpen(true);
+  }, []);
 
   // Handle onChange calls in effect to avoid render-time state updates
   useEffect(() => {
@@ -116,15 +151,26 @@ export default function ImagePreview({ initialUrls = [], onChange }: ImagePrevie
                     width={100}
                     className="object-cover w-full h-full"
                   />
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => removeImage(pf.id)}
-                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
+                  <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => handleOpenCrop(pf.id, pf.url)}
+                      title="Crop image"
+                    >
+                      <Crop className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => removeImage(pf.id)}
+                      title="Delete image"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
                 <p className="text-xs text-gray-500 mt-1 truncate">{pf.name}</p>
               </div>
@@ -132,6 +178,18 @@ export default function ImagePreview({ initialUrls = [], onChange }: ImagePrevie
           </div>
         )}
       </div>
+
+      {/* Image Crop Modal */}
+      <ImageCropModal
+        open={cropModalOpen}
+        imageSrc={cropImageSrc}
+        onCropComplete={handleCropComplete}
+        onCancel={() => {
+          setCropModalOpen(false);
+          setCropImageSrc('');
+          setCropImageId('');
+        }}
+      />
     </Card>
   );
 }

@@ -207,7 +207,7 @@ export async function GET(request: NextRequest) {
           select: 'name slug',
           options: { strictPopulate: false },
         })
-        .sort({ createdAt: -1 });
+        .sort({ createdAt: 1 });
 
       // Step 2: Process products to calculate actual prices from variants
       const processedProducts = allProducts.map((product) => {

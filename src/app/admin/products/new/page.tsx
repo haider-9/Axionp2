@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import RichTextEditor from '@/components/RichTextEditor';
+import TiptapEditor from '@/components/ui/tiptap-editor';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -416,8 +416,8 @@ export default function NewProductPage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="description">Description</Label>
-                  <RichTextEditor
-                    value={formData.description}
+                  <TiptapEditor
+                    content={formData.description}
                     onChange={(content) => handleInputChange('description', content)}
                     placeholder="Describe your product..."
                   />

@@ -8,6 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Pagination from '@/components/Pagination';
 import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 import { Package, Search, Filter, Edit, Trash2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -45,6 +53,8 @@ export default function ProductsManagement() {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteConfirmSlug, setDeleteConfirmSlug] = useState<string | null>(null);
 
   console.log(setStatusFilter)
   // Fetch products
@@ -96,10 +106,18 @@ export default function ProductsManagement() {
   // Change page
   const paginate = (pageNumber: number) => setCurrentPage(pageNumber);
 
-  // Handle delete
-  const handleDelete = async (productSlug: string) => {
+  // Handle delete confirmation
+  const openDeleteConfirm = (productSlug: string) => {
+    setDeleteConfirmSlug(productSlug);
+    setDeleteConfirmOpen(true);
+  };
+
+  // Handle confirmed delete
+  const handleDeleteConfirm = async () => {
+    if (!deleteConfirmSlug) return;
+
     const promise = (async () => {
-      const response = await fetch(`/api/products/${productSlug}`, {
+      const response = await fetch(`/api/products/${deleteConfirmSlug}`, {
         method: 'DELETE',
       });
 
@@ -108,7 +126,9 @@ export default function ProductsManagement() {
       }
 
       const result = await response.json();
-      setProducts(products.filter((p) => p.slug !== productSlug));
+      setProducts(products.filter((p) => p.slug !== deleteConfirmSlug));
+      setDeleteConfirmOpen(false);
+      setDeleteConfirmSlug(null);
       return result;
     })();
 
@@ -117,6 +137,8 @@ export default function ProductsManagement() {
       error: 'Failed to delete product',
     });
   };
+
+
 
   return (
     <div className="space-y-6 p-4 md:p-6">
@@ -245,7 +267,7 @@ export default function ProductsManagement() {
                             <Button
                               variant="destructive"
                               size="sm"
-                              onClick={() => handleDelete(productItem.slug)}
+                              onClick={() => openDeleteConfirm(productItem.slug)}
                             >
                               <Trash2 className="w-4 h-4" />
                             </Button>
@@ -311,7 +333,7 @@ export default function ProductsManagement() {
                           <Button
                             variant="destructive"
                             size="sm"
-                            onClick={() => handleDelete(productItem.slug)}
+                            onClick={() => openDeleteConfirm(productItem.slug)}
                             className="flex-1"
                           >
                             Delete
@@ -337,6 +359,28 @@ export default function ProductsManagement() {
           )}
         </CardContent>
       </Card>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Product</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this product? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteConfirmOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDeleteConfirm}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+
     </div>
   );
 }

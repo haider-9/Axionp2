@@ -13,8 +13,12 @@ import { TableHeader } from '@tiptap/extension-table-header';
 import { TableCell } from '@tiptap/extension-table-cell';
 import { TextStyle } from '@tiptap/extension-text-style';
 import Color from '@tiptap/extension-color';
+import { FontSize } from 'tiptap-extension-font-size';
 import CharacterCount from '@tiptap/extension-character-count';
 import HorizontalRule from '@tiptap/extension-horizontal-rule';
+import Underline from '@tiptap/extension-underline';
+import Subscript from '@tiptap/extension-subscript';
+import Superscript from '@tiptap/extension-superscript';
 import { createLowlight } from 'lowlight';
 import { Button } from './button';
 import {
@@ -43,6 +47,10 @@ import {
   Minus,
   Eraser,
   Upload,
+  Type,
+  Underline as UnderlineIcon,
+  Subscript as SubscriptIcon,
+  Superscript as SuperscriptIcon,
 } from 'lucide-react';
 import TurndownService from 'turndown';
 import { toast } from 'sonner';
@@ -102,8 +110,12 @@ const TiptapEditor = forwardRef(function TiptapEditor(
       TableCell,
       TextStyle,
       Color,
+      (FontSize as unknown as any),
       CharacterCount,
       HorizontalRule,
+      Underline,
+      Subscript,
+      Superscript,
     ],
     content,
     onUpdate: ({ editor }) => {
@@ -264,6 +276,15 @@ const TiptapEditor = forwardRef(function TiptapEditor(
     '#EC4899',
     '#F43F5E',
   ];
+
+  const fontSizes = [
+    { label: 'Small', value: '12px' },
+    { label: 'Normal', value: '16px' },
+    { label: 'Large', value: '20px' },
+    { label: 'Extra Large', value: '24px' },
+    { label: 'Huge', value: '32px' },
+  ];
+
   return (
     <div className="border border-gray-200 rounded-lg overflow-hidden">
       {/* Toolbar */}
@@ -304,6 +325,33 @@ const TiptapEditor = forwardRef(function TiptapEditor(
             onClick={() => editor.chain().focus().toggleCode().run()}
           >
             <Code className="w-4 h-4" />
+          </Button>
+
+          <Button
+            type="button"
+            variant={editor.isActive('underline') ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => editor.chain().focus().toggleUnderline().run()}
+          >
+            <UnderlineIcon className="w-4 h-4" />
+          </Button>
+
+          <Button
+            type="button"
+            variant={editor.isActive('subscript') ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => editor.chain().focus().toggleSubscript().run()}
+          >
+            <SubscriptIcon className="w-4 h-4" />
+          </Button>
+
+          <Button
+            type="button"
+            variant={editor.isActive('superscript') ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => editor.chain().focus().toggleSuperscript().run()}
+          >
+            <SuperscriptIcon className="w-4 h-4" />
           </Button>
 
           <div className="w-px h-6 bg-gray-300 mx-1" />
@@ -452,6 +500,31 @@ const TiptapEditor = forwardRef(function TiptapEditor(
               </div>
             )}
           </div>
+
+          <div className="w-px h-6 bg-gray-300 mx-1" />
+
+          {/* Font Size */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="sm">
+                <Type className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              {fontSizes.map((size) => (
+                <DropdownMenuItem
+                  key={size.value}
+                  onClick={() => editor.chain().focus().setFontSize(size.value).run()}
+                >
+                  <span style={{ fontSize: size.value }}>{size.label}</span>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuItem onClick={() => editor.chain().focus().unsetFontSize().run()}>
+                <Eraser className="w-4 h-4 mr-2" />
+                Reset Size
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           <div className="w-px h-6 bg-gray-300 mx-1" />
 
