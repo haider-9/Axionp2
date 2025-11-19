@@ -110,7 +110,7 @@ const TiptapEditor = forwardRef(function TiptapEditor(
       TableCell,
       TextStyle,
       Color,
-      (FontSize as unknown as any),
+      FontSize as never,
       CharacterCount,
       HorizontalRule,
       Underline,

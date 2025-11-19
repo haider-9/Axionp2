@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import TiptapEditor from '@/components/ui/tiptap-editor';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +23,7 @@ import AddonManager from '@/components/admin/AddonManager';
 import { Variant, Addon } from '@/lib/productVariants';
 
 import ImagePreview from '@/components/imagePreview';
+import { TiptapEditor } from '@/components/ui/tiptap-editor';
 
 interface Category {
   _id: string;
