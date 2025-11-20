@@ -774,7 +774,7 @@ Please provide me with a detailed quote. Thank you!`,
                   </div>
 
                   {/* Thumbnails below main image */}
-                  <div className="flex flex-wrap gap-3 h-16 mt-6 sm:justify-center w-full">
+                  <div className="flex flex-wrap gap-3 mt-6 sm:justify-center w-full">
                     {galleryImages.map((img, i) => (
                       <Image
                         key={`thumb-${i}-${img}`}
@@ -783,7 +783,7 @@ Please provide me with a detailed quote. Thank you!`,
                         width={70}
                         height={70}
                         onClick={() => setSelectedImage(img)}
-                        className={`rounded-lg object-cover object-center cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${
+                        className={`rounded-lg object-cover object-center h-15 cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${
                           selectedImage === img
                             ? 'border-blue-600 ring-2 ring-blue-300'
                             : 'border-gray-300'
