@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import RestockDialog from './RestockDialog';
 
 import { Package, Search, Filter, Edit, Trash2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -44,27 +45,6 @@ interface Product {
   updatedAt: string;
 }
 
-// Lightweight types for nested variant structures used for restock UI
-interface VariantOptionLike {
-  _id?: string;
-  label?: string;
-  value?: string;
-  stock?: number | string;
-  sku?: string;
-  subVariants?: Array<{
-    options?: VariantOptionLike[];
-  }>;
-  subSubVariants?: Array<{
-    options?: VariantOptionLike[];
-  }>;
-  options?: VariantOptionLike[];
-}
-
-interface VariantLike {
-  name?: string;
-  options?: VariantOptionLike[];
-}
-
 export default function ProductsManagement() {
   const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
@@ -77,11 +57,9 @@ export default function ProductsManagement() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteConfirmSlug, setDeleteConfirmSlug] = useState<string | null>(null);
   const [restockOpen, setRestockOpen] = useState(false);
-  const [restockLoading, setRestockLoading] = useState(false);
-  const [restockItems, setRestockItems] = useState<Array<{ id: string; label: string; stock: number }>>([]);
   const [restockProductSlug, setRestockProductSlug] = useState<string | null>(null);
 
-  console.log(setStatusFilter)
+  console.log(setStatusFilter);
   // Fetch products
   const fetchProducts = async () => {
     try {
@@ -163,107 +141,16 @@ export default function ProductsManagement() {
     });
   };
 
-  // Open restock dialog and load product variants (admin endpoint)
-  const openRestock = async (productSlug: string) => {
+  // Open restock dialog
+  const openRestock = (productSlug: string) => {
     setRestockProductSlug(productSlug);
     setRestockOpen(true);
-    setRestockLoading(true);
-    setRestockItems([]);
-
-    try {
-      const res = await fetch(`/api/admin/products/${productSlug}`);
-      if (!res.ok) throw new Error('Failed to fetch product details');
-      const json = await res.json();
-      const product = json.data;
-
-      const items: Array<{ id: string; label: string; stock: number }> = [];
-
-      const recurseOption = (opt: VariantOptionLike, path: string[]) => {
-        // path is expected to already include the current option's label for the first call
-
-        // If this option has nested sub-variants (e.g., subVariants)
-        if (opt.subVariants && Array.isArray(opt.subVariants) && opt.subVariants.length > 0) {
-          opt.subVariants.forEach((sv) => {
-            if (sv.options && Array.isArray(sv.options)) {
-              sv.options.forEach((subOpt) => recurseOption(subOpt, [...path, subOpt.label || subOpt.value || '']));
-            }
-          });
-          return;
-        }
-
-        // If this option has subSubVariants
-        if (opt.subSubVariants && Array.isArray(opt.subSubVariants) && opt.subSubVariants.length > 0) {
-          opt.subSubVariants.forEach((ssv) => {
-            if (ssv.options && Array.isArray(ssv.options)) {
-              ssv.options.forEach((subOpt) => recurseOption(subOpt, [...path, subOpt.label || subOpt.value || '']));
-            }
-          });
-          return;
-        }
-
-        // Leaf option
-        const label = path.join(' - ').replace(/ - $/, '');
-        const id = opt._id ? String(opt._id) : opt.sku || `${opt.value || opt.label}`;
-        const stock = typeof opt.stock === 'number' ? opt.stock : Number(opt.stock || 0);
-        items.push({ id, label, stock });
-      };
-
-      if (product.variants && Array.isArray(product.variants)) {
-        product.variants.forEach((variant: VariantLike) => {
-          if (variant.options && Array.isArray(variant.options)) {
-            variant.options.forEach((option) => {
-              // Start path with the top option's label (so we get: "Standard Machine - Single Head")
-              recurseOption(option, [option.label || option.value || '']);
-            });
-          }
-        });
-      }
-
-      setRestockItems(items);
-    } catch (error) {
-      console.error('Error loading product for restock:', error);
-      toast.error('Failed to load product variants for restock');
-      setRestockItems([]);
-    } finally {
-      setRestockLoading(false);
-    }
   };
 
-  // Save restock changes
-  const handleRestockSave = async () => {
-    if (!restockProductSlug) return;
-    setRestockLoading(true);
-
-    try {
-      const payload = { stocks: restockItems.map((it) => ({ id: it.id, stock: it.stock })) };
-      const res = await fetch(`/api/admin/products/${restockProductSlug}/restock`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      if (!res.ok) throw new Error('Failed to update stocks');
-      const js = await res.json();
-
-      if (js.success) {
-        toast.success('Stocks updated');
-        setRestockOpen(false);
-        setRestockProductSlug(null);
-        setRestockItems([]);
-        // refresh product list
-        fetchProducts();
-      } else {
-        throw new Error(js.error || 'Unknown error');
-      }
-    } catch (error) {
-      console.error('Restock save error:', error);
-      toast.error('Failed to update stocks');
-    } finally {
-      setRestockLoading(false);
-    }
+  // Handle restock success
+  const handleRestockSuccess = () => {
+    fetchProducts();
   };
-
-
 
   return (
     <div className="space-y-6 p-4 md:p-6">
@@ -321,7 +208,6 @@ export default function ProductsManagement() {
                   className="pl-10"
                 />
               </div>
-
             </div>
           </div>
 
@@ -377,7 +263,7 @@ export default function ProductsManagement() {
                         <td className="py-4 px-4 text-gray-600 capitalize">
                           {productItem.category?.name || 'Uncategorized'}
                         </td>
-                      
+
                         {/* <td className="py-4 px-4 font-semibold text-gray-900">
                           Rs.{productItem.price?.toLocaleString()}
                         </td> */}
@@ -389,7 +275,11 @@ export default function ProductsManagement() {
                                 <Edit className="w-4 h-4" />
                               </Button>
                             </Link>
-                            <Button variant="secondary" size="sm" onClick={() => openRestock(productItem.slug)}>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => openRestock(productItem.slug)}
+                            >
                               Restock
                             </Button>
                             <Button
@@ -466,7 +356,12 @@ export default function ProductsManagement() {
                           >
                             Delete
                           </Button>
-                          <Button variant="secondary" size="sm" className="flex-1" onClick={() => openRestock(productItem.slug)}>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="flex-1"
+                            onClick={() => openRestock(productItem.slug)}
+                          >
                             Restock
                           </Button>
                         </div>
@@ -512,54 +407,12 @@ export default function ProductsManagement() {
       </Dialog>
 
       {/* Restock Dialog */}
-      <Dialog open={restockOpen} onOpenChange={setRestockOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Restock Product</DialogTitle>
-            <DialogDescription>
-              Update stock for product variants and options.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-3 max-h-[60vh] overflow-auto py-2">
-            {restockLoading ? (
-              <div>Loading...</div>
-            ) : restockItems.length === 0 ? (
-              <div className="text-sm text-gray-500">No variant items found</div>
-            ) : (
-              restockItems.map((it) => (
-                <div key={it.id} className="flex items-center justify-between gap-4">
-                  <div className="text-sm text-gray-800 truncate">{it.label}</div>
-                  <input
-                    type="number"
-                    min={0}
-                    value={it.stock}
-                    onChange={(e) => {
-                      const v = Number(e.target.value || 0);
-                      setRestockItems((prev) => prev.map((p) => (p.id === it.id ? { ...p, stock: v } : p)));
-                    }}
-                    className="w-28 border rounded px-2 py-1"
-                  />
-                </div>
-              ))
-            )}
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRestockOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={handleRestockSave}
-              disabled={restockLoading || restockItems.length === 0}
-            >
-              Save
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-
+      <RestockDialog
+        open={restockOpen}
+        onOpenChange={setRestockOpen}
+        productSlug={restockProductSlug}
+        onSuccess={handleRestockSuccess}
+      />
     </div>
   );
 }

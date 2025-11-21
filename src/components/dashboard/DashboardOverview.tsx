@@ -1,13 +1,14 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { TrendingUp, CheckCircle, Clock, AlertTriangle, ShoppingCart, Edit } from 'lucide-react';
+import { TrendingUp, CheckCircle, Clock, AlertTriangle, ShoppingCart, Edit, Package } from 'lucide-react';
 import Link from 'next/link';
 import LineChartComponent from './LineChartComponent';
 import Loading from '@/loading';
+import RestockDialog from './RestockDialog';
 
 import { DashboardData } from '@/lib/actions/dashboard';
 import { Badge } from '../ui/badge';
@@ -16,11 +17,13 @@ import Pagination from '@/components/Pagination';
 interface DashboardOverviewProps {
   dashboardData: DashboardData;
   loadingData?: boolean;
+  onRefresh?: () => void;
 }
 
 export default function DashboardOverview({
   dashboardData,
   loadingData = false,
+  onRefresh,
 }: DashboardOverviewProps) {
   // Low stock pagination state
   const [lsPage, setLsPage] = useState(1);
@@ -28,18 +31,35 @@ export default function DashboardOverview({
   const totalLowStock = dashboardData.lowStockProducts.length;
   const totalLsPages = Math.max(1, Math.ceil(totalLowStock / lsPageSize));
 
+  // Restock dialog state
+  const [restockOpen, setRestockOpen] = useState(false);
+  const [restockProductSlug, setRestockProductSlug] = useState<string | null>(null);
+
+  // Open restock dialog
+  const openRestock = (productSlug: string) => {
+    setRestockProductSlug(productSlug);
+    setRestockOpen(true);
+  };
+
+  // Handle restock success
+  const handleRestockSuccess = () => {
+    onRefresh?.();
+  };
+
   // Ensure current page in bounds when data changes
-  const safePage = Math.min(lsPage, totalLsPages);
-  if (safePage !== lsPage) {
-    // lightweight guard without re-render loops
-    setTimeout(() => setLsPage(safePage), 0);
-  }
+  useEffect(() => {
+    const safePage = Math.min(lsPage, totalLsPages);
+    if (safePage !== lsPage && totalLsPages > 0) {
+      setLsPage(safePage);
+    }
+  }, [totalLsPages, lsPage]);
 
   const paginatedLowStock = useMemo(() => {
+    const safePage = Math.min(lsPage, totalLsPages);
     const start = (safePage - 1) * lsPageSize;
     const end = start + lsPageSize;
     return dashboardData.lowStockProducts.slice(start, end);
-  }, [dashboardData.lowStockProducts, safePage]);
+  }, [dashboardData.lowStockProducts, lsPage, totalLsPages, lsPageSize]);
 
   return (
     <div className="space-y-6">
@@ -191,17 +211,17 @@ export default function DashboardOverview({
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div className="grid grid-cols-4 gap-4 text-sm font-medium text-gray-500 border-b pb-2">
+              <div className="grid grid-cols-5 gap-4 text-sm font-medium text-gray-500 border-b pb-2">
                 <div>Product</div>
                 <div>Stock</div>
                 <div>Status</div>
-                <div>Action</div>
+                <div className="col-span-2">Actions</div>
               </div>
               {loadingData ? (
                 <Loading />
               ) : dashboardData.lowStockProducts.length > 0 ? (
                 paginatedLowStock.map((product, idx) => (
-                  <div key={idx} className="grid grid-cols-4 gap-4 items-center py-2">
+                  <div key={idx} className="grid grid-cols-5 gap-4 items-center py-2">
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-gray-900 truncate">
                         {product.name.split("—")[0]?.trim()}
@@ -223,7 +243,16 @@ export default function DashboardOverview({
                         {product.status}
                       </Badge>
                     </div>
-                    <div>
+                    <div className="col-span-2 flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-xs"
+                        onClick={() => openRestock(product.slug)}
+                      >
+                        <Package className="w-3 h-3 mr-1" />
+                        Restock
+                      </Button>
                       <Button asChild variant="outline" size="sm" className="text-xs">
                         <Link href={`/admin/products/${product.slug}/edit`}>
                           <Edit className="w-3 h-3 mr-1" />
@@ -238,10 +267,10 @@ export default function DashboardOverview({
               )}
 
               {/* Pagination Controls */}
-              {!loadingData && dashboardData.lowStockProducts.length > 0 && (
+              {!loadingData && dashboardData.lowStockProducts.length > 0 && totalLsPages > 1 && (
                 <div className="pt-4 flex items-center justify-end border-t">
                   <Pagination
-                    currentPage={safePage}
+                    currentPage={Math.min(lsPage, totalLsPages)}
                     totalPages={totalLsPages}
                     onPageChange={(page) => setLsPage(Math.max(1, Math.min(totalLsPages, page)))}
                   />
@@ -251,6 +280,14 @@ export default function DashboardOverview({
           </CardContent>
         </Card>
       </div>
+
+      {/* Restock Dialog */}
+      <RestockDialog
+        open={restockOpen}
+        onOpenChange={setRestockOpen}
+        productSlug={restockProductSlug}
+        onSuccess={handleRestockSuccess}
+      />
     </div>
   );
 }

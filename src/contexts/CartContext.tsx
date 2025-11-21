@@ -47,22 +47,28 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Load cart from localStorage on mount
   useEffect(() => {
-    const savedCart = localStorage.getItem('cart');
-    if (savedCart) {
-      setCartItems(JSON.parse(savedCart));
+    if (typeof window !== 'undefined') {
+      const savedCart = localStorage.getItem('cart');
+      if (savedCart) {
+        setCartItems(JSON.parse(savedCart));
+      }
     }
   }, []);
 
   // Save cart to localStorage whenever it changes
   useEffect(() => {
-    localStorage.setItem('cart', JSON.stringify(cartItems));
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('cart', JSON.stringify(cartItems));
+    }
   }, [cartItems]);
 
   const addToCart = async (item: Omit<CartItem, 'quantity'> & { quantity?: number }) => {
     try {
-      const userData = JSON.parse(localStorage.getItem('userData') || 'null');
-      if (userData?.isAdmin || userData?.role === 'admin') {
-        return; // block admins from adding to cart
+      if (typeof window !== 'undefined') {
+        const userData = JSON.parse(localStorage.getItem('userData') || 'null');
+        if (userData?.isAdmin || userData?.role === 'admin') {
+          return; // block admins from adding to cart
+        }
       }
     } catch {}
 

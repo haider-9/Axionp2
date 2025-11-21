@@ -22,7 +22,8 @@ interface ImagePreviewProps {
 }
 
 // Generate unique ID
-const generateId = () => `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+let idCounter = 0;
+const generateId = () => `preview-${++idCounter}`;
 
 export default function ImagePreview({ initialUrls = [], onChange }: ImagePreviewProps) {
   const [previewFiles, setPreviewFiles] = useState<PreviewFile[]>(() => {

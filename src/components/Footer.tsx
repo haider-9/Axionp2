@@ -173,7 +173,7 @@ const Footer = () => {
           <div className="w-full py-4 sm:py-6">
             <div className="max-w-7xl mx-auto">
               <div className="flex flex-row justify-between items-center gap-2 sm:gap-8 text-center sm:text-left">
-                <p> {new Date().getFullYear()} © Axion All Rights Reserved.</p>
+                <p> 2024 © Axion All Rights Reserved.</p>
                 <p className="text-xs sm:text-sm flex items-center gap-1">
                   Powered By
                   <span>

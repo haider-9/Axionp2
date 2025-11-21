@@ -169,8 +169,15 @@ const ProductCard: React.FC<ProductCardProps> = ({
   };
 
   const priceRange = getPriceRange();
-  const isProductOnSale =
-    discount !== undefined && discount > 0 && saleEndsAt && new Date(saleEndsAt) > new Date();
+  const [isProductOnSale, setIsProductOnSale] = useState(false);
+
+  useEffect(() => {
+    if (discount !== undefined && discount > 0 && saleEndsAt) {
+      setIsProductOnSale(new Date(saleEndsAt) > new Date());
+    } else {
+      setIsProductOnSale(false);
+    }
+  }, [discount, saleEndsAt]);
 
   const calculateSalePrice = (originalPrice: number, discountPercent: number) => {
     return originalPrice - (originalPrice * discountPercent) / 100;

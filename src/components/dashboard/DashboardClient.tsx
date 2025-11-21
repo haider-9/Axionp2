@@ -41,31 +41,37 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending] = useTransition();
-  const [userData, setUserData] = useState<User>({
-    id: '',
-    name: '',
-    email: '',
-    role: '',
-    image: '',
-    avatar: '',
-    isAdmin: false,
-  });
+  const [userData, setUserData] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const [dashboardData, setDashboardData] = useState<DashboardData>(initialDashboardData);
-  console.log(setDashboardData)
   const activeTab = searchParams.get('tab') || 'dashboard';
 
-  // Load user data on mount
+  // Refresh dashboard data
+  const refreshDashboardData = async () => {
+    try {
+      const response = await fetch('/api/dashboard');
+      if (response.ok) {
+        const data = await response.json();
+        setDashboardData(data);
+      }
+    } catch (error) {
+      console.error('Error refreshing dashboard data:', error);
+    }
+  };
+
+  // Set mounted state and load user data
   useEffect(() => {
+    setMounted(true);
+    
     const loadUserData = () => {
+      if (typeof window === 'undefined') return;
+      
       const stored = localStorage.getItem('userData');
       if (stored) {
         try {
           const parsedData = JSON.parse(stored);
-          setUserData((prev) => {
-            const isSame = JSON.stringify(prev) === JSON.stringify(parsedData);
-            return isSame ? prev : { ...parsedData };
-          });
+          setUserData(parsedData);
         } catch (error) {
           console.error('Error parsing user data:', error);
         }
@@ -81,29 +87,34 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
       }
     };
 
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', handleStorageChange);
+      return () => window.removeEventListener('storage', handleStorageChange);
+    }
   }, []);
-
-
-  const isOrderAdmin = userData?.role === 'order admin';
 
   const handleLogout = async () => {
     try {
       // Clear local storage first
-      localStorage.clear();
-      sessionStorage.clear();
+      if (typeof window !== 'undefined') {
+        localStorage.clear();
+        sessionStorage.clear();
+      }
 
       // Sign out from NextAuth
       const { signOut } = await import('next-auth/react');
       await signOut({ redirect: false });
 
       // Redirect to home
-      window.location.href = '/';
+      if (typeof window !== 'undefined') {
+        window.location.href = '/';
+      }
     } catch (error) {
       console.error('Logout error:', error);
       // Fallback: just redirect
-      window.location.href = '/';
+      if (typeof window !== 'undefined') {
+        window.location.href = '/';
+      }
     }
   };
 
@@ -128,14 +139,12 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
     { icon: LogOut, label: 'Logout', key: 'logout' },
   ];
 
-  const sidebarItems = isOrderAdmin ? orderAdminSidebarItems : adminSidebarItems;
-
-  if (loading) {
+  if (!mounted || loading) {
     return <Loading />;
   }
 
   // Redirect if not admin or order admin
-  if (!userData?.isAdmin && userData?.role !== 'order admin') {
+  if (!userData || (!userData.isAdmin && userData.role !== 'order admin')) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
@@ -152,6 +161,10 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
       </div>
     );
   }
+
+  // Now we know userData is not null
+  const isOrderAdmin = userData.role === 'order admin';
+  const sidebarItems = isOrderAdmin ? orderAdminSidebarItems : adminSidebarItems;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -171,7 +184,7 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-12 h-12 rounded-full overflow-hidden bg-blue-100 flex items-center justify-center">
                   <Image
-                    src={userData?.avatar || userData?.image || '/Logo.png'}
+                    src={userData.avatar || userData.image || '/Logo.png'}
                     width={100}
                     height={100}
                     alt="Admin"
@@ -180,7 +193,7 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
                 </div>
                 <div>
                   <div className="font-semibold text-gray-900">Admin home</div>
-                  <div className="text-sm text-gray-500">{userData?.email}</div>
+                  <div className="text-sm text-gray-500">{userData.email}</div>
                 </div>
               </div>
               <Link
@@ -259,7 +272,11 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
           )}
 
           {activeTab === 'dashboard' && !isOrderAdmin && (
-            <DashboardOverview dashboardData={dashboardData} loadingData={isPending} />
+            <DashboardOverview 
+              dashboardData={dashboardData} 
+              loadingData={isPending}
+              onRefresh={refreshDashboardData}
+            />
           )}
           {activeTab === 'orders' && <OrdersManagement isOrderAdmin={isOrderAdmin} />}
           {activeTab === 'products' && !isOrderAdmin && <ProductsManagement />}

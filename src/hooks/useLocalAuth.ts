@@ -30,23 +30,29 @@ export const useLocalAuth = () => {
           // Update localStorage with server-verified data
           const verifiedUser = data.user;
           
-          // Check for user-specific uploaded avatar URL
-          const uploadedAvatarUrl = localStorage.getItem(`uploadedAvatarUrl_${verifiedUser.id}`);
-          if (uploadedAvatarUrl) {
-            verifiedUser.image = uploadedAvatarUrl;
+          // Check for user-specific uploaded avatar URL (only on client)
+          if (typeof window !== 'undefined') {
+            const uploadedAvatarUrl = localStorage.getItem(`uploadedAvatarUrl_${verifiedUser.id}`);
+            if (uploadedAvatarUrl) {
+              verifiedUser.image = uploadedAvatarUrl;
+            }
+            localStorage.setItem('userData', JSON.stringify(verifiedUser));
           }
           
-          localStorage.setItem('userData', JSON.stringify(verifiedUser));
           setUser(verifiedUser);
         } else {
-          // Clear invalid localStorage data
-          localStorage.removeItem('userData');
+          // Clear invalid localStorage data (only on client)
+          if (typeof window !== 'undefined') {
+            localStorage.removeItem('userData');
+          }
           setUser(null);
         }
       } catch (error) {
         console.error('Failed to verify authentication', error);
-        // Clear localStorage on verification failure
-        localStorage.removeItem('userData');
+        // Clear localStorage on verification failure (only on client)
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('userData');
+        }
         setUser(null);
       } finally {
         setLoading(false);
@@ -136,7 +142,9 @@ export const useLocalAuth = () => {
         phone: session.user.phone || null,
       };
 
-      localStorage.setItem('userData', JSON.stringify(userData));
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('userData', JSON.stringify(userData));
+      }
       setUser(userData);
 
       return { success: true };
@@ -151,13 +159,17 @@ export const useLocalAuth = () => {
 
   const signOut = async () => {
     await nextAuthSignOut({ redirect: false });
-    localStorage.removeItem('userData');
-    // Clean up any global localStorage keys that might cause cross-user contamination
-    localStorage.removeItem('uploadedAvatarUrl');
-    // Clear cart on logout
-    localStorage.removeItem('cart');
-    // Clear wishlist on logout
-    localStorage.removeItem('wishlist');
+    
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('userData');
+      // Clean up any global localStorage keys that might cause cross-user contamination
+      localStorage.removeItem('uploadedAvatarUrl');
+      // Clear cart on logout
+      localStorage.removeItem('cart');
+      // Clear wishlist on logout
+      localStorage.removeItem('wishlist');
+    }
+    
     setUser(null);
   };
 
