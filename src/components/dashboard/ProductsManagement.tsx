@@ -44,6 +44,27 @@ interface Product {
   updatedAt: string;
 }
 
+// Lightweight types for nested variant structures used for restock UI
+interface VariantOptionLike {
+  _id?: string;
+  label?: string;
+  value?: string;
+  stock?: number | string;
+  sku?: string;
+  subVariants?: Array<{
+    options?: VariantOptionLike[];
+  }>;
+  subSubVariants?: Array<{
+    options?: VariantOptionLike[];
+  }>;
+  options?: VariantOptionLike[];
+}
+
+interface VariantLike {
+  name?: string;
+  options?: VariantOptionLike[];
+}
+
 export default function ProductsManagement() {
   const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
@@ -157,14 +178,14 @@ export default function ProductsManagement() {
 
       const items: Array<{ id: string; label: string; stock: number }> = [];
 
-      const recurseOption = (opt: any, path: string[]) => {
+      const recurseOption = (opt: VariantOptionLike, path: string[]) => {
         // path is expected to already include the current option's label for the first call
 
         // If this option has nested sub-variants (e.g., subVariants)
         if (opt.subVariants && Array.isArray(opt.subVariants) && opt.subVariants.length > 0) {
-          opt.subVariants.forEach((sv: any) => {
+          opt.subVariants.forEach((sv) => {
             if (sv.options && Array.isArray(sv.options)) {
-              sv.options.forEach((subOpt: any) => recurseOption(subOpt, [...path, subOpt.label || subOpt.value || '']));
+              sv.options.forEach((subOpt) => recurseOption(subOpt, [...path, subOpt.label || subOpt.value || '']));
             }
           });
           return;
@@ -172,9 +193,9 @@ export default function ProductsManagement() {
 
         // If this option has subSubVariants
         if (opt.subSubVariants && Array.isArray(opt.subSubVariants) && opt.subSubVariants.length > 0) {
-          opt.subSubVariants.forEach((ssv: any) => {
+          opt.subSubVariants.forEach((ssv) => {
             if (ssv.options && Array.isArray(ssv.options)) {
-              ssv.options.forEach((subOpt: any) => recurseOption(subOpt, [...path, subOpt.label || subOpt.value || '']));
+              ssv.options.forEach((subOpt) => recurseOption(subOpt, [...path, subOpt.label || subOpt.value || '']));
             }
           });
           return;
@@ -188,9 +209,9 @@ export default function ProductsManagement() {
       };
 
       if (product.variants && Array.isArray(product.variants)) {
-        product.variants.forEach((variant: any) => {
+        product.variants.forEach((variant: VariantLike) => {
           if (variant.options && Array.isArray(variant.options)) {
-            variant.options.forEach((option: any) => {
+            variant.options.forEach((option) => {
               // Start path with the top option's label (so we get: "Standard Machine - Single Head")
               recurseOption(option, [option.label || option.value || '']);
             });
