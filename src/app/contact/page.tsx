@@ -27,7 +27,10 @@ import { toast } from 'sonner';
 
 export default function ContactUs() {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  console.log('isSubmitting:', setIsSubmitting); // Debug log
+  
+  // Ensure consistent values between server and client
+  const phone = process.env.NEXT_PUBLIC_PHONE || '';
+  const email = process.env.NEXT_PUBLIC_EMAIL || '';
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -265,10 +268,10 @@ export default function ContactUs() {
                 <div className="flex flex-col sm:flex-row sm:items-center hover:text-blue-600 transition-colors cursor-pointer group">
                   <Phone className="w-6 h-6 text-blue-600 mb-2 sm:mb-0 sm:mr-4 group-hover:scale-110 transition-transform" />
                   <a
-                    href={`tel:${process.env.NEXT_PUBLIC_PHONE}`}
+                    href={`tel:${phone}`}
                     className="text-base sm:text-lg font-medium break-all"
                   >
-                    {process.env.NEXT_PUBLIC_PHONE?.startsWith('0') ? `+92${process.env.NEXT_PUBLIC_PHONE?.slice(1)}` : `+${process.env.NEXT_PUBLIC_PHONE}`}
+                    {phone?.startsWith('0') ? `+92${phone?.slice(1)}` : `+${phone}`}
                   </a>
                 </div>
 
@@ -276,10 +279,10 @@ export default function ContactUs() {
                 <div className="flex flex-col sm:flex-row sm:items-center hover:text-blue-600 transition-colors cursor-pointer group">
                   <Mail className="w-6 h-6 text-blue-600 mb-2 sm:mb-0 sm:mr-4 group-hover:scale-110 transition-transform" />
                   <a
-                    href={`mailto:${process.env.NEXT_PUBLIC_EMAIL}`}
+                    href={`mailto:${email}`}
                     className="text-base sm:text-lg font-medium break-all"
                   >
-                    {process.env.NEXT_PUBLIC_EMAIL}
+                    {email}
                   </a>
                 </div>
 

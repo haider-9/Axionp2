@@ -57,8 +57,8 @@ export default function ServicesSection() {
     return () => clearInterval(interval);
   }, []);
 
-  const bulkOrderNumber = process.env.NEXT_PUBLIC_CONTACT_BULK_ORDER;
-  const servicesNumber = process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES;
+  const bulkOrderNumber = process.env.NEXT_PUBLIC_CONTACT_BULK_ORDER || '';
+  const servicesNumber = process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES || '';
 
   const servicesMessage = encodeURIComponent(
     "Hi! I'm interested in your lighting services. Could you please provide more information about your consultation and installation services?",

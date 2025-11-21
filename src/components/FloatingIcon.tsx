@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { FaWhatsapp } from 'react-icons/fa';
 
 export default function FloatingIcon() {
-  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP;
+  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP || '';
   const defaultMessage = encodeURIComponent("Hi! I'm interested in your products and would like to know more.");
   const whatsappLink = `https://wa.me/${whatsappNumber}?text=${defaultMessage}`;
 

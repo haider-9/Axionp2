@@ -3,6 +3,10 @@ import { Phone, Mail, MapPin, Instagram, Facebook } from 'lucide-react';
 import Image from 'next/image';
 
 const Footer = () => {
+  // Ensure consistent values between server and client
+  const phone = process.env.NEXT_PUBLIC_PHONE || '';
+  const email = process.env.NEXT_PUBLIC_EMAIL || '';
+
   return (
     <footer className="text-black mt-10 bg-white">
       {/* Main Footer Content */}
@@ -139,18 +143,18 @@ const Footer = () => {
               <h3 className="text-base sm:text-lg font-bold mb-2 sm:mb-4">Contact Us</h3>
               <div className="space-y-2 sm:space-y-3 w-full">
                 <a
-                  href={`tel:${process.env.NEXT_PUBLIC_PHONE}`}
+                  href={`tel:${phone}`}
                   className="flex items-center space-x-2 sm:space-x-3"
                 >
                   <Phone className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--color-secondary)] flex-shrink-0" />
-                  <span className="text-sm sm:text-base">{process.env.NEXT_PUBLIC_PHONE}</span>
+                  <span className="text-sm sm:text-base">{phone}</span>
                 </a>
                 <a
-                  href={`mailto:${process.env.NEXT_PUBLIC_EMAIL}`}
+                  href={`mailto:${email}`}
                   className="flex items-center space-x-2 sm:space-x-3"
                 >
                   <Mail className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--color-secondary)] flex-shrink-0" />
-                  <span className="text-sm sm:text-base">{process.env.NEXT_PUBLIC_EMAIL}</span>
+                  <span className="text-sm sm:text-base">{email}</span>
                 </a>
                 <a
                   href={`https://maps.app.goo.gl/17smj8fbhC46KKyw7`}

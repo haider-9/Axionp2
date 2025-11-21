@@ -2,6 +2,8 @@ import PageHeader from '@/components/PageHeader';
 // Icons removed as the simplified policy page doesn't use them
 
 export default function ShippingPolicyPage() {
+  const contactNumber = process.env.NEXT_PUBLIC_CONTACT_BULK_ORDER || '';
+  
   return (
     <div className="min-h-screen mt-10 sm:mt-0">
       <PageHeader
@@ -45,7 +47,7 @@ export default function ShippingPolicyPage() {
               <p className="text-gray-600 leading-relaxed">
                 If you have any query regarding your orders or you are having trouble dealing with a
                 parcel/shipment, you can contact us at{' '}
-                <span className="font-semibold">{process.env.NEXT_PUBLIC_CONTACT_BULK_ORDER}</span>.
+                <span className="font-semibold">{contactNumber}</span>.
               </p>
             </section>
           </div>
