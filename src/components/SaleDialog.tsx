@@ -29,7 +29,8 @@ export default function SaleDialog() {
         className="
        p-0 border-0 overflow-hidden
     w-full 
-    max-w-7xl     
+    max-w-full
+    sm:max-w-3xl     
     rounded-xl      
     "
       >

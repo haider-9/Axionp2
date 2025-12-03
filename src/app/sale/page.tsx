@@ -129,9 +129,9 @@ export default function SalePage() {
       images: product.images || [],
       category: product.category
         ? {
-            name: product.category.name,
-            slug: product.category.slug,
-          }
+          name: product.category.name,
+          slug: product.category.slug,
+        }
         : undefined,
       inStock: product.inStock ?? true,
       stock: product.stock,
@@ -140,10 +140,10 @@ export default function SalePage() {
       variants: variantsWithSale,
       saleInfo: sale
         ? {
-            discountPercent: sale.discountPercent || 0,
-            endsAt: sale.endsAt,
-            saleName: sale.name
-          }
+          discountPercent: sale.discountPercent || 0,
+          endsAt: sale.endsAt,
+          saleName: sale.name
+        }
         : undefined,
       discount: sale?.discountPercent
     };
@@ -156,7 +156,7 @@ export default function SalePage() {
         const res = await fetch('/api/products');
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) setAllProducts(json.data);
-      } catch {}
+      } catch { }
     };
     load();
   }, []);
@@ -256,7 +256,7 @@ export default function SalePage() {
       if (ct.includes('application/json')) {
         try {
           json = await res.json();
-        } catch {}
+        } catch { }
       }
 
       const parsed =

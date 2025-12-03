@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import ProductCard from '@/components/ProductCard';
 import QuickView from '@/components/QuickView';
+import Image from 'next/image';
 
 interface ProductVariant {
   name: string;
@@ -271,7 +272,20 @@ const SaleSection = () => {
   }
 
   if (products.length === 0) {
-    return null;
+    return<div className="w-full h-auto mx-auto shadow-md border overflow-hidden m-10 rounded-xl relative">
+  <Link href="/sale" className="block">
+    <Image
+      src="/hero-section-3.jpg"
+      alt="sale section image"
+      width={1200}
+      height={800}
+      className="size-full"
+    />
+
+   
+  </Link>
+</div>
+
   }
 
   return (
