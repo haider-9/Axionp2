@@ -20,6 +20,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 import { getImageUrl } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
+import { ChevronRight } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -39,6 +40,11 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from '@/components/ui/hover-card';
 
 const Header = () => {
   const [profileOpen, setProfileOpen] = useState(false);
@@ -56,6 +62,7 @@ const Header = () => {
   // Add state for desktop dropdowns
   const [cartOpen, setCartOpen] = useState(false);
   const [desktopProfileOpen, setDesktopProfileOpen] = useState(false);
+  const [categories, setCategories] = useState<any[]>([]);
 
   // Verify admin status with server
   useEffect(() => {
@@ -85,6 +92,22 @@ const Header = () => {
 
     verifyAdminStatus();
   }, [user]);
+
+  // Fetch categories on mount
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const response = await fetch('/api/categories');
+        const data = await response.json();
+        if (data.success) {
+          setCategories(data.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch categories:', error);
+      }
+    };
+    fetchCategories();
+  }, []);
 
   useEffect(() => {
     // Close ALL dropdowns and modals when route changes
@@ -136,6 +159,84 @@ const Header = () => {
           <ul className="flex items-center gap-6">
             {(verifiedAdmin || isOrderAdmin ? adminLinks : navLinks).map((link) => {
               const isTarget = pillTarget === link.href;
+
+              // Special handling for Products link
+              if (link.name === 'Products') {
+                return (
+                  <li
+                    key={link.name}
+                    className="relative"
+                    onMouseEnter={() => setHovered(link.href)}
+                    onMouseLeave={() => setHovered(null)}
+                  >
+                    <HoverCard openDelay={100} closeDelay={100}>
+                      <HoverCardTrigger asChild>
+                        <Link
+                          href={link.href}
+                          className={`relative px-1 py-2 block transition-colors ${isTarget
+                              ? 'text-[var(--color-logo)] font-semibold'
+                              : 'text-slate-700 hover:text-[var(--color-logo)]'
+                            }`}
+                        >
+                          {link.name}
+                        </Link>
+                      </HoverCardTrigger>
+                      <HoverCardContent 
+                        className="w-[650px] p-6" 
+                        align="start"
+                        sideOffset={8}
+                      >
+                        <ScrollArea className="max-h-[400px]">
+                          <div className="grid grid-cols-3 gap-6 pr-4">
+                            {categories.length > 0 ? (
+                              categories.map((category) => (
+                                <div key={category._id} className="space-y-2">
+                                  <Link
+                                    href={`/products?category=${category.slug}`}
+                                    className="text-[var(--color-logo)] hover:text-[#0077B6] block transition-colors"
+                                  >
+                                    {category.name}
+                                  </Link>
+                                  {category.subcategories && category.subcategories.length > 0 && (
+                                    <ul className="space-y-1.5 ml-2">
+                                      {category.subcategories.map((subcategory: string, idx: number) => (
+                                        <li key={idx}>
+                                          <Link
+                                            href={`/products?category=${category.slug}&subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`}
+                                            className="text-sm text-slate-600 hover:text-[var(--color-logo)] flex items-center gap-1 group transition-colors"
+                                          >
+                                            <ChevronRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                                            {subcategory}
+                                          </Link>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+                              ))
+                            ) : (
+                              <div className="col-span-3 text-center text-gray-500 py-4">
+                                No categories available
+                              </div>
+                            )}
+                          </div>
+                        </ScrollArea>
+                        {categories.length > 0 && (
+                          <div className="mt-4 pt-4 border-t border-gray-200">
+                            <Link
+                              href="/products"
+                              className="text-sm font-semibold text-[#0077B6] hover:text-[var(--color-logo)] flex items-center justify-center gap-1 transition-colors"
+                            >
+                              View All Products
+                              <ChevronRight size={16} />
+                            </Link>
+                          </div>
+                        )}
+                      </HoverCardContent>
+                    </HoverCard>
+                  </li>
+                );
+              }
 
               return (
                 <li

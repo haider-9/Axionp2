@@ -3,25 +3,47 @@
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useState, useEffect } from "react";
 
 const HeroSection = () => {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  const images = [
+    "/hero-section.jpg",
+    "/hero-section-2.jpg",
+    "/hero-section-3.jpg"
+  ];
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % images.length);
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [images.length]);
+
   return (
-    <section className="relative flex items-center justify-center h-[70vh] sm:h-[95vh]">
-      {/* Background Image */}
+    <section className="relative flex items-center justify-center h-[70vh] sm:h-[95vh] overflow-hidden">
+      {/* Background Images with Animation */}
       <div className="absolute inset-0 -z-10">
-        <Image
-          src="/hero-section.jpg"
-          alt="Hero Background" 
-          fill
-          className="w-full h-full object-cover brightness-50"
-          // onError={(e) => {
-          //   e.currentTarget.style.display = 'none';
-          //   document.querySelector('.fallback-bg')?.classList.remove('hidden');
-          // }}
-        />
-      
-        {/* Overlay for better text contrast */}
-        {/* <div className="absolute inset-0 bg-gradient-to-br from-[#2604ff]  opacity-50" /> */}
+        {images.map((image, index) => (
+          <div
+            key={image}
+            className={`absolute inset-0 transition-opacity ${index === currentImageIndex
+                ? 'opacity-100 duration-[2000ms]'
+                : 'opacity-0 duration-[1000ms]'
+              }`}
+          >
+            <Image
+              src={image}
+              alt={`Hero Background ${index + 1}`}
+              fill
+              priority={index === 0}
+              className={`w-full h-full object-cover brightness-50 ${index === currentImageIndex ? 'animate-ken-burns' : 'scale-100'
+                }`}
+            />
+          </div>
+        ))}
       </div>
 
       {/* Content */}

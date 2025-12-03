@@ -35,14 +35,14 @@ export default function ClientsMarquee() {
                     <MarqueeContent speed={30} pauseOnHover={false}>
                         {clients.map((client, index) => (
                             <MarqueeItem key={index} className="mx-8">
-                                <div className="relative flex items-center justify-center w-36 h-24 bg-gradient-to-br from-gray-50 to-white border border-gray-200 rounded-2xl shadow-sm">
+                                <div className="relative flex items-center justify-center w-36 h-24   border-gray-200 rounded-2xl">
                                     <div className="absolute inset-0 bg-gradient-to-br from-transparent via-white/20 to-transparent rounded-2xl"></div>
                                     <Image
                                         src={client.logo}
                                         alt={client.name}
                                         width={144}
                                         height={96}
-                                        className="relative z-10 w-28 h-16 object-contain opacity-70"
+                                        className="relative z-10 w-50 h-22 object-contain opacity-90"
                                         unoptimized
                                     />
                                 </div>

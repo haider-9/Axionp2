@@ -2,30 +2,6 @@ import PageHeader from '@/components/PageHeader';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Leaf, Lightbulb, Zap, Star, TrendingUp, Eye } from 'lucide-react';
-
-// const teamMembers = [
-//   {
-//     name: 'Leslie Anderson',
-//     title: 'Studio Director',
-//     image: 'https://randomuser.me/api/portraits/women/1.jpg',
-//   },
-//   {
-//     name: 'Sarah Williams',
-//     title: 'Creative Director',
-//     image: 'https://randomuser.me/api/portraits/women/2.jpg',
-//   },
-//   {
-//     name: 'David Smith',
-//     title: 'Product Designer',
-//     image: 'https://randomuser.me/api/portraits/men/3.jpg',
-//   },
-//   {
-//     name: 'James Turner',
-//     title: 'Lead Engineer',
-//     image: 'https://randomuser.me/api/portraits/men/4.jpg',
-//   },
-// ];
-
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-white">

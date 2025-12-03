@@ -217,3 +217,17 @@ select:focus {
 *:focus-visible {
   outline: none;
 }
+
+/* Hero Image Scale Animation - Subtle Ken Burns Effect */
+@keyframes ken-burns {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.1);
+  }
+}
+
+.animate-scale-in {
+  animation: scale-in 5s ease-out forwards;
+}
