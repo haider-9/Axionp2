@@ -1,6 +1,7 @@
 // Landing page components
 import BulkOrder from '@/components/BulkOrders';
 import ClientsMarquee from '@/components/ClientsMarquee';
+import SaleDialog from '@/components/SaleDialog';
 import {
   BlogSection,
   CollectionSection as Collections,
@@ -34,6 +35,8 @@ export default function App() {
       {/* <TeamSection /> */}
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
         <NewsletterSection />
+                  <SaleDialog />
+        
       </div>
     </>
   );

@@ -114,6 +114,7 @@ interface ProductDocument {
   price: number;
   description?: string;
   images: string[];
+  video?: string;
   category: mongoose.Types.ObjectId;
   subcategories: string[];
   featured: boolean;
@@ -145,6 +146,7 @@ const productSchema = new mongoose.Schema<ProductDocument>(
     price: { type: Number, required: true }, // Base price
     description: { type: String, trim: true }, // Supports HTML content
     images: [String],
+    video: { type: String }, // Cloudinary video URL
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category' },
     subcategories: [{ type: String }],
     // Removed base stock - now handled at variant level

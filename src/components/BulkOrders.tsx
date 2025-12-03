@@ -12,23 +12,33 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from './ui/button';
 import { AnimatePresence, motion } from 'framer-motion';
 
-// Gallery images from Unsplash
+// Gallery images and videos
 const galleryImages = [
   {
     id: 1,
     url: '/smart-light.webp',
+    type: 'image',
     title: 'Smart Lighting',
     description: 'Experience the future with our smart lighting solutions and automation systems for your home and business.',
   },
   {
     id: 2,
+    url: 'https://res.cloudinary.com/YOUR_CLOUD_NAME/video/upload/YOUR_VIDEO_ID.mp4', // Replace with your Cloudinary video URL
+    type: 'video',
+    title: 'Product Showcase',
+    description: 'Watch our premium lighting products in action and see the quality that sets us apart.',
+  },
+  {
+    id: 3,
     url: '/consultation.avif',
+    type: 'image',
     title: 'Lighting Consultation',
     description: 'Get expert guidance from our lighting specialists to create the perfect ambiance for your space.',
   },
   {
-    id: 3,
+    id: 4,
     url: '/landscapping.webp',
+    type: 'image',
     title: 'Landscape Lighting',
     description: 'Transform your outdoor spaces with our professional landscape lighting design and installation.',
   },

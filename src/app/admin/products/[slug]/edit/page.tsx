@@ -35,6 +35,7 @@ interface Product {
   stock: number;
   featured: boolean;
   images: string[];
+  video?: string;
   colors?: string[];
   variants?: Variant[];
   addons?: Addon[];
@@ -114,6 +115,9 @@ export default function EditProductPage() {
   const [variants, setVariants] = useState<Variant[]>([]);
   // Removed stock validation - variants have individual stock
   const [addons, setAddons] = useState<Addon[]>([]);
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoPreview, setVideoPreview] = useState<string>('');
+  const [existingVideo, setExistingVideo] = useState<string>('');
 
   const fetchProduct = useCallback(async () => {
     try {
@@ -141,6 +145,7 @@ export default function EditProductPage() {
           setSizes(productData.sizes || []);
           setVariants(productData.variants || []);
           setAddons(productData.addons || []);
+          setExistingVideo(productData.video || '');
 
       
           if (productData.subcategories) {
@@ -235,8 +240,28 @@ export default function EditProductPage() {
           URL.revokeObjectURL(url);
         }
       });
+      if (videoPreview) {
+        URL.revokeObjectURL(videoPreview);
+      }
     };
-  }, [previewUrls]);
+  }, [previewUrls, videoPreview]);
+
+  const handleVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (!file.type.startsWith('video/')) {
+        toast.error('Please select a video file');
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error('Video size must be less than 10MB');
+        return;
+      }
+      setVideoFile(file);
+      const url = URL.createObjectURL(file);
+      setVideoPreview(url);
+    }
+  };
 
   const validateVariants = (): boolean => {
     // Check if product has at least one variant with stock
@@ -352,6 +377,34 @@ export default function EditProductPage() {
         formDataToSend.append('images', url);
       });
 
+      // Upload video if new video is selected
+      if (videoFile) {
+        console.log('Uploading new video file:', videoFile.name);
+        const videoFormData = new FormData();
+        videoFormData.append('file', videoFile);
+
+        const videoUploadResponse = await fetch('/api/upload-video', {
+          method: 'POST',
+          body: videoFormData,
+        });
+
+        if (videoUploadResponse.ok) {
+          const videoResult = await videoUploadResponse.json();
+          console.log('Video uploaded successfully:', videoResult.url);
+          formDataToSend.append('video', videoResult.url);
+        } else {
+          const errorData = await videoUploadResponse.json();
+          console.error('Video upload failed:', errorData);
+          toast.error('Failed to upload video: ' + (errorData.error || 'Unknown error'));
+        }
+      } else if (existingVideo) {
+        // Keep existing video if no new video is uploaded
+        console.log('Keeping existing video:', existingVideo);
+        formDataToSend.append('video', existingVideo);
+      } else {
+        console.log('No video to upload or keep');
+      }
+
       // Add colors
       colors.forEach((color) => {
         formDataToSend.append('colors', color);
@@ -460,13 +513,56 @@ export default function EditProductPage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Left Column - Images */}
-            <ImagePreview
-              initialUrls={previewUrls} // from backend product
-              onChange={(files, urls) => {
-                setSelectedFiles(files); // new files to upload
-                setPreviewUrls(urls); // mix of old urls + blob urls
-              }}
-            />
+            <div className="space-y-6">
+              <ImagePreview
+                initialUrls={previewUrls} // from backend product
+                onChange={(files, urls) => {
+                  setSelectedFiles(files); // new files to upload
+                  setPreviewUrls(urls); // mix of old urls + blob urls
+                }}
+              />
+              
+              {/* Video Upload */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Product Video (Optional)</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="video">Upload Video (Max 10MB)</Label>
+                    <Input
+                      id="video"
+                      type="file"
+                      accept="video/*"
+                      onChange={handleVideoChange}
+                    />
+                    {(videoPreview || existingVideo) && (
+                      <div className="mt-4">
+                        <video
+                          src={videoPreview || existingVideo}
+                          controls
+                          className="w-full rounded-lg"
+                          style={{ maxHeight: '300px' }}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mt-2"
+                          onClick={() => {
+                            setVideoFile(null);
+                            setVideoPreview('');
+                            setExistingVideo('');
+                          }}
+                        >
+                          Remove Video
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
 
             {/* Right Column - Product Details */}
             <Card>

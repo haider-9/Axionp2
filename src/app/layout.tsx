@@ -59,9 +59,8 @@ export default function RootLayout({
       <body className={`${poppins.variable} font-poppins`}>
         <Providers>
           <Layout>{children}</Layout>
-
         </Providers>
-        <FloatingIcon/>
+        <FloatingIcon />
       </body>
     </html>
   );

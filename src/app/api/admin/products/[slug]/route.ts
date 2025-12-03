@@ -114,6 +114,7 @@ interface ProductUpdateData {
   specifications: Specification[];
   shipping: ShippingInfo;
   images: string[];
+  video?: string;
   colors: string[];
   variants?: Variant[];
   addons?: Addon[];
@@ -221,6 +222,12 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       }
     }
 
+    // Handle video field
+    const videoUrl = formData.get('video');
+    console.log('Video URL from formData:', videoUrl);
+    const videoValue = videoUrl && typeof videoUrl === 'string' && videoUrl.trim() !== '' ? videoUrl : undefined;
+    console.log('Video value to save:', videoValue);
+
     const updateData: ProductUpdateData = {
       name: formData.get('name'),
       slug: formData.get('slug'),
@@ -234,6 +241,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       images: formData
         .getAll('images')
         .filter((img): img is string => typeof img === 'string' && img.trim() !== ''),
+      video: videoValue,
       colors: formData
         .getAll('colors')
         .filter((c): c is string => typeof c === 'string' && c.trim() !== ''),
@@ -241,7 +249,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         .getAll('sizes')
         .filter((s): s is string => typeof s === 'string' && s.trim() !== ''),
       subcategories: subcategories,
-    };
+    }
 
     // Process variants with sub-variants and proper ObjectIds
     const processedVariants = (variants || []).map((variant: Variant) => ({

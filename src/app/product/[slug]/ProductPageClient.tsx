@@ -76,6 +76,7 @@ export interface Product {
   colors: string[];
   sizes: string[];
   images: string[];
+  video?: string;
   category: string;
   related?: number[]; // product IDs for "You may also like"
   stock: number;
@@ -439,6 +440,7 @@ Please provide me with a detailed quote. Thank you!`,
           colors: productData.colors || ['#ffffff'],
           sizes: productData.sizes || ['Standard'],
           images: productData.images || [],
+          video: productData.video,
           category:
             productData.category?.slug || productData.category?.name || productData.category || '',
           related: [],
@@ -748,6 +750,10 @@ Please provide me with a detailed quote. Thank you!`,
       <div className="max-w-[85rem] mx-auto px-8 sm:px-6  py-6 md:py-10">
         {fetchedproduct.map((product: Product) => {
           const galleryImages = product.images.map((img) => getImageUrl(img));
+          const galleryItems = [
+            ...galleryImages.map((img) => ({ type: 'image', url: img })),
+            ...(product.video ? [{ type: 'video', url: getImageUrl(product.video) }] : []),
+          ];
 
           return (
             <div
@@ -757,41 +763,84 @@ Please provide me with a detailed quote. Thank you!`,
               {/* Left - Gallery */}
               <div>
                 <div className="flex flex-col items-center">
-                  {/* Main Image */}
+                  {/* Main Image/Video */}
                   <div className="flex items-center justify-center w-full">
                     <AnimatePresence mode="wait">
-                      <motion.img
-                        key={selectedImage}
-                        src={selectedImage || galleryImages[0]}
-                        alt={fetchedproduct[0]?.name || 'Product image'}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="rounded-xl shadow-lg object-cover mx-auto w-full h-[17rem] sm:h-[30rem]"
-                      />
+                      {selectedImage && selectedImage.startsWith('http') && selectedImage.includes('.mp4') ? (
+                        <motion.video
+                          key={selectedImage}
+                          src={selectedImage}
+                          controls
+                          autoPlay
+                          loop
+                          muted
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.3 }}
+                          className="rounded-xl shadow-lg object-cover mx-auto w-full h-[17rem] sm:h-[30rem]"
+                        >
+                          Your browser does not support the video tag.
+                        </motion.video>
+                      ) : (
+                        <motion.img
+                          key={selectedImage}
+                          src={selectedImage || galleryImages[0]}
+                          alt={fetchedproduct[0]?.name || 'Product image'}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.3 }}
+                          className="rounded-xl shadow-lg object-cover mx-auto w-full h-[17rem] sm:h-[30rem]"
+                        />
+                      )}
                     </AnimatePresence>
                   </div>
 
                   {/* Thumbnails below main image */}
                   <div className="flex flex-wrap gap-3 mt-6 sm:justify-center w-full">
-                    {galleryImages.map((img, i) => (
-                      <Image
-                        key={`thumb-${i}-${img}`}
-                        src={img}
-                        alt={`thumb-${i}`}
-                        width={70}
-                        height={70}
-                        onClick={() => setSelectedImage(img)}
-                        className={`rounded-lg object-cover object-center h-15 cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${
-                          selectedImage === img
+                    {galleryItems.map((item, i) => (
+                      <div
+                        key={`thumb-${i}-${item.url}`}
+                        onClick={() => setSelectedImage(item.url)}
+                        className={`relative rounded-lg object-cover object-center cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${
+                          selectedImage === item.url
                             ? 'border-blue-600 ring-2 ring-blue-300'
                             : 'border-gray-300'
                         }`}
                         style={{
-                          boxShadow: selectedImage === img ? '0 0 0 2px #2563eb' : undefined,
+                          boxShadow: selectedImage === item.url ? '0 0 0 2px #2563eb' : undefined,
+                          width: '70px',
+                          height: '70px',
                         }}
-                      />
+                      >
+                        {item.type === 'video' ? (
+                          <>
+                            <video
+                              src={item.url}
+                              className="w-full h-full object-cover rounded-lg"
+                              muted
+                            />
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-lg">
+                              <svg
+                                className="w-6 h-6 text-white"
+                                fill="currentColor"
+                                viewBox="0 0 20 20"
+                              >
+                                <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
+                              </svg>
+                            </div>
+                          </>
+                        ) : (
+                          <Image
+                            src={item.url}
+                            alt={`thumb-${i}`}
+                            width={70}
+                            height={70}
+                            className="rounded-lg object-cover object-center w-full h-full"
+                          />
+                        )}
+                      </div>
                     ))}
                   </div>
                 </div>

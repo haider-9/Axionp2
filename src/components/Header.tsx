@@ -62,7 +62,7 @@ const Header = () => {
   // Add state for desktop dropdowns
   const [cartOpen, setCartOpen] = useState(false);
   const [desktopProfileOpen, setDesktopProfileOpen] = useState(false);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<{ _id: string; name: string; slug: string; subcategories?: string[] }[]>([]);
 
   // Verify admin status with server
   useEffect(() => {

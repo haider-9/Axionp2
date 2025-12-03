@@ -666,6 +666,7 @@ export async function POST(request: NextRequest) {
       // Removed stock field - now handled at variant level
       featured: formData.get('featured') === 'true',
       images: formData.getAll('images'),
+      video: formData.get('video') || undefined,
       colors: formData.getAll('colors'),
       sizes: formData.getAll('sizes'),
       variants: processedVariants,
