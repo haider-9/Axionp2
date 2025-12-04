@@ -98,6 +98,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const featured = searchParams.get('featured');
     const category = searchParams.get('category');
+    const subcategory = searchParams.get('subcategory');
     const limit = searchParams.get('limit');
     const page = searchParams.get('page');
     const idsParam = searchParams.get('ids');
@@ -109,6 +110,7 @@ export async function GET(request: NextRequest) {
       featured?: boolean;
       'category.slug'?: string;
       category?: mongoose.Types.ObjectId | { $eq: mongoose.Types.ObjectId };
+      subcategories?: string | { $regex: RegExp } | Record<string, unknown>;
       price?: {
         $gte?: number;
         $lte?: number;
@@ -129,7 +131,7 @@ export async function GET(request: NextRequest) {
       try {
         const products = await Product.find({ _id: { $in: rawIds } })
           .select(
-            'name slug price images featured inStock stock rating numReviews category description variants',
+            'name slug price images featured inStock stock rating numReviews category description variants subcategories',
           )
           .populate({
             path: 'category',
@@ -150,7 +152,7 @@ export async function GET(request: NextRequest) {
         // Fallback: try without population
         const products = await Product.find({ _id: { $in: rawIds } })
           .select(
-            'name slug price images featured inStock stock rating numReviews category description variants',
+            'name slug price images featured inStock stock rating numReviews category description variants subcategories',
           )
           .lean<ProductDTO[]>();
         return NextResponse.json({
@@ -196,11 +198,30 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Filter by subcategory if specified
+    if (subcategory) {
+      console.log('Filtering by subcategory (URL format):', subcategory);
+      
+      // Convert URL format (garden-lights) back to display format (Garden Lights)
+      // Capitalize first letter of each word
+      const subcategoryPattern = subcategory
+        .split('-')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(' ');
+      
+      console.log('Converted to display format:', subcategoryPattern);
+      
+      // Use case-insensitive regex for flexible matching
+      query.subcategories = { $regex: new RegExp(`^${subcategoryPattern}$`, 'i') };
+    }
+
+    console.log('Final query:', JSON.stringify(query, null, 2));
+
     try {
       // Step 1: Get ALL products first (without pagination) to properly filter and sort
       const allProducts = await Product.find(query)
         .select(
-          'name slug price images featured inStock stock rating numReviews category description variants',
+          'name slug price images featured inStock stock rating numReviews category description variants subcategories',
         )
         .populate({
           path: 'category',
@@ -208,6 +229,17 @@ export async function GET(request: NextRequest) {
           options: { strictPopulate: false },
         })
         .sort({ createdAt: 1 });
+
+      // Log first few products to debug subcategories
+      if (subcategory && allProducts.length > 0) {
+        console.log('Sample products with subcategories:', allProducts.slice(0, 3).map(p => {
+          const productWithSubcats = p as typeof p & { subcategories?: string[] };
+          return {
+            name: p.name,
+            subcategories: productWithSubcats.subcategories
+          };
+        }));
+      }
 
       // Step 2: Process products to calculate actual prices from variants
       const processedProducts = allProducts.map((product) => {
@@ -365,7 +397,7 @@ export async function GET(request: NextRequest) {
       // Fallback: try without population - use same structure as main logic
       const allProducts = await Product.find(query)
         .select(
-          'name slug price images featured inStock stock rating numReviews category description variants',
+          'name slug price images featured inStock stock rating numReviews category description variants subcategories',
         )
         .sort({ createdAt: -1 });
 

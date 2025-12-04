@@ -95,12 +95,29 @@ const Header = () => {
 
   // Fetch categories on mount
   useEffect(() => {
+    // Hardcoded subcategories mapping
+    const subcategoriesMap: Record<string, string[]> = {
+      'aluminum-profile': ['LED Strips', 'Corner Profiles', 'Surface Mount', 'Recessed Profiles'],
+      'fancy-lights': ['Chandeliers', 'Pendant Lights', 'Wall Sconces', 'Decorative Lamps'],
+      'indoor-lighting': ['Ceiling Lights', 'Table Lamps', 'Floor Lamps', 'Recessed Lighting'],
+      'office-lighting': ['Panel Lights', 'Desk Lamps', 'Track Lighting', 'Task Lighting'],
+      'outdoor-lighting': ['Garden Lights', 'Pathway Lights', 'Flood Lights', 'Wall Lights'],
+      'silicon-profile': ['Flexible Strips', 'Neon Flex', 'Waterproof Profiles', 'RGB Strips'],
+      'solar-lighting': ['Solar Garden Lights', 'Solar Street Lights', 'Solar Flood Lights', 'Solar Path Lights'],
+      'swimming-pool-fountains': ['Pool Lights', 'Underwater Lights', 'Fountain Lights', 'Color Changing Lights'],
+    };
+
     const fetchCategories = async () => {
       try {
         const response = await fetch('/api/categories');
         const data = await response.json();
         if (data.success) {
-          setCategories(data.data);
+          // Add hardcoded subcategories to each category
+          const categoriesWithSubs = data.data.map((cat: { _id: string; name: string; slug: string }) => ({
+            ...cat,
+            subcategories: subcategoriesMap[cat.slug] || []
+          }));
+          setCategories(categoriesWithSubs);
         }
       } catch (error) {
         console.error('Failed to fetch categories:', error);
@@ -182,30 +199,29 @@ const Header = () => {
                         </Link>
                       </HoverCardTrigger>
                       <HoverCardContent 
-                        className="w-[650px] p-6" 
+                        className="w-[900px] p-6" 
                         align="start"
                         sideOffset={8}
                       >
-                        <ScrollArea className="max-h-[400px]">
-                          <div className="grid grid-cols-3 gap-6 pr-4">
+                        <ScrollArea className="max-h-[500px]">
+                          <div className="grid grid-cols-4 gap-8 pr-4">
                             {categories.length > 0 ? (
                               categories.map((category) => (
-                                <div key={category._id} className="space-y-2">
+                                <div key={category._id} className="space-y-3">
                                   <Link
                                     href={`/products?category=${category.slug}`}
-                                    className="text-[var(--color-logo)] hover:text-[#0077B6] block transition-colors"
+                                    className="font-bold text-[var(--color-logo)] hover:text-[#0077B6] block transition-colors text-base mb-2"
                                   >
                                     {category.name}
                                   </Link>
                                   {category.subcategories && category.subcategories.length > 0 && (
-                                    <ul className="space-y-1.5 ml-2">
+                                    <ul className="space-y-2 pl-0">
                                       {category.subcategories.map((subcategory: string, idx: number) => (
                                         <li key={idx}>
                                           <Link
                                             href={`/products?category=${category.slug}&subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`}
-                                            className="text-sm text-slate-600 hover:text-[var(--color-logo)] flex items-center gap-1 group transition-colors"
+                                            className="text-sm text-slate-600 hover:text-[var(--color-logo)] block transition-colors pl-3 border-l-2 border-transparent hover:border-[var(--color-logo)] py-1"
                                           >
-                                            <ChevronRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" />
                                             {subcategory}
                                           </Link>
                                         </li>
@@ -604,6 +620,44 @@ const Header = () => {
                       Search
                     </button>
                   </form>
+                  <div>
+                    <h3 className="flex items-center gap-2 font-medium mb-3 text-[#0C1E33]">
+                      <Star size={16} className="text-[var(--color-logo)]" />
+                      Browse by Category
+                    </h3>
+                    <div className="grid grid-cols-2 gap-3">
+                      {categories.map((category) => (
+                        <div key={category._id} className="space-y-2">
+                          <button
+                            className="w-full text-left p-2 rounded-lg hover:bg-[#2CA6A4]/10 font-semibold text-[var(--color-logo)]"
+                            onClick={() => {
+                              router.push(`/products?category=${category.slug}`);
+                              setSearchOpen(false);
+                            }}
+                          >
+                            {category.name}
+                          </button>
+                          {category.subcategories && category.subcategories.length > 0 && (
+                            <div className="pl-3 space-y-1">
+                              {category.subcategories.map((subcategory: string, idx: number) => (
+                                <button
+                                  key={idx}
+                                  className="w-full text-left text-sm p-1.5 rounded hover:bg-[#2CA6A4]/5 text-slate-600 hover:text-[var(--color-logo)]"
+                                  onClick={() => {
+                                    router.push(`/products?category=${category.slug}&subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`);
+                                    setSearchOpen(false);
+                                  }}
+                                >
+                                  {subcategory}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  
                   <div>
                     <h3 className="flex items-center gap-2 font-medium mb-3 text-[#0C1E33]">
                       <Star size={16} className="text-[var(--color-logo)]" />

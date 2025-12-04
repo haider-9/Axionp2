@@ -648,7 +648,16 @@ export default function SalePage() {
             </div>
           </div>
         ) : (
-          <div className="text-gray-600">No active sale.</div>
+          <div className="w-full rounded-xl overflow-hidden shadow-lg">
+            <Image
+              src="/hero-section-3.jpg"
+              alt="No active sale"
+              width={1200}
+              height={600}
+              className="w-full h-auto object-cover"
+              priority
+            />
+          </div>
         )}
       </div>
 

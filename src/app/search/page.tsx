@@ -69,6 +69,7 @@ type Product = {
 
 type FilterState = {
   category: string;
+  subcategory: string;
   priceRange: string;
   featured: boolean;
 };
@@ -92,6 +93,7 @@ function SearchComponent(): ReactElement {
 
   const [filters, setFilters] = useState<FilterState>({
     category: '',
+    subcategory: '',
     priceRange: '',
     featured: false,
   });
@@ -258,6 +260,13 @@ function SearchComponent(): ReactElement {
       );
     }
 
+    // Subcategory filter
+    if (filters.subcategory) {
+      filtered = filtered.filter(
+        (product) => product.subcategories && product.subcategories.includes(filters.subcategory),
+      );
+    }
+
     // Price range filter
     if (filters.priceRange) {
       const [min, max] = filters.priceRange.split('-').map(Number);
@@ -306,17 +315,30 @@ function SearchComponent(): ReactElement {
 
 
 
+  // Hardcoded subcategories mapping (same as in Header)
+  const subcategoriesMap: Record<string, string[]> = {
+    'aluminum-profile': ['LED Strips', 'Corner Profiles', 'Surface Mount', 'Recessed Profiles'],
+    'fancy-lights': ['Chandeliers', 'Pendant Lights', 'Wall Sconces', 'Decorative Lamps'],
+    'indoor-lighting': ['Ceiling Lights', 'Table Lamps', 'Floor Lamps', 'Recessed Lighting'],
+    'office-lighting': ['Panel Lights', 'Desk Lamps', 'Track Lighting', 'Task Lighting'],
+    'outdoor-lighting': ['Garden Lights', 'Pathway Lights', 'Flood Lights', 'Wall Lights'],
+    'silicon-profile': ['Flexible Strips', 'Neon Flex', 'Waterproof Profiles', 'RGB Strips'],
+    'solar-lighting': ['Solar Garden Lights', 'Solar Street Lights', 'Solar Flood Lights', 'Solar Path Lights'],
+    'swimming-pool-fountains': ['Pool Lights', 'Underwater Lights', 'Fountain Lights', 'Color Changing Lights'],
+  };
+
   // Filter handlers
   const clearAllFilters = () => {
     setFilters({
       category: '',
+      subcategory: '',
       priceRange: '',
       featured: false,
     });
   };
 
   const activeFiltersCount =
-    (filters.category ? 1 : 0) + (filters.priceRange ? 1 : 0) + (filters.featured ? 1 : 0);
+    (filters.category ? 1 : 0) + (filters.subcategory ? 1 : 0) + (filters.priceRange ? 1 : 0) + (filters.featured ? 1 : 0);
 
   return (
     <div className="min-h-screen bg-white">
@@ -352,7 +374,7 @@ function SearchComponent(): ReactElement {
             <Select
               value={filters.category}
               onValueChange={(value) =>
-                setFilters((prev) => ({ ...prev, category: value === 'All' ? '' : value }))
+                setFilters((prev) => ({ ...prev, category: value === 'All' ? '' : value, subcategory: '' }))
               }
             >
               <SelectTrigger className="w-40">
@@ -455,7 +477,18 @@ function SearchComponent(): ReactElement {
                   {categories.find((c) => c.slug === filters.category)?.name}
                   <X
                     className="w-3 h-3 cursor-pointer"
-                    onClick={() => setFilters((prev) => ({ ...prev, category: '' }))}
+                    onClick={() => setFilters((prev) => ({ ...prev, category: '', subcategory: '' }))}
+                  />
+                </Badge>
+              )}
+              {filters.subcategory && (
+                <Badge variant="secondary" className="flex items-center gap-1">
+                  {(subcategoriesMap[filters.category] || []).find(
+                    (s) => s.toLowerCase().replace(/\s+/g, '-') === filters.subcategory
+                  )}
+                  <X
+                    className="w-3 h-3 cursor-pointer"
+                    onClick={() => setFilters((prev) => ({ ...prev, subcategory: '' }))}
                   />
                 </Badge>
               )}

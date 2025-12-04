@@ -25,6 +25,7 @@ interface Category {
 
 interface Filters {
   selectedCategory: string;
+  selectedSubcategory: string;
   priceBucket: string;
   sortBy: string;
 }
@@ -113,6 +114,7 @@ const ProductsPage: React.FC = () => {
   // Filter state - initialize with URL parameters
   const [filters, setFilters] = useState<Filters>({
     selectedCategory: searchParams.get('category') || 'all',
+    selectedSubcategory: searchParams.get('subcategory') || 'all',
     priceBucket: 'all',
     sortBy: 'default',
   });
@@ -120,13 +122,27 @@ const ProductsPage: React.FC = () => {
   // Update filters when URL parameters change
   useEffect(() => {
     const categoryParam = searchParams.get('category');
+    const subcategoryParam = searchParams.get('subcategory');
+    
     if (categoryParam && categoryParam !== filters.selectedCategory) {
       setFilters(prev => ({
         ...prev,
         selectedCategory: categoryParam
       }));
     }
-  }, [searchParams, filters.selectedCategory]);
+    
+    if (subcategoryParam && subcategoryParam !== filters.selectedSubcategory) {
+      setFilters(prev => ({
+        ...prev,
+        selectedSubcategory: subcategoryParam
+      }));
+    } else if (!subcategoryParam && filters.selectedSubcategory !== 'all') {
+      setFilters(prev => ({
+        ...prev,
+        selectedSubcategory: 'all'
+      }));
+    }
+  }, [searchParams, filters.selectedCategory, filters.selectedSubcategory]);
   // Removed console.log
   // Price buckets - memoized to prevent infinite re-renders
   const priceOptions = useMemo(
@@ -190,6 +206,10 @@ const ProductsPage: React.FC = () => {
 
         if (filters.selectedCategory !== 'all') {
           params.append('category', filters.selectedCategory);
+        }
+
+        if (filters.selectedSubcategory !== 'all') {
+          params.append('subcategory', filters.selectedSubcategory);
         }
 
         // Add price filter if not 'all'
@@ -348,7 +368,7 @@ const ProductsPage: React.FC = () => {
   }, []);
 
   const resetFilters = () => {
-    setFilters({ selectedCategory: 'all', priceBucket: 'all', sortBy: 'default' });
+    setFilters({ selectedCategory: 'all', selectedSubcategory: 'all', priceBucket: 'all', sortBy: 'default' });
     setCurrentPage(1);
   };
 
@@ -375,7 +395,7 @@ const ProductsPage: React.FC = () => {
                     <Select
                       value={filters.selectedCategory}
                       onValueChange={(value) => {
-                        setFilters((f) => ({ ...f, selectedCategory: value }));
+                        setFilters((f) => ({ ...f, selectedCategory: value, selectedSubcategory: 'all' }));
                         setCurrentPage(1);
                       }}
                     >
