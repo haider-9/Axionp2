@@ -23,7 +23,7 @@ const galleryImages = [
   },
   {
     id: 2,
-    url: 'https://res.cloudinary.com/YOUR_CLOUD_NAME/video/upload/YOUR_VIDEO_ID.mp4', // Replace with your Cloudinary video URL
+    url: '/services-1.jpg', // Replace with your Cloudinary video URL
     type: 'video',
     title: 'Product Showcase',
     description: 'Watch our premium lighting products in action and see the quality that sets us apart.',
