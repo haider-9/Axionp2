@@ -377,6 +377,15 @@ const ProductsPage: React.FC = () => {
       <div className="min-h-screen">
         <PageHeader title="All " titleHighlight="Products" />
 
+        {/* Hero Image */}
+        <div className="w-full rounded-lg relative overflow-hidden">
+          <img
+            src="/hero-section-31.jpg"
+            alt="Products Hero"
+            className="w-full h-auto object-cover"
+          />
+        </div>
+
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Filters Bar */}
           <div className="bg-white border rounded-2xl shadow-sm mb-6 p-4 lg:p-5">

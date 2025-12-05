@@ -263,10 +263,12 @@ const Header = () => {
                 >
                   <Link
                     href={link.href}
-                    className={`relative px-1 py-2 block transition-colors ${isTarget
+                    className={`relative px-1 py-2 block transition-colors ${
+                      link.name === 'Sale' ? 'animate-pulse' : ''
+                    } ${isTarget
                         ? 'text-[var(--color-logo)] font-semibold'
                         : 'text-slate-700 hover:text-[var(--color-logo)]'
-                      }`}
+                      } ${link.className || ''}`}
                   >
                     {link.name}
                   </Link>
@@ -311,7 +313,9 @@ const Header = () => {
                       'block px-4 py-3 rounded-xl text-slate-800 transition-all duration-200 hover:bg-slate-100 hover:translate-x-1',
                       {
                         'bg-slate-100 font-semibold': pathname === link.href,
+                        'animate-pulse': link.name === 'Sale',
                       },
+                      link.className || ''
                     )}
                   >
                     {link.name}

@@ -650,7 +650,7 @@ export default function SalePage() {
         ) : (
           <div className="w-full rounded-xl overflow-hidden shadow-lg">
             <Image
-              src="/hero-section-3.jpg"
+              src="/hero-section-31.jpg"
               alt="No active sale"
               width={1200}
               height={600}
@@ -665,7 +665,7 @@ export default function SalePage() {
         {loading ? (
           <Loading />
         ) : products.length === 0 ? (
-          <p className="text-gray-500">No products found for the sale</p>
+          <p className="text-gray-500"> </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mt-8 sm:mt-10 max-w-[85rem] mx-auto">
             {products.map((product) => (

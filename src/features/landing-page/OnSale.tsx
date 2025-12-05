@@ -272,19 +272,28 @@ const SaleSection = () => {
   }
 
   if (products.length === 0) {
-    return<div className="w-full h-auto mx-auto shadow-md border overflow-hidden m-10 rounded-xl relative">
-  <Link href="/sale" className="block">
-    <Image
-      src="/hero-section-3.jpg"
-      alt="sale section image"
-      width={1200}
-      height={800}
-      className="size-full"
-    />
+    return <>
+      <div className="text-center mb-8">
+        <h2 className="text-2xl sm:text-3xl font-bold mb-3">
+          On Sale <span>Now</span>
+        </h2>
 
-   
-  </Link>
-</div>
+      </div>
+      <div className="w-full h-auto mx-auto shadow-md border overflow-hidden m-10 rounded-xl relative">
+
+        <Link href="/sale" className="block">
+          <Image
+            src="/hero-section-31.jpg"
+            alt="sale section image"
+            width={1200}
+            height={800}
+            className="size-full"
+          />
+
+
+        </Link>
+      </div>
+    </>
 
   }
 

@@ -228,7 +228,7 @@ export async function GET(request: NextRequest) {
           select: 'name slug',
           options: { strictPopulate: false },
         })
-        .sort({ createdAt: 1 });
+        .sort({ createdAt: -1 });
 
       // Log first few products to debug subcategories
       if (subcategory && allProducts.length > 0) {
@@ -307,9 +307,7 @@ export async function GET(request: NextRequest) {
       // Apply price filtering on processed products if needed
       let filteredProducts = processedProducts;
       if (minPrice || maxPrice) {
-        console.log(`\n========== PRICE FILTER APPLIED ==========`);
-        console.log(`Filter Range: Rs. ${minPrice || '0'} - ${maxPrice || '∞'}`);
-        console.log(`Total products before filtering: ${processedProducts.length}`);
+      
 
         filteredProducts = processedProducts.filter((product) => {
           const productPrice = product.calculatedPrice || product.price;
@@ -332,8 +330,7 @@ export async function GET(request: NextRequest) {
           return matchesPrice;
         });
 
-        console.log(`\nProducts after filtering: ${filteredProducts.length}`);
-        console.log(`\n--- Filtered Products ---`);
+       
         filteredProducts.forEach((product, index) => {
           const price = product.calculatedPrice || product.price;
           console.log(`${index + 1}. ${product.name} - Rs. ${price}`);
@@ -485,13 +482,11 @@ export async function GET(request: NextRequest) {
           return matchesPrice;
         });
 
-        console.log(`\nProducts after filtering: ${filteredProducts.length}`);
-        console.log(`\n--- Filtered Products ---`);
+       
         filteredProducts.forEach((product, index) => {
           const price = product.calculatedPrice || product.price;
           console.log(`${index + 1}. ${product.name} - Rs. ${price}`);
         });
-        console.log(`==========================================\n`);
       }
 
       if (sortBy && sortBy !== 'default') {
