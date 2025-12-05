@@ -268,7 +268,7 @@ const Header = () => {
                     } ${isTarget
                         ? 'text-[var(--color-logo)] font-semibold'
                         : 'text-slate-700 hover:text-[var(--color-logo)]'
-                      } ${link.className || ''}`}
+                      }`}
                   >
                     {link.name}
                   </Link>
@@ -315,7 +315,7 @@ const Header = () => {
                         'bg-slate-100 font-semibold': pathname === link.href,
                         'animate-pulse': link.name === 'Sale',
                       },
-                      link.className || ''
+                      
                     )}
                   >
                     {link.name}
