@@ -142,7 +142,7 @@ const Header = () => {
     { name: 'About', href: '/about' },
     { name: 'Blog', href: '/blog' },
     { name: 'Contact', href: '/contact' },
-    { name: 'Sale', href: '/sale', className: 'text-[var(--color-logo)] font-semibold' },
+    { name: 'Sale', href: '/sale', className: 'text-[#6A1B9A] font-semibold' },
   ];
 
   const adminLinks = [{ name: 'Dashboard', href: '/dashboard' }, ...navLinks];
@@ -265,10 +265,13 @@ const Header = () => {
                     href={link.href}
                     className={`relative px-1 py-2 block transition-colors ${
                       link.name === 'Sale' ? 'animate-pulse' : ''
-                    } ${isTarget
+                    } ${
+                      link.name === 'Sale' 
+                        ? ('className' in link ? link.className : '')
+                        : isTarget
                         ? 'text-[var(--color-logo)] font-semibold'
                         : 'text-slate-700 hover:text-[var(--color-logo)]'
-                      }`}
+                    }`}
                   >
                     {link.name}
                   </Link>
@@ -310,12 +313,14 @@ const Header = () => {
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
                     className={cn(
-                      'block px-4 py-3 rounded-xl text-slate-800 transition-all duration-200 hover:bg-slate-100 hover:translate-x-1',
+                      'block px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-100 hover:translate-x-1',
                       {
                         'bg-slate-100 font-semibold': pathname === link.href,
                         'animate-pulse': link.name === 'Sale',
                       },
-                      
+                      link.name === 'Sale' 
+                        ? ('className' in link ? link.className : 'text-slate-800')
+                        : 'text-slate-800'
                     )}
                   >
                     {link.name}
