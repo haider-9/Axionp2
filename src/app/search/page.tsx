@@ -368,28 +368,7 @@ function SearchComponent(): ReactElement {
 
         {/* Filters Bar */}
         <div className="flex flex-wrap items-center gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
-          {/* Category Filter */}
-          <div className="flex items-center gap-2">
-            <Label className="text-sm font-medium">Category:</Label>
-            <Select
-              value={filters.category}
-              onValueChange={(value) =>
-                setFilters((prev) => ({ ...prev, category: value === 'All' ? '' : value, subcategory: '' }))
-              }
-            >
-              <SelectTrigger className="w-40">
-                <SelectValue placeholder="All Categories" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="All">All Categories</SelectItem>
-                {categories.map((category) => (
-                  <SelectItem key={category._id} value={category.slug}>
-                    {category.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        
 
           {/* Price Range Filter */}
           <div className="flex items-center gap-2">

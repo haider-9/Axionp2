@@ -63,6 +63,7 @@ const Header = () => {
   const [cartOpen, setCartOpen] = useState(false);
   const [desktopProfileOpen, setDesktopProfileOpen] = useState(false);
   const [categories, setCategories] = useState<{ _id: string; name: string; slug: string; subcategories?: string[] }[]>([]);
+  const [hasActiveSale, setHasActiveSale] = useState(false);
 
   // Verify admin status with server
   useEffect(() => {
@@ -124,6 +125,29 @@ const Header = () => {
       }
     };
     fetchCategories();
+  }, []);
+
+  // Check for active sales
+  useEffect(() => {
+    const checkActiveSales = async () => {
+      try {
+        const response = await fetch('/api/sale?mode=all');
+        const data = await response.json();
+        if (data.success && Array.isArray(data.data)) {
+          setHasActiveSale(data.data.length > 0);
+        } else {
+          setHasActiveSale(false);
+        }
+      } catch (error) {
+        console.error('Failed to check active sales:', error);
+        setHasActiveSale(false);
+      }
+    };
+    
+    checkActiveSales();
+    // Check every 30 seconds for sale updates
+    const interval = setInterval(checkActiveSales, 30000);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -264,8 +288,6 @@ const Header = () => {
                   <Link
                     href={link.href}
                     className={`relative px-1 py-2 block transition-colors ${
-                      link.name === 'Sale' ? 'animate-pulse' : ''
-                    } ${
                       link.name === 'Sale' 
                         ? ('className' in link ? link.className : '')
                         : isTarget
@@ -274,6 +296,15 @@ const Header = () => {
                     }`}
                   >
                     {link.name}
+                    {hasActiveSale && (
+                      <Image
+                        src="/sales.png"
+                        alt="Sale"
+                        width={36}
+                        height={24}
+                        className="absolute top-1 -left-4 object-contain transform -rotate-13"
+                      />
+                    )}
                   </Link>
                 </li>
               );
@@ -313,10 +344,9 @@ const Header = () => {
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
                     className={cn(
-                      'block px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-100 hover:translate-x-1',
+                      'relative block px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-100 hover:translate-x-1',
                       {
                         'bg-slate-100 font-semibold': pathname === link.href,
-                        'animate-pulse': link.name === 'Sale',
                       },
                       link.name === 'Sale' 
                         ? ('className' in link ? link.className : 'text-slate-800')
@@ -324,6 +354,15 @@ const Header = () => {
                     )}
                   >
                     {link.name}
+                    {hasActiveSale && (
+                      <Image
+                        src="/sales.png"
+                        alt="Sale"
+                        width={20}
+                        height={20}
+                        className="absolute top-2 right-2 object-contain transform rotate-12"
+                      />
+                    )}
                   </Link>
                 ))}
               </div>

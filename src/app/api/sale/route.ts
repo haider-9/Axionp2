@@ -57,9 +57,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Invalid endsAt datetime' }, { status: 400 });
     }
 
-    // Deactivate all existing active sales before creating a new one
-    await Sale.updateMany({ active: true }, { $set: { active: false } });
-
+    // Allow multiple active sales - removed deactivation logic
     const pct = typeof discountPercent === 'number' && discountPercent >= 0 ? Math.min(95, Math.max(0, Math.round(discountPercent))) : 0;
     console.log('Creating sale with discountPercent:', pct); // Debug log
     const created = await Sale.create({ name: saleName, categorySlugs: catList, productIds: prodList, endsAt: ends, discountPercent: pct, active: true });
@@ -125,10 +123,7 @@ export async function PUT(request: NextRequest) {
     const pct = typeof discountPercent === 'number' && discountPercent >= 0 ? Math.min(95, Math.max(0, Math.round(discountPercent))) : 0;
     const isActive = typeof active === 'boolean' ? active : true;
 
-    // Deactivate all other active sales when updating this one to active
-    if (isActive) {
-      await Sale.updateMany({ _id: { $ne: _id }, active: true }, { $set: { active: false } });
-    }
+    // Allow multiple active sales - removed deactivation logic
 
     const updated = await Sale.findByIdAndUpdate(
       _id,
@@ -151,5 +146,35 @@ export async function PUT(request: NextRequest) {
   } catch (error) {
     console.error('Error updating sale:', error);
     return NextResponse.json({ success: false, error: 'Failed to update sale' }, { status: 500 });
+  }
+}
+
+// DELETE /api/sale -> delete sale (admin only)
+export async function DELETE(request: NextRequest) {
+  try {
+    await dbConnect();
+    let body: unknown = null;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ success: false, error: 'Invalid JSON body' }, { status: 400 });
+    }
+    
+    const { _id } = (body || {}) as { _id?: string };
+
+    if (!_id) {
+      return NextResponse.json({ success: false, error: 'Sale ID is required' }, { status: 400 });
+    }
+
+    const deleted = await Sale.findByIdAndDelete(_id);
+
+    if (!deleted) {
+      return NextResponse.json({ success: false, error: 'Sale not found' }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, message: 'Sale deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting sale:', error);
+    return NextResponse.json({ success: false, error: 'Failed to delete sale' }, { status: 500 });
   }
 }

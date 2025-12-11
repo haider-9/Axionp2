@@ -19,6 +19,7 @@ import Loading from '@/loading';
 import ProductCard from '@/components/ProductCard';
 import Image from 'next/image';
 import QuickView from '@/components/QuickView';
+import { toast } from 'sonner';
 
 interface ProductVariant {
   name: string;
@@ -77,8 +78,11 @@ export default function SalePage() {
   const [submitting, setSubmitting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editingSaleId, setEditingSaleId] = useState<string | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [saleToDelete, setSaleToDelete] = useState<{ id: string; name: string } | null>(null);
 
-  const [sale, setSale] = useState<SaleConfig | null>(null);
+  const [sales, setSales] = useState<SaleConfig[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [quickViewProduct, setQuickViewProduct] = useState<{
@@ -107,6 +111,7 @@ export default function SalePage() {
       discount?: number;
       saleEndsAt?: string | Date;
     },
+    applicableSale?: SaleConfig,
   ) => {
     // Calculate variant prices with sale discount if available
     const variantsWithSale = product.variants?.map(variant => ({
@@ -114,8 +119,8 @@ export default function SalePage() {
       options: variant.options.map(option => ({
         ...option,
         originalPrice: option.priceModifier,
-        salePrice: sale?.discountPercent
-          ? option.priceModifier * (1 - (sale.discountPercent / 100))
+        salePrice: applicableSale?.discountPercent
+          ? option.priceModifier * (1 - (applicableSale.discountPercent / 100))
           : option.priceModifier
       }))
     })) || [];
@@ -138,14 +143,14 @@ export default function SalePage() {
       rating: product.rating,
       numReviews: product.numReviews || 0,
       variants: variantsWithSale,
-      saleInfo: sale
+      saleInfo: applicableSale
         ? {
-          discountPercent: sale.discountPercent || 0,
-          endsAt: sale.endsAt,
-          saleName: sale.name
+          discountPercent: applicableSale.discountPercent || 0,
+          endsAt: applicableSale.endsAt,
+          saleName: applicableSale.name
         }
         : undefined,
-      discount: sale?.discountPercent
+      discount: applicableSale?.discountPercent
     };
   };
 
@@ -161,32 +166,58 @@ export default function SalePage() {
     load();
   }, []);
 
-  // Fetch sale config and products
+  // Fetch all active sales and their products
   const fetchSale = async () => {
     try {
-      // setLoading(true);
-      const res = await fetch('/api/sale');
+      const res = await fetch('/api/sale?mode=all');
       const json = await res.json();
-      if (json.success) {
-        setSale(json.data);
-        if (json.data?.productIds?.length > 0) {
-          const ids = json.data.productIds.join(',');
+      if (json.success && Array.isArray(json.data)) {
+        setSales(json.data);
+        
+        // Collect all unique product IDs from all sales
+        const allProductIds = new Set<string>();
+        const allCategorySlugs = new Set<string>();
+        
+        json.data.forEach((sale: SaleConfig) => {
+          sale.productIds?.forEach(id => allProductIds.add(id));
+          sale.categorySlugs?.forEach(slug => allCategorySlugs.add(slug));
+        });
+
+        // Fetch products by IDs
+        let productsList: Product[] = [];
+        if (allProductIds.size > 0) {
+          const ids = Array.from(allProductIds).join(',');
           const r = await fetch(`/api/products?ids=${encodeURIComponent(ids)}`);
           const j = await r.json();
-          if (j.success) setProducts(j.data || []);
-          else setProducts([]);
-        } else if (Array.isArray(json.data?.categorySlugs)) {
-          const slugs = json.data.categorySlugs;
+          if (j.success) productsList = j.data || [];
+        }
+
+        // Fetch products by categories
+        if (allCategorySlugs.size > 0) {
           const results = await Promise.all(
-            slugs.map((slug: string) =>
+            Array.from(allCategorySlugs).map((slug: string) =>
               fetch(`/api/products?category=${encodeURIComponent(slug)}`).then((r) => r.json()),
             ),
           );
-          const merged: Product[] = results.filter((r) => r?.success).flatMap((r) => r.data ?? []);
-          setProducts(merged);
-        } else setProducts([]);
+          const categoryProducts: Product[] = results.filter((r) => r?.success).flatMap((r) => r.data ?? []);
+          
+          // Merge with existing products, avoiding duplicates
+          const productMap = new Map(productsList.map(p => [p._id, p]));
+          categoryProducts.forEach(p => {
+            if (!productMap.has(p._id)) {
+              productMap.set(p._id, p);
+            }
+          });
+          productsList = Array.from(productMap.values());
+        }
+
+        setProducts(productsList);
+      } else {
+        setSales([]);
+        setProducts([]);
       }
     } catch {
+      setSales([]);
       setProducts([]);
     } finally {
       setLoading(false);
@@ -224,31 +255,85 @@ export default function SalePage() {
     setQuery('');
   };
 
-  // Start editing
-  const startEdit = () => {
-    if (sale) {
-      setIsEditing(true);
-      setEditingSaleId(sale._id);
-      setName(sale.name);
-      setSelectedProductIds(sale.productIds || []);
-      setEndsAt(sale.endsAt ? new Date(sale.endsAt).toISOString().slice(0, 16) : '');
-      setDiscountPercent(sale.discountPercent || 0);
-    }
+  // Start editing a specific sale
+  const startEdit = (saleToEdit: SaleConfig) => {
+    setIsEditing(true);
+    setEditingSaleId(saleToEdit._id);
+    setName(saleToEdit.name);
+    setSelectedProductIds(saleToEdit.productIds || []);
+    setEndsAt(saleToEdit.endsAt ? new Date(saleToEdit.endsAt).toISOString().slice(0, 16) : '');
+    setDiscountPercent(saleToEdit.discountPercent || 0);
+    setEditDialogOpen(true);
   };
 
-  // Admin submit
+  // Admin submit with toast
   const submitSale = async () => {
-    setSubmitting(true);
-    try {
-      const method = isEditing ? 'PUT' : 'POST';
-      const body = isEditing
-        ? { _id: editingSaleId, name, productIds: selectedProductIds, endsAt, discountPercent }
-        : { name, productIds: selectedProductIds, endsAt, discountPercent };
+    const method = isEditing ? 'PUT' : 'POST';
+    const action = isEditing ? 'update' : 'create';
+    
+    const promise = (async () => {
+      setSubmitting(true);
+      try {
+        const body = isEditing
+          ? { _id: editingSaleId, name, productIds: selectedProductIds, endsAt, discountPercent }
+          : { name, productIds: selectedProductIds, endsAt, discountPercent };
 
+        const res = await fetch('/api/sale', {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+
+        let json: unknown = null;
+        const ct = res.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          try {
+            json = await res.json();
+          } catch { }
+        }
+
+        const parsed =
+          json && typeof json === 'object'
+            ? (json as { success?: boolean; error?: string })
+            : undefined;
+
+        if (!res.ok || (parsed && parsed.success === false)) {
+          throw new Error(
+            parsed?.error || `Failed to ${action} sale (${res.status})`,
+          );
+        }
+
+        resetForm();
+        await fetchSale();
+        setEditDialogOpen(false);
+        return parsed;
+      } finally {
+        setSubmitting(false);
+      }
+    })();
+
+    toast.promise(promise, {
+      loading: `${isEditing ? 'Updating' : 'Creating'} sale...`,
+      success: `Sale ${isEditing ? 'updated' : 'created'} successfully!`,
+      error: (err) => err?.message || `Failed to ${action} sale`,
+    });
+  };
+
+  // Open delete confirmation dialog
+  const openDeleteDialog = (saleId: string, saleName: string) => {
+    setSaleToDelete({ id: saleId, name: saleName });
+    setDeleteDialogOpen(true);
+  };
+
+  // Delete sale function
+  const deleteSale = async () => {
+    if (!saleToDelete) return;
+
+    const promise = (async () => {
       const res = await fetch('/api/sale', {
-        method,
+        method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ _id: saleToDelete.id }),
       });
 
       let json: unknown = null;
@@ -266,22 +351,26 @@ export default function SalePage() {
 
       if (!res.ok || (parsed && parsed.success === false)) {
         throw new Error(
-          parsed?.error || `Failed to ${isEditing ? 'update' : 'create'} sale (${res.status})`,
+          parsed?.error || `Failed to delete sale (${res.status})`,
         );
       }
 
-      resetForm();
       await fetchSale();
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setSubmitting(false);
-    }
+      setDeleteDialogOpen(false);
+      setSaleToDelete(null);
+      return parsed;
+    })();
+
+    toast.promise(promise, {
+      loading: 'Deleting sale...',
+      success: `Sale "${saleToDelete.name}" deleted successfully!`,
+      error: (err) => err?.message || 'Failed to delete sale',
+    });
   };
   return (
     <section className="max-w-[85rem] mx-auto px-8 sm:px-6 py-8">
       <PageHeader title="Sale" />
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between mb-6">
         {isAdmin && (
           <div className="flex gap-2">
             <Dialog>
@@ -293,18 +382,17 @@ export default function SalePage() {
                     resetForm();
                   }}
                 >
-                  Add Sale
+                  Add New Sale
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-3xl max-h-[90vh] w-[95vw] sm:w-full">
+              <DialogContent className="max-w-7xl max-h-[90vh] w-[95vw]">
                 <DialogHeader>
                   <DialogTitle>{isEditing ? 'Edit Sale' : 'Configure Sale'}</DialogTitle>
                 </DialogHeader>
 
                 {/* Scrollable Body */}
-                <ScrollArea className="h-[60vh] pr-4 sm:h-[70vh]">
-                  {/* Product Search */}
-                  <div className="space-y-4">
+                <ScrollArea className="h-[70vh] pr-4">
+                  <div className="space-y-6">
                     {/* Sale Name */}
                     <div>
                       <h3 className="font-semibold mb-2">Sale Name</h3>
@@ -316,123 +404,153 @@ export default function SalePage() {
                         placeholder="e.g., Summer Mega Sale"
                       />
                     </div>
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                      <input
-                        type="text"
-                        placeholder="Search products..."
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        className="w-full pl-10 pr-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-logo)]"
-                      />
+
+                    {/* Discount and End Date in a row */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <h3 className="font-semibold mb-2">Discount (%)</h3>
+                        <input
+                          type="number"
+                          min={0}
+                          max={95}
+                          step={1}
+                          value={discountPercent}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            if (value === '') {
+                              setDiscountPercent('');
+                            } else {
+                              const numValue = Number(value);
+                              if (!isNaN(numValue)) {
+                                setDiscountPercent(Math.max(0, Math.min(95, numValue)));
+                              }
+                            }
+                          }}
+                          className="w-full border rounded-lg px-3 py-2"
+                          placeholder="e.g., 15"
+                        />
+                        <p className="text-xs text-gray-500 mt-1">How much off? (0–95)</p>
+                      </div>
+                      <div>
+                        <h3 className="font-semibold mb-2">Ends At</h3>
+                        <input
+                          type="datetime-local"
+                          value={endsAt}
+                          onChange={(e) => setEndsAt(e.target.value)}
+                          className="w-full border rounded-lg px-3 py-2"
+                        />
+                      </div>
                     </div>
 
-                    {/* Show results only if searching */}
-                    {query.trim() && (
-                      <ScrollArea className="h-[350px] w-full rounded-md border p-3">
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                          {filteredProducts.length > 0 ? (
-                            filteredProducts.slice(0, 20).map((p) => {
-                              const checked = selectedProductIds.includes(p._id);
-                              return (
-                                <label
-                                  key={p._id}
-                                  className="flex flex-col border rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition"
-                                >
-                                  <Image
-                                    src={p.images?.[0] ?? '/placeholder.png'}
-                                    alt={p.name}
-                                    width={200}
-                                    height={200}
-                                    className="h-28 object-cover w-full"
-                                  />
-                                  <div className="p-2 flex flex-col gap-1">
-                                    <div className="flex items-center gap-2">
-                                      <input
-                                        type="checkbox"
-                                        checked={checked}
-                                        onChange={() =>
-                                          setSelectedProductIds((prev) =>
-                                            checked
-                                              ? prev.filter((id) => id !== p._id)
-                                              : [...prev, p._id],
-                                          )
-                                        }
-                                      />
-                                      <span className="text-sm font-medium">{p.name}</span>
-                                    </div>
-                                    <span className="text-xs text-gray-500">
-                                      {p.price.toFixed(2)}
-                                    </span>
-                                  </div>
-                                </label>
-                              );
-                            })
-                          ) : (
-                            <p className="text-gray-500 text-sm">No products found.</p>
-                          )}
-                        </div>
-                      </ScrollArea>
-                    )}
+                    {/* Product Search */}
+                    <div>
+                      <h3 className="font-semibold mb-2">Select Products</h3>
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                        <input
+                          type="text"
+                          placeholder="Search products..."
+                          value={query}
+                          onChange={(e) => setQuery(e.target.value)}
+                          className="w-full pl-10 pr-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-logo)]"
+                        />
+                      </div>
+                    </div>
 
+                    {/* Selected Products as Cards */}
                     {selectedProductIds.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {selectedProductIds.map((id) => {
-                          const prod = allProducts.find((ap) => ap._id === id);
-                          const label = prod ? prod.name : id;
-                          return (
-                            <Badge key={id} variant="secondary" className="flex items-center gap-1">
-                              {label}
-                              <button
-                                aria-label={`Remove ${label}`}
-                                onClick={() =>
-                                  setSelectedProductIds((prev) => prev.filter((pid) => pid !== id))
-                                }
-                                className="ml-1 hover:text-red-600"
+                      <div>
+                        <h3 className="font-semibold mb-3">Selected Products ({selectedProductIds.length})</h3>
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                          {selectedProductIds.map((id) => {
+                            const prod = allProducts.find((ap) => ap._id === id);
+                            if (!prod) return null;
+                            return (
+                              <div
+                                key={id}
+                                className="relative border rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition group"
                               >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </Badge>
-                          );
-                        })}
+                                <button
+                                  onClick={() =>
+                                    setSelectedProductIds((prev) => prev.filter((pid) => pid !== id))
+                                  }
+                                  className="absolute top-2 right-2 z-10 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                                  aria-label={`Remove ${prod.name}`}
+                                >
+                                  <X className="w-4 h-4" />
+                                </button>
+                                <Image
+                                  src={prod.images?.[0] ?? '/placeholder.png'}
+                                  alt={prod.name}
+                                  width={200}
+                                  height={200}
+                                  className="w-full h-32 object-cover"
+                                />
+                                <div className="p-2">
+                                  <p className="text-sm font-medium line-clamp-2">{prod.name}</p>
+                                  <p className="text-xs text-gray-500 mt-1">Rs. {prod.price.toFixed(2)}</p>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
 
-                    <div>
-                      <h3 className="font-semibold mb-2">Ends At</h3>
-                      <input
-                        type="datetime-local"
-                        value={endsAt}
-                        onChange={(e) => setEndsAt(e.target.value)}
-                        className="w-full border rounded-lg px-3 py-2"
-                      />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold mb-2">Discount (%)</h3>
-                      <input
-                        type="number"
-                        min={0}
-                        max={95}
-                        step={1}
-                        value={discountPercent}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          if (value === '') {
-                            setDiscountPercent(''); // Allow empty string
-                          } else {
-                            const numValue = Number(value);
-                            if (!isNaN(numValue)) {
-                              setDiscountPercent(Math.max(0, Math.min(95, numValue)));
-                            }
-                          }
-                        }}
-                        className="w-full border rounded-lg px-3 py-2"
-                        placeholder="e.g., 15"
-                      />
-                      <p className="text-xs text-gray-500 mt-1">How much off? (0–95)</p>
-                    </div>
+                    {/* Search Results as Cards */}
+                    {query.trim() && (
+                      <div>
+                        <h3 className="font-semibold mb-3">Search Results</h3>
+                        <ScrollArea className="h-[400px] w-full rounded-md border p-3">
+                          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                            {filteredProducts.length > 0 ? (
+                              filteredProducts.slice(0, 20).map((p) => {
+                                const checked = selectedProductIds.includes(p._id);
+                                return (
+                                  <div
+                                    key={p._id}
+                                    onClick={() =>
+                                      setSelectedProductIds((prev) =>
+                                        checked
+                                          ? prev.filter((id) => id !== p._id)
+                                          : [...prev, p._id],
+                                      )
+                                    }
+                                    className={`relative border rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition ${
+                                      checked ? 'ring-2 ring-[var(--color-logo)] bg-blue-50' : 'bg-white'
+                                    }`}
+                                  >
+                                    {checked && (
+                                      <div className="absolute top-2 left-2 z-10 bg-[var(--color-logo)] text-white rounded-full p-1">
+                                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                        </svg>
+                                      </div>
+                                    )}
+                                    <Image
+                                      src={p.images?.[0] ?? '/placeholder.png'}
+                                      alt={p.name}
+                                      width={200}
+                                      height={200}
+                                      className="w-full h-32 object-cover"
+                                    />
+                                    <div className="p-2">
+                                      <p className="text-sm font-medium line-clamp-2">{p.name}</p>
+                                      <p className="text-xs text-gray-500 mt-1">Rs. {p.price.toFixed(2)}</p>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            ) : (
+                              <p className="text-gray-500 text-sm col-span-full text-center py-8">No products found.</p>
+                            )}
+                          </div>
+                        </ScrollArea>
+                      </div>
+                    )}
 
-                    <div className="flex justify-end gap-3">
+                    {/* Action Buttons */}
+                    <div className="flex justify-end gap-3 pt-4 border-t">
                       <Button variant="outline" onClick={resetForm}>
                         Reset
                       </Button>
@@ -450,216 +568,60 @@ export default function SalePage() {
                 </ScrollArea>
               </DialogContent>
             </Dialog>
+          </div>
+        )}
+      </div>
 
-            {sale && (
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button variant="outline" onClick={startEdit}>
-                    Edit Sale
+      {/* Active Sales List */}
+      {isAdmin && sales.length > 0 && (
+        <div className="mb-6 space-y-4">
+          <h3 className="text-lg font-semibold">Active Sales ({sales.length})</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {sales.map((saleItem) => (
+              <div key={saleItem._id} className="border rounded-lg p-4 bg-white shadow-sm">
+                <div className="flex justify-between items-start mb-2">
+                  <div>
+                    <h4 className="font-semibold text-lg">{saleItem.name}</h4>
+                    <p className="text-sm text-gray-600">
+                      {saleItem.discountPercent}% OFF
+                    </p>
+                  </div>
+                  <Badge className='bg-(--color-logo) hover:bg-(--color-logo)' variant={saleItem.active ? "default" : "secondary"}>
+                    {saleItem.active ? "Active" : "Inactive"}
+                  </Badge>
+                </div>
+                <p className="text-xs text-gray-500 mb-3">
+                  Ends: {new Date(saleItem.endsAt).toLocaleString()}
+                </p>
+                <p className="text-xs text-gray-600 mb-3">
+                  Products: {saleItem.productIds?.length || 0} | 
+                  Categories: {saleItem.categorySlugs?.length || 0}
+                </p>
+                <div className="flex gap-2">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex-1 hover:bg-[var(--color-logo)] hover:text-white"
+                    onClick={() => startEdit(saleItem)}
+                  >
+                    Edit
                   </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-3xl max-h-[90vh] w-[95vw] sm:w-full">
-                  <DialogHeader>
-                    <DialogTitle>Edit Sale</DialogTitle>
-                  </DialogHeader>
-
-                  {/* Scrollable Body */}
-                  <ScrollArea className="h-[60vh] pr-4 sm:h-[70vh]">
-                    {/* Product Search */}
-                    <div className="space-y-4">
-                      {/* Sale Name */}
-                      <div>
-                        <h3 className="font-semibold mb-2">Sale Name</h3>
-                        <input
-                          type="text"
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          className="w-full border rounded-lg px-3 py-2"
-                          placeholder="e.g., Summer Mega Sale"
-                        />
-                      </div>
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                        <input
-                          type="text"
-                          placeholder="Search products..."
-                          value={query}
-                          onChange={(e) => setQuery(e.target.value)}
-                          className="w-full pl-10 pr-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-logo)]"
-                        />
-                      </div>
-
-                      {/* Show results only if searching */}
-                      {query.trim() && (
-                        <ScrollArea className="h-[350px] w-full rounded-md border p-3">
-                          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                            {filteredProducts.length > 0 ? (
-                              filteredProducts.slice(0, 20).map((p) => {
-                                const checked = selectedProductIds.includes(p._id);
-                                return (
-                                  <label
-                                    key={p._id}
-                                    className="flex flex-col border rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition"
-                                  >
-                                    <Image
-                                      src={p.images?.[0] ?? '/placeholder.png'}
-                                      alt={p.name}
-                                      width={200}
-                                      height={200}
-                                      className="h-28 object-cover w-full"
-                                    />
-                                    <div className="p-2 flex flex-col gap-1">
-                                      <div className="flex items-center gap-2">
-                                        <input
-                                          type="checkbox"
-                                          checked={checked}
-                                          onChange={() =>
-                                            setSelectedProductIds((prev) =>
-                                              checked
-                                                ? prev.filter((id) => id !== p._id)
-                                                : [...prev, p._id],
-                                            )
-                                          }
-                                        />
-                                        <span className="text-sm font-medium">{p.name}</span>
-                                      </div>
-                                      <span className="text-xs text-gray-500">
-                                        {p.price.toFixed(2)}
-                                      </span>
-                                    </div>
-                                  </label>
-                                );
-                              })
-                            ) : (
-                              <p className="text-gray-500 text-sm">No products found.</p>
-                            )}
-                          </div>
-                        </ScrollArea>
-                      )}
-
-                      {selectedProductIds.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
-                          {selectedProductIds.map((id) => {
-                            const prod = allProducts.find((ap) => ap._id === id);
-                            const label = prod ? prod.name : id;
-                            return (
-                              <Badge
-                                key={id}
-                                variant="secondary"
-                                className="flex items-center gap-1"
-                              >
-                                {label}
-                                <button
-                                  aria-label={`Remove ${label}`}
-                                  onClick={() =>
-                                    setSelectedProductIds((prev) =>
-                                      prev.filter((pid) => pid !== id),
-                                    )
-                                  }
-                                  className="ml-1 hover:text-red-600"
-                                >
-                                  <X className="w-3 h-3" />
-                                </button>
-                              </Badge>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      <div>
-                        <h3 className="font-semibold mb-2">Ends At</h3>
-                        <input
-                          type="datetime-local"
-                          value={endsAt}
-                          onChange={(e) => setEndsAt(e.target.value)}
-                          className="w-full border rounded-lg px-3 py-2"
-                        />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold mb-2">Discount (%)</h3>
-                        <input
-                          type="number"
-                          min={0}
-                          max={95}
-                          step={1}
-                          value={discountPercent}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            if (value === '') {
-                              setDiscountPercent(''); // Allow empty string
-                            } else {
-                              const numValue = Number(value);
-                              if (!isNaN(numValue)) {
-                                setDiscountPercent(Math.max(0, Math.min(95, numValue)));
-                              }
-                            }
-                          }}
-                          className="w-full border rounded-lg px-3 py-2"
-                          placeholder="e.g., 15"
-                        />
-                        <p className="text-xs text-gray-500 mt-1">How much off? (0–95)</p>
-                      </div>
-
-                      <div className="flex justify-end gap-3">
-                        <Button variant="outline" onClick={resetForm}>
-                          Reset
-                        </Button>
-                        <Button
-                          onClick={submitSale}
-                          className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 text-white"
-                          disabled={
-                            submitting || selectedProductIds.length === 0 || !endsAt || !name.trim()
-                          }
-                        >
-                          {submitting ? 'Saving...' : 'Update Sale'}
-                        </Button>
-                      </div>
-                    </div>
-                  </ScrollArea>
-                </DialogContent>
-              </Dialog>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Current Sale Info - removed global countdown */}
-      <div className="mt-6">
-        {sale ? (
-          <div className="rounded-xl border p-4 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-sm text-gray-600">Active Sale</div>
-                <div className="text-xl font-bold">{sale.name}</div>
-                {sale.productIds?.length ? (
-                  <div className="text-lg font-semibold">
-                    Products on Sale: {sale.productIds.length}
-                  </div>
-                ) : (
-                  <div className="text-lg font-semibold">
-                    {typeof sale.discountPercent === 'number' && (
-                      <div className="text-sm text-green-700 mt-1">
-                        Discount: {sale.discountPercent}% OFF
-                      </div>
-                    )}
-                  </div>
-                )}
+                  <Button 
+                    variant="destructive" 
+                    size="sm" 
+                    className="flex-1"
+                    onClick={() => openDeleteDialog(saleItem._id, saleItem.name)}
+                  >
+                    Delete
+                  </Button>
+                </div>
               </div>
-            </div>
+            ))}
           </div>
-        ) : (
-          <div className="w-full rounded-xl overflow-hidden shadow-lg">
-            <Image
-              src="/hero-section-31.jpg"
-              alt="No active sale"
-              width={1200}
-              height={600}
-              className="w-full h-auto object-cover"
-              priority
-            />
-          </div>
-        )}
-      </div>
+        </div>
+      )}
+
+  
 
       <div className="mt-8">
         {loading ? (
@@ -668,24 +630,43 @@ export default function SalePage() {
           <p className="text-gray-500"> </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mt-8 sm:mt-10 max-w-[85rem] mx-auto">
-            {products.map((product) => (
-              <div key={product._id} className="relative">
-                <ProductCard
-                  id={product._id}
-                  name={product.name}
-                  price={product.price}
-                  img={product.images ?? []}
-                  rating={product.rating}
-                  href={`/product/${product.slug}`}
-                  variants={product.variants}
-                  discount={sale?.discountPercent}
-                  saleEndsAt={sale?.endsAt}
-                  onQuickView={() => setQuickViewProduct(transformProductForQuickView(product))}
-                  product={product}
-                  hideActions={false}
-                />
-              </div>
-            ))}
+            {products.map((product) => {
+              // Find the best applicable sale for this product
+              const applicableSales = sales.filter(sale => {
+                const matchesProduct = sale.productIds?.includes(product._id);
+                const matchesCategory = sale.categorySlugs?.includes(
+                  typeof product.category === 'string' ? product.category : product.category?.slug || ''
+                );
+                return matchesProduct || matchesCategory;
+              });
+
+              // Get the sale with highest discount
+              const bestSale = applicableSales.reduce<SaleConfig | null>((best, current) => {
+                if (!best) return current;
+                const currentDiscount = current.discountPercent || 0;
+                const bestDiscount = best.discountPercent || 0;
+                return currentDiscount > bestDiscount ? current : best;
+              }, null);
+
+              return (
+                <div key={product._id} className="relative">
+                  <ProductCard
+                    id={product._id}
+                    name={product.name}
+                    price={product.price}
+                    img={product.images ?? []}
+                    rating={product.rating}
+                    href={`/product/${product.slug}`}
+                    variants={product.variants}
+                    discount={bestSale?.discountPercent}
+                    saleEndsAt={bestSale?.endsAt}
+                    onQuickView={() => setQuickViewProduct(transformProductForQuickView(product, bestSale || undefined))}
+                    product={product}
+                    hideActions={false}
+                  />
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -698,6 +679,222 @@ export default function SalePage() {
           Browse All Products
         </Link>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete Sale</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600">
+              Are you sure you want to delete the sale {saleToDelete?.name}? This action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-3">
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setDeleteDialogOpen(false);
+                  setSaleToDelete(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button 
+                variant="destructive" 
+                onClick={deleteSale}
+              >
+                Delete Sale
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Sale Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="max-w-7xl max-h-[90vh] w-[95vw]">
+          <DialogHeader>
+            <DialogTitle>Edit Sale</DialogTitle>
+          </DialogHeader>
+
+          <ScrollArea className="h-[70vh] pr-4">
+            <div className="space-y-6">
+              {/* Sale Name */}
+              <div>
+                <h3 className="font-semibold mb-2">Sale Name</h3>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full border rounded-lg px-3 py-2"
+                  placeholder="e.g., Summer Mega Sale"
+                />
+              </div>
+
+              {/* Discount and End Date */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <h3 className="font-semibold mb-2">Discount (%)</h3>
+                  <input
+                    type="number"
+                    min={0}
+                    max={95}
+                    step={1}
+                    value={discountPercent}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value === '') {
+                        setDiscountPercent('');
+                      } else {
+                        const numValue = Number(value);
+                        if (!isNaN(numValue)) {
+                          setDiscountPercent(Math.max(0, Math.min(95, numValue)));
+                        }
+                      }
+                    }}
+                    className="w-full border rounded-lg px-3 py-2"
+                    placeholder="e.g., 15"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">How much off? (0–95)</p>
+                </div>
+                <div>
+                  <h3 className="font-semibold mb-2">Ends At</h3>
+                  <input
+                    type="datetime-local"
+                    value={endsAt}
+                    onChange={(e) => setEndsAt(e.target.value)}
+                    className="w-full border rounded-lg px-3 py-2"
+                  />
+                </div>
+              </div>
+
+              {/* Product Search */}
+              <div>
+                <h3 className="font-semibold mb-2">Select Products</h3>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                  <input
+                    type="text"
+                    placeholder="Search products..."
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    className="w-full pl-10 pr-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-logo)]"
+                  />
+                </div>
+              </div>
+
+              {/* Selected Products */}
+              {selectedProductIds.length > 0 && (
+                <div>
+                  <h3 className="font-semibold mb-3">Selected Products ({selectedProductIds.length})</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    {selectedProductIds.map((id) => {
+                      const prod = allProducts.find((ap) => ap._id === id);
+                      if (!prod) return null;
+                      return (
+                        <div
+                          key={id}
+                          className="relative border rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition group"
+                        >
+                          <button
+                            onClick={() =>
+                              setSelectedProductIds((prev) => prev.filter((pid) => pid !== id))
+                            }
+                            className="absolute top-2 right-2 z-10 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                            aria-label={`Remove ${prod.name}`}
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                          <Image
+                            src={prod.images?.[0] ?? '/placeholder.png'}
+                            alt={prod.name}
+                            width={200}
+                            height={200}
+                            className="w-full h-32 object-cover"
+                          />
+                          <div className="p-2">
+                            <p className="text-sm font-medium line-clamp-2">{prod.name}</p>
+                            <p className="text-xs text-gray-500 mt-1">Rs. {prod.price.toFixed(2)}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Search Results */}
+              {query.trim() && (
+                <div>
+                  <h3 className="font-semibold mb-3">Search Results</h3>
+                  <ScrollArea className="h-[400px] w-full rounded-md border p-3">
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                      {filteredProducts.length > 0 ? (
+                        filteredProducts.slice(0, 20).map((p) => {
+                          const checked = selectedProductIds.includes(p._id);
+                          return (
+                            <div
+                              key={p._id}
+                              onClick={() =>
+                                setSelectedProductIds((prev) =>
+                                  checked
+                                    ? prev.filter((id) => id !== p._id)
+                                    : [...prev, p._id],
+                                )
+                              }
+                              className={`relative border rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition ${
+                                checked ? 'ring-2 ring-[var(--color-logo)] bg-blue-50' : 'bg-white'
+                              }`}
+                            >
+                              {checked && (
+                                <div className="absolute top-2 left-2 z-10 bg-[var(--color-logo)] text-white rounded-full p-1">
+                                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                  </svg>
+                                </div>
+                              )}
+                              <Image
+                                src={p.images?.[0] ?? '/placeholder.png'}
+                                alt={p.name}
+                                width={200}
+                                height={200}
+                                className="w-full h-32 object-cover"
+                              />
+                              <div className="p-2">
+                                <p className="text-sm font-medium line-clamp-2">{p.name}</p>
+                                <p className="text-xs text-gray-500 mt-1">Rs. {p.price.toFixed(2)}</p>
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <p className="text-gray-500 text-sm col-span-full text-center py-8">No products found.</p>
+                      )}
+                    </div>
+                  </ScrollArea>
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex justify-end  gap-3 pt-4 border-t">
+                <Button variant="outline" className='hover:bg-(--color-logo)' onClick={() => { resetForm(); setEditDialogOpen(false); }}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={submitSale}
+                  className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 text-white"
+                  disabled={
+                    submitting || selectedProductIds.length === 0 || !endsAt || !name.trim()
+                  }
+                >
+                  {submitting ? 'Saving...' : 'Update Sale'}
+                </Button>
+              </div>
+            </div>
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
 
       {/* QuickView Modal */}
       <QuickView product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />

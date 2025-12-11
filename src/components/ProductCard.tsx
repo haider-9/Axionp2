@@ -267,14 +267,20 @@ const ProductCard: React.FC<ProductCardProps> = ({
                     </p>
                   </>
                 ) : (
-                  <>
-                    <p className="text-black font-bold text-sm">
-                      Rs. {calculateSalePrice(price, discount || 0).toLocaleString()}
-                    </p>
-                    <p className="text-gray-500 line-through text-xs">
-                      Rs. {price.toLocaleString()}
-                    </p>
-                  </>
+                  (() => {
+                    const basePrice = (priceRange.min ?? price) || 0;
+                    const salePrice = calculateSalePrice(basePrice, discount || 0);
+                    return (
+                      <>
+                        <p className="text-black font-bold text-sm">
+                          Rs. {salePrice.toLocaleString()}
+                        </p>
+                        <p className="text-gray-500 line-through text-xs">
+                          Rs. {basePrice.toLocaleString()}
+                        </p>
+                      </>
+                    );
+                  })()
                 )}
                 <span className="bg-red-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
                   {discount}% OFF

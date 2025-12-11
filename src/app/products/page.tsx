@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select';
 import Loading from '@/loading';
 import { Package } from 'lucide-react';
+import Image from 'next/image';
 
 interface Category {
   _id: string;
@@ -379,10 +380,12 @@ const ProductsPage: React.FC = () => {
 
         {/* Hero Image */}
         <div className="w-full rounded-lg relative overflow-hidden">
-          <img
+          <Image
             src="/hero-section-31.jpg"
             alt="Products Hero"
             className="w-full h-auto object-cover"
+            height={100}
+            width={100}
           />
         </div>
 

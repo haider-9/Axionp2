@@ -5,17 +5,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+const desktopImages = ['/hero-section-3.jpg', '/Websitebanner.jpg']; // <-- moved outside
+
 const HeroSection = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const desktopImages = ['/hero-section-3.jpg', '/Websitebanner.jpg'];
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentImageIndex((prev) => (prev + 1) % desktopImages.length);
-    }, 5000); // Change image every 5 seconds
+      setCurrentImageIndex(prev => (prev + 1) % desktopImages.length);
+    }, 5000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, []); // now safe to leave empty
 
   return (
     <section className="relative flex items-center justify-center h-[70vh] sm:h-[95vh] overflow-hidden">
