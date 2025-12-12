@@ -296,7 +296,7 @@ const Header = () => {
                     }`}
                   >
                     {link.name}
-                    {hasActiveSale && (
+                    {link.name=='Sale' && hasActiveSale && (
                       <Image
                         src="/sales.png"
                         alt="Sale"
@@ -354,7 +354,7 @@ const Header = () => {
                     )}
                   >
                     {link.name}
-                    {hasActiveSale && (
+                    {link.name=='Sale' && hasActiveSale && (
                       <Image
                         src="/sales.png"
                         alt="Sale"
