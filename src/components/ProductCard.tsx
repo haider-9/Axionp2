@@ -54,7 +54,7 @@ interface VariantOption {
   customProperties?: Record<string, unknown>;
   specifications?: { name: string; value: string }[];
 }
-``
+
 interface Variant {
   name: string;
   type: 'color' | 'size' | 'text' | 'dropdown';
@@ -285,7 +285,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
                 <span className="bg-red-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
                   {discount}% OFF
                 </span>
-              </div>``
+              </div>
             </div>
           ) : (
             <>

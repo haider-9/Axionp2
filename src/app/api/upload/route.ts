@@ -78,8 +78,4 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export const config = {
-  api: {
-    bodyParser: false,
-  },
-};
+// Next.js app router does not use page-level config; keep handler lean.

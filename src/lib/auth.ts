@@ -1,8 +1,9 @@
-import NextAuth, { DefaultSession } from 'next-auth';
+import NextAuth, { getServerSession, type AuthOptions, DefaultSession } from 'next-auth';
+import { signIn as nextSignIn, signOut as nextSignOut } from 'next-auth/react';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
 import { Document, Types } from 'mongoose';
-import { MongoDBAdapter } from '@auth/mongodb-adapter';
+import { MongoDBAdapter } from '@next-auth/mongodb-adapter';
 import bcrypt from 'bcryptjs';
 
 import dbConnect from '@/lib/db';
@@ -31,7 +32,7 @@ interface UserData {
 
 declare module 'next-auth' {
   // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-  interface User extends UserData { }
+  interface User extends UserData {}
   interface Session extends DefaultSession {
     user: UserData;
   }
@@ -55,9 +56,9 @@ if (!process.env.MONGODB_URI) {
   throw new Error('MONGODB_URI environment variable is not set');
 }
 
-export const authOptions = {
+export const authOptions: AuthOptions = {
   adapter: MongoDBAdapter(clientPromise, {
-    databaseName: process.env.MONGODB_DB || 'axion'
+    databaseName: process.env.MONGODB_DB || 'axion',
   }),
   providers: [
     GoogleProvider({
@@ -70,9 +71,9 @@ export const authOptions = {
           email: profile.email,
           image: profile.picture,
           role: 'user', // Default role for Google users
-          isAdmin: false
+          isAdmin: false,
         };
-      }
+      },
     }),
     CredentialsProvider({
       name: 'Credentials',
@@ -100,12 +101,16 @@ export const authOptions = {
           role?: 'user' | 'admin' | 'order admin' | 'dev admin';
         }
 
-        let userDoc = (await User.findOne({ email }).select('+password +avatar').lean()) as unknown as DbUser | null;
+        let userDoc = (await User.findOne({ email })
+          .select('+password +avatar')
+          .lean()) as unknown as DbUser | null;
 
         // If not found, try admins
         let role: 'user' | 'admin' | 'order admin' | 'dev admin' = 'user';
         if (!userDoc) {
-          const adminDoc = await Admin.findOne({ email }).select('+password +avatar').lean<AdminDocument>();
+          const adminDoc = await Admin.findOne({ email })
+            .select('+password +avatar')
+            .lean<AdminDocument>();
           if (adminDoc) {
             userDoc = adminDoc as unknown as DbUser;
             // Use the role from the admin document, default to 'admin' if not set
@@ -144,21 +149,28 @@ export const authOptions = {
     error: '/login', // Redirect back to login on error
     signOut: '/login',
     verifyRequest: '/login',
-    newUser: '/signup'
+    newUser: '/signup',
   },
   logger: {
-    error: (error: Error) => {
-      console.error('Auth error:', error);
+    error(code) {
+      console.error('Auth error:', code);
     },
-    warn: (message: string) => {
-      console.warn('Auth warning:', message);
+    warn(code) {
+      console.warn('Auth warning:', code);
     },
-    debug: (message: string, metadata?: unknown) => {
-      console.log('Auth debug:', { message, metadata });
-    }
+    debug(code) {
+      console.log('Auth debug:', code);
+    },
   },
+
   callbacks: {
-    async jwt({ token, user }: { token: import('next-auth/jwt').JWT; user?: import('next-auth').User }) {
+    async jwt({
+      token,
+      user,
+    }: {
+      token: import('next-auth/jwt').JWT;
+      user?: import('next-auth').User;
+    }) {
       if (user) {
         token.id = user.id;
         token.role = user.role;
@@ -173,7 +185,13 @@ export const authOptions = {
       }
       return token;
     },
-    async session({ session, token }: { session: import('next-auth').Session; token: import('next-auth/jwt').JWT }) {
+    async session({
+      session,
+      token,
+    }: {
+      session: import('next-auth').Session;
+      token: import('next-auth/jwt').JWT;
+    }) {
       if (session.user) {
         session.user.id = token.id;
         session.user.role = token.role;
@@ -194,15 +212,23 @@ export const authOptions = {
   // Use secure cookies in production
   cookies: {
     sessionToken: {
-      name: process.env.NODE_ENV === 'production' ? `__Secure-next-auth.session-token` : `next-auth.session-token`,
+      name:
+        process.env.NODE_ENV === 'production'
+          ? `__Secure-next-auth.session-token`
+          : `next-auth.session-token`,
       options: {
         httpOnly: true,
         sameSite: 'lax' as const,
         path: '/',
-        secure: process.env.NODE_ENV === 'production'
-      }
-    }
-  }
+        secure: process.env.NODE_ENV === 'production',
+      },
+    },
+  },
 };
 
-export const { handlers, auth, signIn, signOut } = NextAuth(authOptions);
+const handler = NextAuth(authOptions);
+
+export const handlers = handler;
+export const auth = () => getServerSession(authOptions);
+export const signIn = nextSignIn;
+export const signOut = nextSignOut;

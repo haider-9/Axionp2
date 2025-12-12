@@ -485,22 +485,22 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
                     <>
                       <div className="flex items-baseline gap-2">
                         <span className="text-2xl sm:text-3xl font-bold text-blue-600">
-                          Rs. {finalPrice.toFixed(2).replace(/\.00$/, '')}
+                          Rs. {finalPrice.toFixed(0)}
                         </span>
                         <span className="text-sm text-gray-500 line-through">
-                          Rs. {basePrice.toFixed(2).replace(/\.00$/, '')}
+                          Rs. {basePrice.toFixed(0)}
                         </span>
                         <span className="bg-red-100 text-red-800 text-xs font-medium px-2 py-0.5 rounded-full ml-2">
                           {product.saleInfo.discountPercent}% OFF
                         </span>
                       </div>
                       <div className="text-sm text-green-600 font-medium">
-                        You save Rs. {discountAmount.toFixed(2).replace(/\.00$/, '')}
+                        You save Rs. {discountAmount.toFixed(0)}
                       </div>
                     </>
                   ) : (
                     <div className="text-2xl sm:text-3xl font-bold text-blue-600">
-                      Rs. {finalPrice.toFixed(2).replace(/\.00$/, '')}
+                      Rs. {finalPrice.toFixed(0)}
                     </div>
                   )}
                 </div>
