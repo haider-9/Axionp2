@@ -31,7 +31,7 @@ const fallbackTestimonials: Testimonial[] = [
     title: 'fatima.khan123@hotmail.com',
     rating: 5,
     text: 'Axion’s customer service is excellent. The lights I ordered for my bedroom turned out to be perfect in both design and quality. It makes me proud to see a Pakistani brand delivering at such a high standard.',
-    image: '/prodcut-2.jpg'
+    image: '/prodcut-3.jpg'
   },
   {
     _id: '3',
@@ -39,7 +39,7 @@ const fallbackTestimonials: Testimonial[] = [
     title: 'bilalahmed.pk@gmail.com',
     rating: 5,
     text: 'I installed their solar garden lights and noticed a clear reduction in my electricity bill. The garden looks beautiful at night, and the build quality is impressive. I’ll definitely recommend Axion to my friends and family.',
-    image: '/prodcut-3.jpg'
+    image: '/prodcut-2.jpg'
   }
 ];
 

@@ -54,7 +54,7 @@ interface VariantOption {
   customProperties?: Record<string, unknown>;
   specifications?: { name: string; value: string }[];
 }
-
+``
 interface Variant {
   name: string;
   type: 'color' | 'size' | 'text' | 'dropdown';
@@ -258,12 +258,12 @@ const ProductCard: React.FC<ProductCardProps> = ({
                 {priceRange.hasRange ? (
                   <>
                     <p className="text-black font-bold text-sm">
-                      Rs. {calculateSalePrice(priceRange.min ?? 0, discount ?? 0).toLocaleString()}{' '}
-                      - {calculateSalePrice(priceRange.max ?? 0, discount || 0).toLocaleString()}
+                      Rs. {calculateSalePrice(priceRange.min ?? 0, discount ?? 0).toFixed(0)}{' '}
+                      - {calculateSalePrice(priceRange.max ?? 0, discount || 0).toFixed(0)}
                     </p>
                     <p className="text-gray-500 line-through text-xs">
-                      Rs. {(priceRange.min ?? 0).toLocaleString()} -{' '}
-                      {(priceRange.max ?? 0).toLocaleString()}
+                      Rs. {(priceRange.min ?? 0).toFixed(0)} -{' '}
+                      {(priceRange.max ?? 0).toFixed(0)}
                     </p>
                   </>
                 ) : (
@@ -273,10 +273,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
                     return (
                       <>
                         <p className="text-black font-bold text-sm">
-                          Rs. {salePrice.toLocaleString()}
+                          Rs. {salePrice.toFixed(0)}
                         </p>
                         <p className="text-gray-500 line-through text-xs">
-                          Rs. {basePrice.toLocaleString()}
+                          Rs. {basePrice.toFixed(0)}
                         </p>
                       </>
                     );
@@ -285,14 +285,14 @@ const ProductCard: React.FC<ProductCardProps> = ({
                 <span className="bg-red-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
                   {discount}% OFF
                 </span>
-              </div>
+              </div>``
             </div>
           ) : (
             <>
               <p className="text-black font-bold text-sm">
                 {priceRange.hasRange && priceRange.min !== null && priceRange.max !== null
-                  ? `Rs. ${priceRange.min.toLocaleString()} - ${priceRange.max.toLocaleString()}`
-                  : `Rs. ${(priceRange.min ?? price).toLocaleString()}`}
+                  ? `Rs. ${priceRange.min.toFixed(0)} - ${priceRange.max.toFixed(0)}`
+                  : `Rs. ${(priceRange.min ?? price).toFixed(0)}`}
               </p>
             </>
           )}
