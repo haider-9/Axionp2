@@ -114,16 +114,17 @@ export default function SalePage() {
     applicableSale?: SaleConfig,
   ) => {
     // Calculate variant prices with sale discount if available
-    const variantsWithSale = product.variants?.map(variant => ({
-      ...variant,
-      options: variant.options.map(option => ({
-        ...option,
-        originalPrice: option.priceModifier,
-        salePrice: applicableSale?.discountPercent
-          ? option.priceModifier * (1 - (applicableSale.discountPercent / 100))
-          : option.priceModifier
-      }))
-    })) || [];
+    const variantsWithSale =
+      product.variants?.map((variant) => ({
+        ...variant,
+        options: variant.options.map((option) => ({
+          ...option,
+          originalPrice: option.priceModifier,
+          salePrice: applicableSale?.discountPercent
+            ? option.priceModifier * (1 - applicableSale.discountPercent / 100)
+            : option.priceModifier,
+        })),
+      })) || [];
 
     return {
       slug: product.slug,
@@ -134,9 +135,9 @@ export default function SalePage() {
       images: product.images || [],
       category: product.category
         ? {
-          name: product.category.name,
-          slug: product.category.slug,
-        }
+            name: product.category.name,
+            slug: product.category.slug,
+          }
         : undefined,
       inStock: product.inStock ?? true,
       stock: product.stock,
@@ -145,12 +146,12 @@ export default function SalePage() {
       variants: variantsWithSale,
       saleInfo: applicableSale
         ? {
-          discountPercent: applicableSale.discountPercent || 0,
-          endsAt: applicableSale.endsAt,
-          saleName: applicableSale.name
-        }
+            discountPercent: applicableSale.discountPercent || 0,
+            endsAt: applicableSale.endsAt,
+            saleName: applicableSale.name,
+          }
         : undefined,
-      discount: applicableSale?.discountPercent
+      discount: applicableSale?.discountPercent,
     };
   };
 
@@ -161,7 +162,7 @@ export default function SalePage() {
         const res = await fetch('/api/products');
         const json = await res.json();
         if (json.success && Array.isArray(json.data)) setAllProducts(json.data);
-      } catch { }
+      } catch {}
     };
     load();
   }, []);
@@ -173,14 +174,14 @@ export default function SalePage() {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setSales(json.data);
-        
+
         // Collect all unique product IDs from all sales
         const allProductIds = new Set<string>();
         const allCategorySlugs = new Set<string>();
-        
+
         json.data.forEach((sale: SaleConfig) => {
-          sale.productIds?.forEach(id => allProductIds.add(id));
-          sale.categorySlugs?.forEach(slug => allCategorySlugs.add(slug));
+          sale.productIds?.forEach((id) => allProductIds.add(id));
+          sale.categorySlugs?.forEach((slug) => allCategorySlugs.add(slug));
         });
 
         // Fetch products by IDs
@@ -199,11 +200,13 @@ export default function SalePage() {
               fetch(`/api/products?category=${encodeURIComponent(slug)}`).then((r) => r.json()),
             ),
           );
-          const categoryProducts: Product[] = results.filter((r) => r?.success).flatMap((r) => r.data ?? []);
-          
+          const categoryProducts: Product[] = results
+            .filter((r) => r?.success)
+            .flatMap((r) => r.data ?? []);
+
           // Merge with existing products, avoiding duplicates
-          const productMap = new Map(productsList.map(p => [p._id, p]));
-          categoryProducts.forEach(p => {
+          const productMap = new Map(productsList.map((p) => [p._id, p]));
+          categoryProducts.forEach((p) => {
             if (!productMap.has(p._id)) {
               productMap.set(p._id, p);
             }
@@ -270,7 +273,7 @@ export default function SalePage() {
   const submitSale = async () => {
     const method = isEditing ? 'PUT' : 'POST';
     const action = isEditing ? 'update' : 'create';
-    
+
     const promise = (async () => {
       setSubmitting(true);
       try {
@@ -289,7 +292,7 @@ export default function SalePage() {
         if (ct.includes('application/json')) {
           try {
             json = await res.json();
-          } catch { }
+          } catch {}
         }
 
         const parsed =
@@ -298,9 +301,7 @@ export default function SalePage() {
             : undefined;
 
         if (!res.ok || (parsed && parsed.success === false)) {
-          throw new Error(
-            parsed?.error || `Failed to ${action} sale (${res.status})`,
-          );
+          throw new Error(parsed?.error || `Failed to ${action} sale (${res.status})`);
         }
 
         resetForm();
@@ -341,7 +342,7 @@ export default function SalePage() {
       if (ct.includes('application/json')) {
         try {
           json = await res.json();
-        } catch { }
+        } catch {}
       }
 
       const parsed =
@@ -350,9 +351,7 @@ export default function SalePage() {
           : undefined;
 
       if (!res.ok || (parsed && parsed.success === false)) {
-        throw new Error(
-          parsed?.error || `Failed to delete sale (${res.status})`,
-        );
+        throw new Error(parsed?.error || `Failed to delete sale (${res.status})`);
       }
 
       await fetchSale();
@@ -460,7 +459,9 @@ export default function SalePage() {
                     {/* Selected Products as Cards */}
                     {selectedProductIds.length > 0 && (
                       <div>
-                        <h3 className="font-semibold mb-3">Selected Products ({selectedProductIds.length})</h3>
+                        <h3 className="font-semibold mb-3">
+                          Selected Products ({selectedProductIds.length})
+                        </h3>
                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                           {selectedProductIds.map((id) => {
                             const prod = allProducts.find((ap) => ap._id === id);
@@ -472,7 +473,9 @@ export default function SalePage() {
                               >
                                 <button
                                   onClick={() =>
-                                    setSelectedProductIds((prev) => prev.filter((pid) => pid !== id))
+                                    setSelectedProductIds((prev) =>
+                                      prev.filter((pid) => pid !== id),
+                                    )
                                   }
                                   className="absolute top-2 right-2 z-10 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
                                   aria-label={`Remove ${prod.name}`}
@@ -488,7 +491,9 @@ export default function SalePage() {
                                 />
                                 <div className="p-2">
                                   <p className="text-sm font-medium line-clamp-2">{prod.name}</p>
-                                  <p className="text-xs text-gray-500 mt-1">Rs. {prod.price.toFixed(2)}</p>
+                                  <p className="text-xs text-gray-500 mt-1">
+                                    Rs. {prod.price.toFixed(2)}
+                                  </p>
                                 </div>
                               </div>
                             );
@@ -517,13 +522,23 @@ export default function SalePage() {
                                       )
                                     }
                                     className={`relative border rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition ${
-                                      checked ? 'ring-2 ring-[var(--color-logo)] bg-blue-50' : 'bg-white'
+                                      checked
+                                        ? 'ring-2 ring-[var(--color-logo)] bg-blue-50'
+                                        : 'bg-white'
                                     }`}
                                   >
                                     {checked && (
                                       <div className="absolute top-2 left-2 z-10 bg-[var(--color-logo)] text-white rounded-full p-1">
-                                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                          <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                        <svg
+                                          className="w-4 h-4"
+                                          fill="currentColor"
+                                          viewBox="0 0 20 20"
+                                        >
+                                          <path
+                                            fillRule="evenodd"
+                                            d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                            clipRule="evenodd"
+                                          />
                                         </svg>
                                       </div>
                                     )}
@@ -536,13 +551,17 @@ export default function SalePage() {
                                     />
                                     <div className="p-2">
                                       <p className="text-sm font-medium line-clamp-2">{p.name}</p>
-                                      <p className="text-xs text-gray-500 mt-1">Rs. {p.price.toFixed(2)}</p>
+                                      <p className="text-xs text-gray-500 mt-1">
+                                        Rs. {p.price.toFixed(2)}
+                                      </p>
                                     </div>
                                   </div>
                                 );
                               })
                             ) : (
-                              <p className="text-gray-500 text-sm col-span-full text-center py-8">No products found.</p>
+                              <p className="text-gray-500 text-sm col-span-full text-center py-8">
+                                No products found.
+                              </p>
                             )}
                           </div>
                         </ScrollArea>
@@ -582,33 +601,34 @@ export default function SalePage() {
                 <div className="flex justify-between items-start mb-2">
                   <div>
                     <h4 className="font-semibold text-lg">{saleItem.name}</h4>
-                    <p className="text-sm text-gray-600">
-                      {saleItem.discountPercent}% OFF
-                    </p>
+                    <p className="text-sm text-gray-600">{saleItem.discountPercent}% OFF</p>
                   </div>
-                  <Badge className='bg-(--color-logo) hover:bg-(--color-logo)' variant={saleItem.active ? "default" : "secondary"}>
-                    {saleItem.active ? "Active" : "Inactive"}
+                  <Badge
+                    className="bg-(--color-logo) hover:bg-(--color-logo)"
+                    variant={saleItem.active ? 'default' : 'secondary'}
+                  >
+                    {saleItem.active ? 'Active' : 'Inactive'}
                   </Badge>
                 </div>
                 <p className="text-xs text-gray-500 mb-3">
                   Ends: {new Date(saleItem.endsAt).toLocaleString()}
                 </p>
                 <p className="text-xs text-gray-600 mb-3">
-                  Products: {saleItem.productIds?.length || 0} | 
-                  Categories: {saleItem.categorySlugs?.length || 0}
+                  Products: {saleItem.productIds?.length || 0} | Categories:{' '}
+                  {saleItem.categorySlugs?.length || 0}
                 </p>
                 <div className="flex gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
+                  <Button
+                    variant="outline"
+                    size="sm"
                     className="flex-1 hover:bg-[var(--color-logo)] hover:text-white"
                     onClick={() => startEdit(saleItem)}
                   >
                     Edit
                   </Button>
-                  <Button 
-                    variant="destructive" 
-                    size="sm" 
+                  <Button
+                    variant="destructive"
+                    size="sm"
                     className="flex-1"
                     onClick={() => openDeleteDialog(saleItem._id, saleItem.name)}
                   >
@@ -620,22 +640,29 @@ export default function SalePage() {
           </div>
         </div>
       )}
-
-  
+      <Image
+        src="/hero-section-31.jpg"
+        alt="Sale Banner"
+        width={1200}
+        height={1000}
+        className="w-full h-auto rounded-xl"
+      />
 
       <div className="mt-8">
         {loading ? (
           <Loading />
         ) : products.length === 0 ? (
-          <p className="text-gray-500"> </p>
+          <p className="text-gray-500">No Sales Available this time </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mt-8 sm:mt-10 max-w-[85rem] mx-auto">
             {products.map((product) => {
               // Find the best applicable sale for this product
-              const applicableSales = sales.filter(sale => {
+              const applicableSales = sales.filter((sale) => {
                 const matchesProduct = sale.productIds?.includes(product._id);
                 const matchesCategory = sale.categorySlugs?.includes(
-                  typeof product.category === 'string' ? product.category : product.category?.slug || ''
+                  typeof product.category === 'string'
+                    ? product.category
+                    : product.category?.slug || '',
                 );
                 return matchesProduct || matchesCategory;
               });
@@ -660,7 +687,11 @@ export default function SalePage() {
                     variants={product.variants}
                     discount={bestSale?.discountPercent}
                     saleEndsAt={bestSale?.endsAt}
-                    onQuickView={() => setQuickViewProduct(transformProductForQuickView(product, bestSale || undefined))}
+                    onQuickView={() =>
+                      setQuickViewProduct(
+                        transformProductForQuickView(product, bestSale || undefined),
+                      )
+                    }
                     product={product}
                     hideActions={false}
                   />
@@ -688,11 +719,12 @@ export default function SalePage() {
           </DialogHeader>
           <div className="space-y-4">
             <p className="text-sm text-gray-600">
-              Are you sure you want to delete the sale {saleToDelete?.name}? This action cannot be undone.
+              Are you sure you want to delete the sale {saleToDelete?.name}? This action cannot be
+              undone.
             </p>
             <div className="flex justify-end gap-3">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={() => {
                   setDeleteDialogOpen(false);
                   setSaleToDelete(null);
@@ -700,10 +732,7 @@ export default function SalePage() {
               >
                 Cancel
               </Button>
-              <Button 
-                variant="destructive" 
-                onClick={deleteSale}
-              >
+              <Button variant="destructive" onClick={deleteSale}>
                 Delete Sale
               </Button>
             </div>
@@ -787,7 +816,9 @@ export default function SalePage() {
               {/* Selected Products */}
               {selectedProductIds.length > 0 && (
                 <div>
-                  <h3 className="font-semibold mb-3">Selected Products ({selectedProductIds.length})</h3>
+                  <h3 className="font-semibold mb-3">
+                    Selected Products ({selectedProductIds.length})
+                  </h3>
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                     {selectedProductIds.map((id) => {
                       const prod = allProducts.find((ap) => ap._id === id);
@@ -815,7 +846,9 @@ export default function SalePage() {
                           />
                           <div className="p-2">
                             <p className="text-sm font-medium line-clamp-2">{prod.name}</p>
-                            <p className="text-xs text-gray-500 mt-1">Rs. {prod.price.toFixed(2)}</p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              Rs. {prod.price.toFixed(2)}
+                            </p>
                           </div>
                         </div>
                       );
@@ -838,9 +871,7 @@ export default function SalePage() {
                               key={p._id}
                               onClick={() =>
                                 setSelectedProductIds((prev) =>
-                                  checked
-                                    ? prev.filter((id) => id !== p._id)
-                                    : [...prev, p._id],
+                                  checked ? prev.filter((id) => id !== p._id) : [...prev, p._id],
                                 )
                               }
                               className={`relative border rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition ${
@@ -850,7 +881,11 @@ export default function SalePage() {
                               {checked && (
                                 <div className="absolute top-2 left-2 z-10 bg-[var(--color-logo)] text-white rounded-full p-1">
                                   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                    <path
+                                      fillRule="evenodd"
+                                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                      clipRule="evenodd"
+                                    />
                                   </svg>
                                 </div>
                               )}
@@ -863,13 +898,17 @@ export default function SalePage() {
                               />
                               <div className="p-2">
                                 <p className="text-sm font-medium line-clamp-2">{p.name}</p>
-                                <p className="text-xs text-gray-500 mt-1">Rs. {p.price.toFixed(2)}</p>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  Rs. {p.price.toFixed(2)}
+                                </p>
                               </div>
                             </div>
                           );
                         })
                       ) : (
-                        <p className="text-gray-500 text-sm col-span-full text-center py-8">No products found.</p>
+                        <p className="text-gray-500 text-sm col-span-full text-center py-8">
+                          No products found.
+                        </p>
                       )}
                     </div>
                   </ScrollArea>
@@ -878,7 +917,14 @@ export default function SalePage() {
 
               {/* Action Buttons */}
               <div className="flex justify-end  gap-3 pt-4 border-t">
-                <Button variant="outline" className='hover:bg-(--color-logo)' onClick={() => { resetForm(); setEditDialogOpen(false); }}>
+                <Button
+                  variant="outline"
+                  className="hover:bg-(--color-logo)"
+                  onClick={() => {
+                    resetForm();
+                    setEditDialogOpen(false);
+                  }}
+                >
                   Cancel
                 </Button>
                 <Button
