@@ -25,11 +25,10 @@ export async function middleware(request: NextRequest) {
     }
 
     // Verify admin privileges from JWT token
-    const userData = token.user as { role?: string; isAdmin?: boolean } | undefined;
-    const isAdmin = userData?.isAdmin || 
-                   userData?.role === 'admin' || 
-                   userData?.role === 'dev admin';
-    const isOrderAdmin = userData?.role === 'order admin';
+    const isAdmin = token.isAdmin || 
+                   token.role === 'admin' || 
+                   token.role === 'dev admin';
+    const isOrderAdmin = token.role === 'order admin';
 
     // Block access to admin routes for non-admin users
     if (!isAdmin && !isOrderAdmin) {
