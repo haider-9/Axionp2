@@ -20,6 +20,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import Loading from '@/loading';
 import Image from 'next/image';
 import { toast } from 'sonner';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 interface Product {
   _id: string;
@@ -72,7 +73,7 @@ export default function CouponsManagement() {
   const [applicationType, setApplicationType] = useState<'all' | 'categories' | 'products'>('all');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
-  const [expiresAt, setExpiresAt] = useState('');
+  const [expiresAt, setExpiresAt] = useState<Date | undefined>(undefined);
   const [usageLimit, setUsageLimit] = useState<number>(1);
   const [submitting, setSubmitting] = useState(false);
   
@@ -138,7 +139,7 @@ export default function CouponsManagement() {
     setApplicationType('all');
     setSelectedCategories([]);
     setSelectedProducts([]);
-    setExpiresAt('');
+    setExpiresAt(undefined);
     setUsageLimit(1);
     setEditingCoupon(null);
     setProductSearchQuery('');
@@ -152,7 +153,7 @@ export default function CouponsManagement() {
     setApplicationType(coupon.applicationType);
     setSelectedCategories(coupon.categories);
     setSelectedProducts(coupon.products);
-    setExpiresAt(new Date(coupon.expiresAt).toISOString().slice(0, 16));
+    setExpiresAt(new Date(coupon.expiresAt));
     setUsageLimit(coupon.usageLimit);
     setDialogOpen(true);
   };
@@ -174,7 +175,7 @@ export default function CouponsManagement() {
       return;
     }
 
-    if (new Date(expiresAt) <= new Date()) {
+    if (expiresAt <= new Date()) {
       toast.error('Expiry date must be in the future');
       return;
     }
@@ -197,7 +198,7 @@ export default function CouponsManagement() {
       applicationType,
       categories: applicationType === 'categories' ? selectedCategories : [],
       products: applicationType === 'products' ? selectedProducts : [],
-      expiresAt,
+      expiresAt: expiresAt.toISOString(),
       usageLimit
     };
 
@@ -311,7 +312,7 @@ export default function CouponsManagement() {
               Add Coupon
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[90vh] w-[95vw]">
+              <DialogContent className="max-w-[80vw] max-h-[80vh] w-full sm:max-w-4xl">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 <Ticket className="w-5 h-5" />
@@ -353,12 +354,10 @@ export default function CouponsManagement() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="expires">Expires At *</Label>
-                    <Input
-                      id="expires"
-                      type="datetime-local"
-                      value={expiresAt}
-                      onChange={(e) => setExpiresAt(e.target.value)}
-                      min={new Date().toISOString().slice(0, 16)}
+                    <DateTimePicker
+                      date={expiresAt}
+                      onDateChange={setExpiresAt}
+                      placeholder="Select expiry date and time"
                     />
                   </div>
                   <div className="space-y-2">

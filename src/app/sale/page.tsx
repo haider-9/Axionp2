@@ -20,6 +20,7 @@ import ProductCard from '@/components/ProductCard';
 import Image from 'next/image';
 import QuickView from '@/components/QuickView';
 import { toast } from 'sonner';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 interface ProductVariant {
   name: string;
@@ -73,7 +74,7 @@ export default function SalePage() {
   const [query, setQuery] = useState('');
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [name, setName] = useState('');
-  const [endsAt, setEndsAt] = useState('');
+  const [endsAt, setEndsAt] = useState<Date | undefined>(undefined);
   const [discountPercent, setDiscountPercent] = useState<number | ''>(0);
   const [submitting, setSubmitting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -251,7 +252,7 @@ export default function SalePage() {
   const resetForm = () => {
     setSelectedProductIds([]);
     setName('');
-    setEndsAt('');
+    setEndsAt(undefined);
     setDiscountPercent(0);
     setIsEditing(false);
     setEditingSaleId(null);
@@ -264,7 +265,7 @@ export default function SalePage() {
     setEditingSaleId(saleToEdit._id);
     setName(saleToEdit.name);
     setSelectedProductIds(saleToEdit.productIds || []);
-    setEndsAt(saleToEdit.endsAt ? new Date(saleToEdit.endsAt).toISOString().slice(0, 16) : '');
+    setEndsAt(saleToEdit.endsAt ? new Date(saleToEdit.endsAt) : undefined);
     setDiscountPercent(saleToEdit.discountPercent || 0);
     setEditDialogOpen(true);
   };
@@ -278,8 +279,8 @@ export default function SalePage() {
       setSubmitting(true);
       try {
         const body = isEditing
-          ? { _id: editingSaleId, name, productIds: selectedProductIds, endsAt, discountPercent }
-          : { name, productIds: selectedProductIds, endsAt, discountPercent };
+          ? { _id: editingSaleId, name, productIds: selectedProductIds, endsAt: endsAt?.toISOString(), discountPercent }
+          : { name, productIds: selectedProductIds, endsAt: endsAt?.toISOString(), discountPercent };
 
         const res = await fetch('/api/sale', {
           method,
@@ -384,7 +385,7 @@ export default function SalePage() {
                   Add New Sale
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-7xl max-h-[90vh] w-[95vw]">
+              <DialogContent className="max-w-[80vw] max-h-[80vh] w-full sm:max-w-4xl">
                 <DialogHeader>
                   <DialogTitle>{isEditing ? 'Edit Sale' : 'Configure Sale'}</DialogTitle>
                 </DialogHeader>
@@ -432,11 +433,10 @@ export default function SalePage() {
                       </div>
                       <div>
                         <h3 className="font-semibold mb-2">Ends At</h3>
-                        <input
-                          type="datetime-local"
-                          value={endsAt}
-                          onChange={(e) => setEndsAt(e.target.value)}
-                          className="w-full border rounded-lg px-3 py-2"
+                        <DateTimePicker
+                          date={endsAt}
+                          onDateChange={setEndsAt}
+                          placeholder="Select end date and time"
                         />
                       </div>
                     </div>
@@ -742,7 +742,7 @@ export default function SalePage() {
 
       {/* Edit Sale Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="max-w-7xl max-h-[90vh] w-[95vw]">
+              <DialogContent className="max-w-[80vw] max-h-[80vh] w-full sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>Edit Sale</DialogTitle>
           </DialogHeader>
@@ -789,11 +789,10 @@ export default function SalePage() {
                 </div>
                 <div>
                   <h3 className="font-semibold mb-2">Ends At</h3>
-                  <input
-                    type="datetime-local"
-                    value={endsAt}
-                    onChange={(e) => setEndsAt(e.target.value)}
-                    className="w-full border rounded-lg px-3 py-2"
+                  <DateTimePicker
+                    date={endsAt}
+                    onDateChange={setEndsAt}
+                    placeholder="Select end date and time"
                   />
                 </div>
               </div>
