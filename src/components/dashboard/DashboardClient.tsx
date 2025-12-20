@@ -13,6 +13,7 @@ import {
   Briefcase,
   Home,
   User,
+  Ticket,
 } from 'lucide-react';
 
 import DashboardOverview from '@/components/dashboard/DashboardOverview';
@@ -20,6 +21,7 @@ import OrdersManagement from '@/components/dashboard/OrdersManagement';
 import ProductsManagement from '@/components/dashboard/ProductsManagement';
 import BlogsManagement from '@/components/dashboard/BlogsManagement';
 import ProjectManagement from '@/components/dashboard/ProjectManagement';
+import CouponsManagement from '@/components/dashboard/CouponsManagement';
 import { DashboardData } from '@/lib/actions/dashboard';
 import Loading from '@/loading';
 
@@ -126,6 +128,7 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
     { icon: BarChart3, label: 'Dashboard', key: 'dashboard' },
     { icon: ShoppingCart, label: 'Order', key: 'orders' },
     { icon: Package, label: 'Product', key: 'products' },
+    { icon: Ticket, label: 'Coupons', key: 'coupons' },
     { icon: FileText, label: 'Blogs', key: 'blogs' },
     { icon: Briefcase, label: 'Projects', key: 'projects' },
     { icon: LogOut, label: 'Logout', key: 'logout' },
@@ -280,6 +283,7 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
           )}
           {activeTab === 'orders' && <OrdersManagement isOrderAdmin={isOrderAdmin} />}
           {activeTab === 'products' && !isOrderAdmin && <ProductsManagement />}
+          {activeTab === 'coupons' && !isOrderAdmin && <CouponsManagement />}
           {activeTab === 'blogs' && <BlogsManagement />}
           {activeTab === 'projects' && <ProjectManagement />}
         </div>

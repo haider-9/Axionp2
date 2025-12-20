@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { formatPhoneNumber, getImageUrl } from '@/lib/utils';
 import Image from 'next/image';
 import { toast } from 'sonner';
+import CouponDialog from '@/components/CouponDialog';
 import {
   Dialog,
   DialogContent,
@@ -48,6 +49,10 @@ const OrderGeneratePage = () => {
     city: '',
     postalCode: '',
   });
+  
+  // Coupon state
+  const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
+  const [discountAmount, setDiscountAmount] = useState(0);
 
   // Check authentication and pre-fill user data
   useEffect(() => {
@@ -77,6 +82,23 @@ const OrderGeneratePage = () => {
 
   const validateForm = () => {
     return Object.values(customerDetails).every((value) => value.trim() !== '');
+  };
+
+  // Handle coupon application
+  const handleCouponApplied = (couponData: any) => {
+    if (couponData) {
+      setAppliedCoupon(couponData);
+      setDiscountAmount(couponData.discountAmount || 0);
+    } else {
+      setAppliedCoupon(null);
+      setDiscountAmount(0);
+    }
+  };
+
+  // Calculate final total with discount
+  const getFinalTotal = () => {
+    const subtotal = getTotalPrice();
+    return Math.max(0, subtotal - discountAmount);
   };
 
   const handlePayNow = () => {
@@ -112,9 +134,12 @@ const OrderGeneratePage = () => {
       },
       paymentMethod: paymentMethod === 'easypaisa' ? 'easypaisa' : 'Bank Transfer',
       itemsPrice: getTotalPrice(),
+      discountAmount: discountAmount,
+      couponCode: appliedCoupon?.coupon?.code || null,
+      couponId: appliedCoupon?.coupon?._id || null,
       shippingPrice: 0,
       taxPrice: 0,
-      totalPrice: getTotalPrice(),
+      totalPrice: getFinalTotal(),
       customerEmail: customerDetails.email,
       isPaid: true,
       paidAt: new Date().toISOString(),
@@ -136,7 +161,20 @@ const OrderGeneratePage = () => {
 
     toast.promise(orderPromise, {
       loading: 'Processing your order...',
-      success: () => {
+      success: async (result) => {
+        // Mark coupon as used if one was applied
+        if (appliedCoupon?.coupon?._id) {
+          try {
+            await fetch('/api/coupons/use', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ couponId: appliedCoupon.coupon._id })
+            });
+          } catch (error) {
+            console.error('Failed to mark coupon as used:', error);
+          }
+        }
+        
         clearCart();
         setShowPaymentDialog(false);
         return 'Order placed successfully!';
@@ -470,13 +508,32 @@ const OrderGeneratePage = () => {
                 <span>Subtotal:</span>
                 <span>Rs. {getTotalPrice().toLocaleString()}</span>
               </div>
+              
+              {/* Coupon Section */}
+              <div className="flex justify-between items-center">
+                <span>Coupon:</span>
+                <CouponDialog 
+                  cartItems={cartItems}
+                  totalAmount={getTotalPrice()}
+                  onCouponApplied={handleCouponApplied}
+                />
+              </div>
+              
+              {/* Show applied coupon discount */}
+              {appliedCoupon && discountAmount > 0 && (
+                <div className="flex justify-between text-green-600">
+                  <span>Discount ({appliedCoupon.coupon.code}):</span>
+                  <span>-Rs. {discountAmount.toLocaleString()}</span>
+                </div>
+              )}
+              
               <div className="flex justify-between">
                 <span>Shipping:</span>
                 <span>Free</span>
               </div>
               <div className="flex justify-between font-bold text-lg border-t pt-2">
                 <span>Total:</span>
-                <span className="text-[var(--color-logo)]">{getTotalPrice().toLocaleString()}</span>
+                <span className="text-[var(--color-logo)]">Rs. {getFinalTotal().toLocaleString()}</span>
               </div>
             </div>
 
@@ -556,11 +613,25 @@ const OrderGeneratePage = () => {
 
               {/* Total */}
               <div className="mt-4 p-4 border border-gray-300 rounded-lg bg-white">
-                <div className="flex justify-between items-center">
-                  <span className="font-semibold text-gray-900">Total Amount</span>
-                  <span className="text-lg font-bold text-gray-900">
-                    Rs. {getTotalPrice().toLocaleString()}
-                  </span>
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-700">Subtotal:</span>
+                    <span className="text-gray-900">Rs. {getTotalPrice().toLocaleString()}</span>
+                  </div>
+                  
+                  {appliedCoupon && discountAmount > 0 && (
+                    <div className="flex justify-between items-center text-green-600">
+                      <span>Discount ({appliedCoupon.coupon.code}):</span>
+                      <span>-Rs. {discountAmount.toLocaleString()}</span>
+                    </div>
+                  )}
+                  
+                  <div className="flex justify-between items-center border-t pt-2">
+                    <span className="font-semibold text-gray-900">Total Amount</span>
+                    <span className="text-lg font-bold text-gray-900">
+                      Rs. {getFinalTotal().toLocaleString()}
+                    </span>
+                  </div>
                 </div>
               </div>
 
