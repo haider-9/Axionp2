@@ -98,14 +98,30 @@ const Header = () => {
   useEffect(() => {
     // Hardcoded subcategories mapping
     const subcategoriesMap: Record<string, string[]> = {
-      'aluminum-profile': ['LED Strips', 'Corner Profiles', 'Surface Mount', 'Recessed Profiles'],
-      'fancy-lights': ['Chandeliers', 'Pendant Lights', 'Wall Sconces', 'Decorative Lamps'],
-      'indoor-lighting': ['Ceiling Lights', 'Table Lamps', 'Floor Lamps', 'Recessed Lighting'],
-      'office-lighting': ['Panel Lights', 'Desk Lamps', 'Track Lighting', 'Task Lighting'],
-      'outdoor-lighting': ['Garden Lights', 'Pathway Lights', 'Flood Lights', 'Wall Lights'],
-      'silicon-profile': ['Flexible Strips', 'Neon Flex', 'Waterproof Profiles', 'RGB Strips'],
-      'solar-lighting': ['Solar Garden Lights', 'Solar Street Lights', 'Solar Flood Lights', 'Solar Path Lights'],
-      'swimming-pool-fountains': ['Pool Lights', 'Underwater Lights', 'Fountain Lights', 'Color Changing Lights'],
+      'indoor-lighting': [
+        'Ceiling Lights',
+        'Wall Lights',
+        'Table Lamps',
+        'Floor Lamps',
+        'Chandeliers',
+        'Pendant Lights',
+        'Smart Indoor Lights',
+      ],
+      'outdoor-lighting': [
+        'Garden Lights',
+        'Wall Mount Lights',
+        'Pathway Lights',
+        'Flood Lights',
+        'Security Lights',
+        'String Lights',
+      ],
+      'solar-lighting': [
+        'Solar Panels',
+        'Solar Street Lights',
+        'Solar Garden Lights',
+        'Solar Flood Lights',
+        'Solar Accessories',
+      ],
     };
 
     const fetchCategories = async () => {
@@ -113,11 +129,13 @@ const Header = () => {
         const response = await fetch('/api/categories');
         const data = await response.json();
         if (data.success) {
-          // Add hardcoded subcategories to each category
-          const categoriesWithSubs = data.data.map((cat: { _id: string; name: string; slug: string }) => ({
-            ...cat,
-            subcategories: subcategoriesMap[cat.slug] || []
-          }));
+          // Add hardcoded subcategories to each category and filter out categories without subcategories
+          const categoriesWithSubs = data.data
+            .map((cat: { _id: string; name: string; slug: string }) => ({
+              ...cat,
+              subcategories: subcategoriesMap[cat.slug] || []
+            }))
+            .filter((cat: { subcategories: string[] }) => cat.subcategories.length > 0);
           setCategories(categoriesWithSubs);
         }
       } catch (error) {
