@@ -49,36 +49,6 @@ export default function NewProductPage() {
   const [availableSubcats, setAvailableSubcats] = useState<string[]>([]);
   const [selectedSubcats, setSelectedSubcats] = useState<string[]>([]);
 
-  // Predefined subcategories map for known categories
-  const PREDEFINED_SUBCATEGORIES: Record<string, string[]> = {
-    'indoor lighting': [
-      'Ceiling Lights',
-      'Wall Lights',
-      'Table Lamps',
-      'Floor Lamps',
-      'Chandeliers',
-      'Pendant Lights',
-      'Smart Indoor Lights',
-    ],
-
-    'outdoor lighting': [
-      'Garden Lights',
-      'Wall Mount Lights',
-      'Pathway Lights',
-      'Flood Lights',
-      'Security Lights',
-      'String Lights',
-    ],
-
-    'solar lighting': [
-      'Solar Panels',
-      'Solar Street Lights',
-      'Solar Garden Lights',
-      'Solar Flood Lights',
-      'Solar Accessories',
-    ],
-  };
-
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [variants, setVariants] = useState<Variant[]>([]);
@@ -133,25 +103,7 @@ export default function NewProductPage() {
 
     if (field === 'category' && typeof value === 'string') {
       const found = categories.find((c) => c.name === value || c.slug === value);
-      // Normalize key
-      const key = (found?.slug || found?.name || value).toString().toLowerCase().trim();
-      // Try direct match
-      let mapped = PREDEFINED_SUBCATEGORIES[key];
-      // Fallback: include-based heuristics
-      if (!mapped) {
-        if (key.includes('indoor'))
-          mapped =
-            PREDEFINED_SUBCATEGORIES['indoor'] || PREDEFINED_SUBCATEGORIES['indoor lighting'];
-        else if (key.includes('outdoor'))
-          mapped =
-            PREDEFINED_SUBCATEGORIES['outdoor'] || PREDEFINED_SUBCATEGORIES['outdoor lighting'];
-        else if (key.includes('solar'))
-          mapped = PREDEFINED_SUBCATEGORIES['solar'] || PREDEFINED_SUBCATEGORIES['solar lighting'];
-        else if (key.includes('light')) mapped = PREDEFINED_SUBCATEGORIES['lighting'];
-      }
-      const subcats = (
-        mapped && Array.isArray(mapped) ? mapped : found?.subcategories || []
-      ).filter(Boolean);
+      const subcats = found?.subcategories || [];
       setAvailableSubcats(subcats);
       setSelectedSubcats([]);
     }

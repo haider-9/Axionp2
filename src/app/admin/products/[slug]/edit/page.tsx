@@ -54,34 +54,6 @@ interface Product {
   };
 }
 
-// Predefined subcategories map for known categories (module scope so hooks don't depend on it)
-const PREDEFINED_SUBCATEGORIES: Record<string, string[]> = {
-  'indoor lighting': [
-    'Ceiling Lights',
-    'Wall Lights',
-    'Table Lamps',
-    'Floor Lamps',
-    'Chandeliers',
-    'Pendant Lights',
-    'Smart Indoor Lights',
-  ],
-  'outdoor lighting': [
-    'Garden Lights',
-    'Wall Mount Lights',
-    'Pathway Lights',
-    'Flood Lights',
-    'Security Lights',
-    'String Lights',
-  ],
-  'solar lighting': [
-    'Solar Panels',
-    'Solar Street Lights',
-    'Solar Garden Lights',
-    'Solar Flood Lights',
-    'Solar Accessories',
-  ],
-};
-
 export default function EditProductPage() {
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -174,23 +146,7 @@ export default function EditProductPage() {
         (c) => c.name === formData.category || c.slug === formData.category,
       );
       if (found) {
-        const key = (found.slug || found.name).toLowerCase().trim();
-        let mapped = PREDEFINED_SUBCATEGORIES[key];
-        if (!mapped) {
-          if (key.includes('indoor'))
-            mapped =
-              PREDEFINED_SUBCATEGORIES['indoor'] || PREDEFINED_SUBCATEGORIES['indoor lighting'];
-          else if (key.includes('outdoor'))
-            mapped =
-              PREDEFINED_SUBCATEGORIES['outdoor'] || PREDEFINED_SUBCATEGORIES['outdoor lighting'];
-          else if (key.includes('solar'))
-            mapped =
-              PREDEFINED_SUBCATEGORIES['solar'] || PREDEFINED_SUBCATEGORIES['solar lighting'];
-          else if (key.includes('light')) mapped = PREDEFINED_SUBCATEGORIES['lighting'];
-        }
-        const subcats = (
-          mapped && Array.isArray(mapped) ? mapped : found.subcategories || []
-        ).filter(Boolean);
+        const subcats = found.subcategories || [];
         setAvailableSubcats(subcats);
       }
     }

@@ -96,47 +96,13 @@ const Header = () => {
 
   // Fetch categories on mount
   useEffect(() => {
-    // Hardcoded subcategories mapping
-    const subcategoriesMap: Record<string, string[]> = {
-      'indoor-lighting': [
-        'Ceiling Lights',
-        'Wall Lights',
-        'Table Lamps',
-        'Floor Lamps',
-        'Chandeliers',
-        'Pendant Lights',
-        'Smart Indoor Lights',
-      ],
-      'outdoor-lighting': [
-        'Garden Lights',
-        'Wall Mount Lights',
-        'Pathway Lights',
-        'Flood Lights',
-        'Security Lights',
-        'String Lights',
-      ],
-      'solar-lighting': [
-        'Solar Panels',
-        'Solar Street Lights',
-        'Solar Garden Lights',
-        'Solar Flood Lights',
-        'Solar Accessories',
-      ],
-    };
-
     const fetchCategories = async () => {
       try {
         const response = await fetch('/api/categories');
         const data = await response.json();
         if (data.success) {
-          // Add hardcoded subcategories to each category and filter out categories without subcategories
-          const categoriesWithSubs = data.data
-            .map((cat: { _id: string; name: string; slug: string }) => ({
-              ...cat,
-              subcategories: subcategoriesMap[cat.slug] || []
-            }))
-            .filter((cat: { subcategories: string[] }) => cat.subcategories.length > 0);
-          setCategories(categoriesWithSubs);
+          // Categories now come with subcategories from the database
+          setCategories(data.data || []);
         }
       } catch (error) {
         console.error('Failed to fetch categories:', error);
@@ -241,52 +207,54 @@ const Header = () => {
                         </Link>
                       </HoverCardTrigger>
                       <HoverCardContent 
-                        className="w-[900px] p-6" 
+                        className="w-[800px] max-h-[70vh] p-0 bg-white shadow-xl border border-gray-200 rounded-lg overflow-hidden" 
                         align="start"
-                        sideOffset={8}
+                        sideOffset={12}
                       >
-                        <ScrollArea className="max-h-[500px]">
-                          <div className="grid grid-cols-4 gap-8 pr-4">
-                            {categories.length > 0 ? (
-                              categories.map((category) => (
-                                <div key={category._id} className="space-y-3">
-                                  <Link
-                                    href={`/products?category=${category.slug}`}
-                                    className="font-bold text-[var(--color-logo)] hover:text-[#0077B6] block transition-colors text-base mb-2"
-                                  >
-                                    {category.name}
-                                  </Link>
-                                  {category.subcategories && category.subcategories.length > 0 && (
-                                    <ul className="space-y-2 pl-0">
-                                      {category.subcategories.map((subcategory: string, idx: number) => (
-                                        <li key={idx}>
-                                          <Link
-                                            href={`/products?category=${category.slug}&subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`}
-                                            className="text-sm text-slate-600 hover:text-[var(--color-logo)] block transition-colors pl-3 border-l-2 border-transparent hover:border-[var(--color-logo)] py-1"
-                                          >
-                                            {subcategory}
-                                          </Link>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  )}
+                        <div className="p-4 pb-0">
+                          <ScrollArea className="h-[50vh] w-full">
+                            <div className="grid grid-cols-4 gap-6 pr-4 pb-4">
+                              {categories.length > 0 ? (
+                                categories.filter(category => category.subcategories && category.subcategories.length > 0).map((category) => (
+                                  <div key={category._id} className="space-y-2">
+                                    <Link
+                                      href={`/products?category=${category.slug}`}
+                                      className="font-semibold text-[var(--color-logo)] hover:text-[#0077B6] block transition-colors text-sm mb-3 pb-1 border-b border-gray-100"
+                                    >
+                                      {category.name}
+                                    </Link>
+                                    {category.subcategories && category.subcategories.length > 0 && (
+                                      <ul className="space-y-1 pl-0">
+                                        {category.subcategories.map((subcategory: string, idx: number) => (
+                                          <li key={idx}>
+                                            <Link
+                                              href={`/products?category=${category.slug}&subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`}
+                                              className="text-xs text-slate-600 hover:text-[var(--color-logo)] hover:bg-gray-50 block transition-all duration-200 px-2 py-1.5 rounded-md"
+                                            >
+                                              {subcategory}
+                                            </Link>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    )}
+                                  </div>
+                                ))
+                              ) : (
+                                <div className="col-span-4 text-center text-gray-500 py-8">
+                                  No categories available
                                 </div>
-                              ))
-                            ) : (
-                              <div className="col-span-3 text-center text-gray-500 py-4">
-                                No categories available
-                              </div>
-                            )}
-                          </div>
-                        </ScrollArea>
+                              )}
+                            </div>
+                          </ScrollArea>
+                        </div>
                         {categories.length > 0 && (
-                          <div className="mt-4 pt-4 border-t border-gray-200">
+                          <div className="p-4 pt-0 border-t border-gray-200 bg-gray-50">
                             <Link
                               href="/products"
-                              className="text-sm font-semibold text-[#0077B6] hover:text-[var(--color-logo)] flex items-center justify-center gap-1 transition-colors"
+                              className="text-sm font-medium text-[#0077B6] hover:text-[var(--color-logo)] flex items-center justify-center gap-1 transition-colors py-2 hover:bg-white rounded-md"
                             >
                               View All Products
-                              <ChevronRight size={16} />
+                              <ChevronRight size={14} />
                             </Link>
                           </div>
                         )}
@@ -692,7 +660,7 @@ const Header = () => {
                       Browse by Category
                     </h3>
                     <div className="grid grid-cols-2 gap-3">
-                      {categories.map((category) => (
+                      {categories.filter(category => category.subcategories && category.subcategories.length > 0).map((category) => (
                         <div key={category._id} className="space-y-2">
                           <button
                             className="w-full text-left p-2 rounded-lg hover:bg-[#2CA6A4]/10 font-semibold text-[var(--color-logo)]"
@@ -766,18 +734,18 @@ const Header = () => {
                   )}
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-80 p-4" align="end">
-                <DropdownMenuLabel style={{ color: '#0C1E33' }}>Shopping Cart</DropdownMenuLabel>
-                <DropdownMenuSeparator style={{ backgroundColor: '#a5afc2' }} />
+              <DropdownMenuContent className="w-80 p-3 bg-white shadow-xl border border-gray-200 rounded-lg" align="end" sideOffset={8}>
+                <DropdownMenuLabel className="text-[#0C1E33] font-semibold text-base pb-2">Shopping Cart</DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-gray-200 mb-3" />
 
-                <div className="space-y-3 max-h-64 overflow-y-auto">
+                <div className="space-y-2 max-h-64 overflow-y-auto">
                   {cartItems.length === 0 ? (
-                    <p className="text-center py-4 text-gray-500">Your cart is empty</p>
+                    <p className="text-center py-8 text-gray-500">Your cart is empty</p>
                   ) : (
                     cartItems.map((item, index) => (
                       <div
                         key={`${item._id}-${item.color}-${item.size}-${index}`}
-                        className="flex items-center space-x-3 p-2 rounded-lg hover:bg-[#2CA6A4]/10"
+                        className="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50 transition-colors duration-200"
                       >
                         <Image
                           src={getImageUrl(item.image)}
@@ -787,16 +755,16 @@ const Header = () => {
                           className="rounded object-cover"
                         />
                         <div className="flex-1">
-                          <h4 className="font-medium text-sm" style={{ color: '#0C1E33' }}>
+                          <h4 className="font-medium text-sm text-[#0C1E33] line-clamp-1">
                             {item.name}
                           </h4>
-                          <p className="text-xs text-[var(--color-logo)]">
+                          <p className="text-xs text-[var(--color-logo)] font-medium">
                             Rs. {item.price.toLocaleString()} x {item.quantity}
                           </p>
                         </div>
                         <button
                           onClick={() => removeFromCart(item._id)}
-                          className="p-1 hover:bg-red-100 rounded"
+                          className="p-1.5 hover:bg-red-100 rounded-md transition-colors duration-200"
                         >
                           <Trash2 size={14} className="text-red-500" />
                         </button>
@@ -805,34 +773,33 @@ const Header = () => {
                   )}
                 </div>
 
-                <DropdownMenuSeparator style={{ backgroundColor: '#a5afc2' }} />
-                <div className="space-y-3 pt-2">
-                  <div className="flex justify-between items-center">
-                    <span className="font-semibold" style={{ color: '#0C1E33' }}>
-                      Total:
-                    </span>
-                    <span className="font-bold text-lg text-[var(--color-logo)]">
-                      Rs. {getTotalPrice().toLocaleString()}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (!user) {
-                        router.push('/login');
-                        return;
-                      }
-                      router.push('/order/generate');
-                    }}
-                    disabled={cartItems.length === 0}
-                    className="w-full py-2 px-4 rounded-lg text-center transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{
-                      backgroundColor: cartItems.length > 0 ? '#0077B6' : '#ccc',
-                      color: 'white',
-                    }}
-                  >
-                    Pay Now
-                  </button>
-                </div>
+                {cartItems.length > 0 && (
+                  <>
+                    <DropdownMenuSeparator className="bg-gray-200 my-3" />
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center">
+                        <span className="font-semibold text-[#0C1E33]">
+                          Total:
+                        </span>
+                        <span className="font-bold text-lg text-[var(--color-logo)]">
+                          Rs. {getTotalPrice().toLocaleString()}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          if (!user) {
+                            router.push('/login');
+                            return;
+                          }
+                          router.push('/order/generate');
+                        }}
+                        className="w-full py-2.5 px-4 rounded-lg text-center transition-all duration-200 font-medium bg-[#0077B6] hover:bg-[#005a8a] text-white"
+                      >
+                        Pay Now
+                      </button>
+                    </div>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -927,28 +894,32 @@ const ProfileDropdown = ({
           </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-64 p-3 mt-2" align="end">
-        <div className="px-2 py-1.5">
-          <p className="text-sm font-medium"> Welcome {userData?.name}</p>
-          <p className="text-xs text-muted-foreground truncate">{userData?.email}</p>
+      <DropdownMenuContent className="w-64 p-3 bg-white shadow-xl border border-gray-200 rounded-lg" align="end" sideOffset={8}>
+        <div className="px-2 py-2">
+          <p className="text-sm font-semibold text-[#0C1E33]">Welcome {userData?.name}</p>
+          <p className="text-xs text-gray-500 truncate">{userData?.email}</p>
         </div>
 
-        <DropdownMenuSeparator className="my-2" />
+        <DropdownMenuSeparator className="my-3 bg-gray-200" />
 
-        <div className="grid grid-cols-2 gap-2 mb-2">
+        <div className="grid grid-cols-2 gap-2 mb-3">
           {menuItems.map((item) => (
             <Link
               key={item.name}
               href={item.href}
-              className="flex flex-col items-center p-2 rounded-md hover:bg-gray-100 transition-colors"
+              className="flex flex-col items-center p-3 rounded-lg hover:bg-gray-50 transition-all duration-200 group"
             >
-              <div className="p-1.5 bg-gray-100 rounded-full mb-1.5">{item.icon}</div>
-              <span className="text-xs text-center">{item.name}</span>
+              <div className="p-2 bg-gray-100 group-hover:bg-[var(--color-logo)]/10 rounded-full mb-2 transition-colors duration-200">
+                <div className="text-gray-600 group-hover:text-[var(--color-logo)] transition-colors duration-200">
+                  {item.icon}
+                </div>
+              </div>
+              <span className="text-xs text-center font-medium text-gray-700 group-hover:text-[#0C1E33] transition-colors duration-200">{item.name}</span>
             </Link>
           ))}
         </div>
 
-        <DropdownMenuSeparator className="my-2" />
+        <DropdownMenuSeparator className="my-3 bg-gray-200" />
 
         <button
           onClick={async () => {
@@ -971,7 +942,7 @@ const ProfileDropdown = ({
               window.location.href = '/';
             }
           }}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm hover:bg-gray-100 rounded-md transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium hover:bg-red-50 hover:text-red-600 rounded-lg transition-all duration-200 text-gray-700"
         >
           <LogOut size={16} />
           Sign out
