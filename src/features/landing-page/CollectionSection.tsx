@@ -3,120 +3,116 @@ import Image from 'next/image';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 
+const collections = [
+  {
+    name: 'INDOOR LIGHTING',
+    description: 'Modern indoor lighting solutions',
+    image: '/collection-1.jpg',
+    href: '/products?category=indoor-lighting',
+    span: 'md:col-span-2 md:row-span-2', // Large featured
+  },
+  {
+    name: 'OUTDOOR LIGHTING',
+    description: 'Bold lighting for open spaces',
+    image: '/collection-3.jpg',
+    href: '/products?category=outdoor-lighting',
+    span: 'md:col-span-1 md:row-span-2', // Tall
+  },
+  {
+    name: 'SOLAR LIGHTING',
+    description: 'Eco-friendly solar powered lights',
+    image: '/collection-2.jpg',
+    href: '/products?category=solar-lighting',
+    span: 'md:col-span-1 md:row-span-1', // Small
+  },
+  {
+    name: 'OFFICE LIGHTING',
+    description: 'Professional workspace lighting',
+    image: '/office.webp',
+    href: '/products?category=office-lighting',
+    span: 'md:col-span-1 md:row-span-1', // Small
+  },
+  {
+    name: 'FANCY LIGHTS',
+    description: 'Decorative and artistic lights',
+    image: '/fancy.jpeg',
+    href: '/products?category=fancy-lights',
+    span: 'md:col-span-2 md:row-span-1', // Wide
+  },
+  {
+    name: 'SWIMMING POOL & FOUNTAINS',
+    description: 'Waterproof pool illumination',
+    image: '/poll.jpg',
+    href: '/products?category=swimming-pool-fountains',
+    span: 'md:col-span-1 md:row-span-1', // Small
+  },
+  {
+    name: 'SILICON PROFILE',
+    description: 'Flexible silicon lighting',
+    image: '/silicon.png',
+    href: '/products?category=aluminum-silicon-profile',
+    span: 'md:col-span-1 md:row-span-1', // Small
+  },
+];
+
 export default function Collections() {
   return (
     <section className="py-8 sm:py-12">
       {/* Heading */}
       <div className="text-center mb-6 sm:mb-8 px-4">
         <h2 className="text-2xl sm:text-3xl font-bold">
-          <span className="text-black">Explore Our Lightning</span>
+          <span className="text-black">Explore Our Lighting</span>
           <span className="text-black"> Collections</span>
         </h2>
         <p className="text-sm sm:text-base text-gray-600 mt-2">
-          From modern neon art to eco-friendly outdoor illumination
+          From modern indoor designs to eco-friendly outdoor illumination
         </p>
       </div>
 
-      {/* Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mx-auto px-4 sm:px-6 max-w-7xl">
-        {/* Indoor Lighting */}
-        <div className="relative rounded-xl overflow-hidden">
-          <Image
-            src="/collection-1.jpg"
-            alt="Indoor Lighting"
-            width={600}
-            height={400}
-            className="w-full h-48 sm:h-56 md:h-64 object-cover"
-          />
-          <div className="absolute inset-0 bg-black/40"></div>
-          <div className="absolute inset-0 p-4 sm:p-6 flex flex-col justify-between">
-            <div>
-              <h3 className="text-white text-lg sm:text-xl md:text-2xl font-bold">
-                INDOOR LIGHTING
-              </h3>
-              <p className="text-white mt-1 text-xs sm:text-sm md:text-base">
-                Illuminate every corner with elegance.
-              </p>
+      {/* Bento Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-4 auto-rows-[180px] gap-3 sm:gap-4 mx-auto px-4 sm:px-6 max-w-7xl">
+        {collections.map((collection, index) => (
+          <div 
+            key={index} 
+            className={`relative rounded-2xl overflow-hidden group ${collection.span}`}
+          >
+            <Image
+              src={collection.image}
+              alt={collection.name}
+              width={800}
+              height={600}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent group-hover:from-black/80 group-hover:via-black/40 transition-all duration-300"></div>
+            <div className="absolute inset-0 p-4 sm:p-6 flex flex-col justify-end">
+              <div>
+                <h3 className="text-white text-base sm:text-md md:text-lg lg:text-xl font-bold mb-1 sm:mb-2">
+                  {collection.name}
+                </h3>
+                <p className="text-white/90 text-xs sm:text-sm mb-3 sm:mb-4 line-clamp-2">
+                  {collection.description}
+                </p>
 
-              <Link
-                href="/category/indoor-lighting"
-                className="inline-flex items-center bg-white/20 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-full mt-2 sm:mt-4 w-fit h-6 sm:h-8 backdrop-blur-sm transition hover:bg-white/30 group text-xs sm:text-sm"
-              >
-                Explore
-                <ArrowUpRight className="ml-1 sm:ml-2 w-3 h-3 sm:w-4 sm:h-4 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" />
-              </Link>
+                <Link
+                  href={collection.href}
+                  className="inline-flex items-center bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-full backdrop-blur-md transition-all duration-300 text-xs sm:text-sm font-medium group-hover:bg-white group-hover:text-black"
+                >
+                  Explore
+                  <ArrowUpRight className="ml-1 sm:ml-2 w-3 h-3 sm:w-4 sm:h-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
-
-        {/* Solar Lighting */}
-        <div className="relative rounded-xl overflow-hidden">
-          <Image
-            src="/collection-2.jpg"
-            alt="Solar Lighting"
-            width={600}
-            height={400}
-            className="w-full h-48 sm:h-56 md:h-64 object-cover"
-          />
-          <div className="absolute inset-0 bg-black/40"></div>
-          <div className="absolute inset-0 p-4 sm:p-6 flex flex-col justify-between">
-            <div>
-              <h3 className="text-white text-lg sm:text-xl md:text-2xl font-bold">
-                SOLAR LIGHTING
-              </h3>
-              <p className="text-white mt-1 text-xs sm:text-sm md:text-base">
-                Light powered by the sun.
-              </p>
-
-              <Link
-                href="/category/solar-lighting"
-                className="inline-flex items-center bg-white/20 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-full mt-2 sm:mt-4 w-fit h-6 sm:h-8 backdrop-blur-sm transition hover:bg-white/30 group text-xs sm:text-sm"
-              >
-                Explore
-                <ArrowUpRight className="ml-1 sm:ml-2 w-3 h-3 sm:w-4 sm:h-4 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" />
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Outdoor Lighting - Full Width (span 2 cols) */}
-        <div className="relative rounded-xl overflow-hidden md:col-span-2">
-          <Image
-            src="/collection-3.jpg"
-            alt="Outdoor Lighting"
-            width={1200}
-            height={400}
-            className="w-full h-48 sm:h-56 md:h-64 object-cover"
-          />
-          <div className="absolute inset-0 bg-black/40"></div>
-          <div className="absolute inset-0 p-4 sm:p-6 flex flex-col justify-between">
-            <div>
-              <h3 className="text-white text-lg sm:text-xl md:text-2xl font-bold">
-                OUTDOOR LIGHTING
-              </h3>
-              <p className="text-white mt-1 text-xs sm:text-sm md:text-base">
-                Bold lighting for open spaces.
-              </p>
-
-              <Link
-                href="/category/outdoor-lighting"
-                className="inline-flex items-center bg-white/20 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-full mt-2 sm:mt-4 w-fit h-6 sm:h-8 backdrop-blur-sm transition hover:bg-white/30 group text-xs sm:text-sm"
-              >
-                Explore
-                <ArrowUpRight className="ml-1 sm:ml-2 w-3 h-3 sm:w-4 sm:h-4 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" />
-              </Link>
-            </div>
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* Button below grid */}
       <div className="flex items-center justify-center p-4 sm:p-6 mt-2 sm:mt-4">
         <Link
-          href="/category"
+          href="/products"
           className="inline-flex items-center bg-[var(--color-logo)] text-white px-4 py-2 sm:px-6 sm:py-3 rounded-lg font-medium shadow-md transition-colors group text-sm sm:text-base"
         >
-          Explore Collection
+          Explore All Collections
           <span className="ml-2 inline-block transform transition-transform duration-300 group-hover:translate-x-2">
             <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
           </span>

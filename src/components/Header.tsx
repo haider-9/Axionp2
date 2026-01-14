@@ -198,12 +198,13 @@ const Header = () => {
                       <HoverCardTrigger asChild>
                         <Link
                           href={link.href}
-                          className={`relative px-1 py-2 block transition-colors ${isTarget
+                          className={`relative px-1 py-2 flex items-center gap-1 transition-colors ${isTarget
                               ? 'text-[var(--color-logo)] font-semibold'
                               : 'text-slate-700 hover:text-[var(--color-logo)]'
                             }`}
                         >
                           {link.name}
+                          <ChevronDown size={16} className="mt-0.5" />
                         </Link>
                       </HoverCardTrigger>
                       <HoverCardContent 
@@ -215,7 +216,10 @@ const Header = () => {
                           <ScrollArea className="h-[50vh] w-full">
                             <div className="grid grid-cols-4 gap-6 pr-4 pb-4">
                               {categories.length > 0 ? (
-                                categories.filter(category => category.subcategories && category.subcategories.length > 0).map((category) => (
+                                categories
+                                  .filter(category => category.subcategories && category.subcategories.length > 0)
+                                  .filter(category => category.slug !== 'fancy-items')
+                                  .map((category) => (
                                   <div key={category._id} className="space-y-2">
                                     <Link
                                       href={`/products?category=${category.slug}`}
@@ -225,7 +229,7 @@ const Header = () => {
                                     </Link>
                                     {category.subcategories && category.subcategories.length > 0 && (
                                       <ul className="space-y-1 pl-0">
-                                        {category.subcategories.map((subcategory: string, idx: number) => (
+                                        {category.subcategories.slice(0, 4).map((subcategory: string, idx: number) => (
                                           <li key={idx}>
                                             <Link
                                               href={`/products?category=${category.slug}&subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`}
@@ -660,7 +664,10 @@ const Header = () => {
                       Browse by Category
                     </h3>
                     <div className="grid grid-cols-2 gap-3">
-                      {categories.filter(category => category.subcategories && category.subcategories.length > 0).map((category) => (
+                      {categories
+                        .filter(category => category.subcategories && category.subcategories.length > 0)
+                        .filter(category => category.name.toLowerCase() !== 'fancy' && !category.name.toLowerCase().includes('fancy'))
+                        .map((category) => (
                         <div key={category._id} className="space-y-2">
                           <button
                             className="w-full text-left p-2 rounded-lg hover:bg-[#2CA6A4]/10 font-semibold text-[var(--color-logo)]"
@@ -673,7 +680,7 @@ const Header = () => {
                           </button>
                           {category.subcategories && category.subcategories.length > 0 && (
                             <div className="pl-3 space-y-1">
-                              {category.subcategories.map((subcategory: string, idx: number) => (
+                              {category.subcategories.slice(0, 4).map((subcategory: string, idx: number) => (
                                 <button
                                   key={idx}
                                   className="w-full text-left text-sm p-1.5 rounded hover:bg-[#2CA6A4]/5 text-slate-600 hover:text-[var(--color-logo)]"
