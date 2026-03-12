@@ -221,7 +221,7 @@ export default function EditBlogPage() {
     return <Loading />;
   }
 
-  if (!user || user.role !== 'admin') {
+  if (!user || (user.role !== 'admin' && user.role !== 'order admin')) {
     if (typeof window !== 'undefined') {
       router.replace('/');
     }
