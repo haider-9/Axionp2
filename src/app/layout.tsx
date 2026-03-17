@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Poppins } from 'next/font/google';
+import { GoogleAnalytics } from '@next/third-parties/google';
 
 import Layout from '@/components/Layout';
 import { Providers } from './providers';
@@ -61,6 +62,9 @@ export default function RootLayout({
           <Layout>{children}</Layout>
         </Providers>
         <FloatingIcon />
+        {process.env.NEXT_PUBLIC_GA_ID && (
+          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />
+        )}
       </body>
     </html>
   );
