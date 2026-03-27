@@ -26,6 +26,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         return {
           title: `${post.title} | Axion Lighting Solutions`,
           description: post.description || post.excerpt || 'Read our latest blog post about lighting solutions.',
+          alternates: {
+            canonical: `/blog/${slug}`,
+          },
           openGraph: {
             title: post.title,
             description: post.description || post.excerpt || 'Read our latest blog post about lighting solutions.',

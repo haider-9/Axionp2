@@ -1,4 +1,9 @@
 import PageHeader from '@/components/PageHeader';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/privacy-policy' },
+};
 
 export default function PrivacyPolicyPage() {
   return (

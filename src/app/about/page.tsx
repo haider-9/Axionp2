@@ -2,6 +2,12 @@ import PageHeader from '@/components/PageHeader';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Leaf, Lightbulb, Zap, Star, TrendingUp, Eye } from 'lucide-react';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/about' },
+};
+
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-white">

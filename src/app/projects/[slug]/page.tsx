@@ -25,6 +25,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         return {
           title: `${project.title} | Axion Lighting Solutions`,
           description: project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
+          alternates: {
+            canonical: `/projects/${slug}`,
+          },
           openGraph: {
             title: project.title,
             description: project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',

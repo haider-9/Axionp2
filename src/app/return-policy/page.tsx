@@ -1,5 +1,10 @@
 import PageHeader from '@/components/PageHeader';
 import { Package, Clock, CreditCard, AlertCircle } from 'lucide-react';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/return-policy' },
+};
 
 export default function ReturnPolicyPage() {
   return (

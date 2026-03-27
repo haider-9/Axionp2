@@ -1,5 +1,10 @@
 import PageHeader from '@/components/PageHeader';
+import type { Metadata } from 'next';
 // Icons removed as the simplified policy page doesn't use them
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/shipping-policy' },
+};
 
 export default function ShippingPolicyPage() {
   const contactNumber = process.env.NEXT_PUBLIC_CONTACT_BULK_ORDER || '';

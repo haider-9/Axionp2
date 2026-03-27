@@ -31,6 +31,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         return {
           title: `${product.name} | Axion Lighting Solutions`,
           description: product.description?.replace(/<[^>]+>/g, '').substring(0, 160) || 'Premium lighting product from Axion Lighting Solutions.',
+          alternates: {
+            canonical: `/product/${slug}`,
+          },
           openGraph: {
             title: product.name,
             description: product.description?.replace(/<[^>]+>/g, '').substring(0, 160) || 'Premium lighting product from Axion Lighting Solutions.',
