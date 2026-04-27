@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-const desktopImages = ['/hero-section-3.jpg', '/Websitebanner.jpg']; // <-- moved outside
+const desktopImages = ['/Websitebanner.jpg']; // <-- moved outside
 
 const HeroSection = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);

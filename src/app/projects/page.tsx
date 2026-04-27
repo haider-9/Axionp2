@@ -1,6 +1,8 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import PageHeader from '@/components/PageHeader';
+
+// Metadata is set in layout.tsx or a parent server component
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';

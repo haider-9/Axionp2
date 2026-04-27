@@ -5,6 +5,8 @@ import Pagination from '@/components/Pagination';
 import Loading from '@/loading';
 import { useEffect, useState } from 'react';
 
+// Metadata is set in layout.tsx or a parent server component
+
 type ApiBlog = {
   _id: string;
   title: string;

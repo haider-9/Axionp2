@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
+
+// Metadata is set in layout.tsx or a parent server component
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {

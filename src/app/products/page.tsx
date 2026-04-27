@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+
+// Metadata is set in layout.tsx or a parent server component
 import PageHeader from '@/components/PageHeader';
 import Pagination from '@/components/Pagination';
 import ProductCard from '@/components/ProductCard';

@@ -13,6 +13,12 @@ import {
   OnSale as SaleSection,
   TestimonialsSection,
 } from '@/features/landing-page';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Axion Lights Pakistan | Premium LED Lighting Solutions',
+  description: 'Discover premium LED lighting solutions in Pakistan with Axion Lights. Explore indoor, outdoor, and architectural lighting designed for homes and projects.',
+};
 
 export default function App() {
   return (
@@ -35,7 +41,7 @@ export default function App() {
       {/* <TeamSection /> */}
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
         <NewsletterSection />
-                  <SaleDialog />
+                  {/* <SaleDialog /> */}
         
       </div>
     </>

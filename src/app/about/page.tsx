@@ -5,6 +5,8 @@ import { Leaf, Lightbulb, Zap, Star, TrendingUp, Eye } from 'lucide-react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  title: 'About Axion Lights Pakistan | Trusted LED Experts',
+  description: 'Learn about Axion Lights, a trusted LED lighting supplier in Pakistan offering innovative solutions for residential and commercial lighting needs.',
   alternates: { canonical: '/about' },
 };
 
