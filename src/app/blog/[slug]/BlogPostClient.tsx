@@ -14,7 +14,7 @@ interface BlogPostClientProps {
 export default function BlogPostClient({ slug }: BlogPostClientProps) {
   const [post, setPost] = useState<BlogPost | null>(null);
   const [loading, setLoading] = useState(true);
-  const [latestPosts, setLatestPosts] = useState<BlogPost[]>([]);
+  const [latestPosts, setLatestPosts] = useState<any[]>([]);
 
   // Helper function to normalize tags from various formats
   const normalizeTags = (tags: any[]): Array<{ text: string; link: string | null }> => {
@@ -219,9 +219,9 @@ export default function BlogPostClient({ slug }: BlogPostClientProps) {
           <div className="mt-16 mb-12">
             <h3 className="text-2xl font-bold text-black mb-6">Latest Blogs</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {latestPosts.map((latestPost) => (
+              {latestPosts.map((latestPost: any) => (
                 <BlogCard
-                  key={latestPost._id}
+                  key={latestPost._id || latestPost.id}
                   href={`/blog/${latestPost.slug}`}
                   image={latestPost.image}
                   title={latestPost.title}
