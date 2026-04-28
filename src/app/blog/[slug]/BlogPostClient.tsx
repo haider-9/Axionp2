@@ -113,7 +113,7 @@ export default function BlogPostClient({ slug }: BlogPostClientProps) {
           if (result.success && Array.isArray(result.data)) {
             // Filter out current post and get latest 3 published posts
             const latest = result.data
-              .filter((blog: BlogPost) => blog.published && blog.slug !== slug)
+              .filter((blog: any) => blog.published && blog.slug !== slug)
               .slice(0, 3);
             setLatestPosts(latest);
           }
