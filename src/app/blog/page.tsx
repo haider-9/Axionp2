@@ -3,7 +3,7 @@ import PageHeader from '@/components/PageHeader';
 import BlogCard from '@/components/BlogCard';
 import Pagination from '@/components/Pagination';
 import Loading from '@/loading';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 // Metadata is set in layout.tsx or a parent server component
@@ -22,7 +22,7 @@ type ApiBlog = {
   createdAt?: string;
 };
 
-export default function BlogPage() {
+function BlogContent() {
   const searchParams = useSearchParams();
   const tagFilter = searchParams.get('tag');
   
@@ -155,5 +155,13 @@ export default function BlogPage() {
         )}
       </div>
     </>
+  );
+}
+
+export default function BlogPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <BlogContent />
+    </Suspense>
   );
 }
