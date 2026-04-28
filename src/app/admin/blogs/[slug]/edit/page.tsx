@@ -113,7 +113,7 @@ export default function EditBlogPage() {
               
               return null;
             })
-            .filter((tag): tag is { text: string; link: string } => tag !== null && tag.text !== '');
+            .filter((tag: { text: string; link: string } | null): tag is { text: string; link: string } => tag !== null && tag.text !== '');
           
           setTags(formattedTags);
         }
