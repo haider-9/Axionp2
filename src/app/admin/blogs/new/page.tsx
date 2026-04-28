@@ -38,9 +38,10 @@ export default function NewBlogPage() {
     content: '',
     description: '',
     category: '',
-    tags: '',
     published: false,
   });
+  const [tags, setTags] = useState<{ text: string; link: string }[]>([]);
+  const [newTag, setNewTag] = useState({ text: '', link: '' });
   const [markdownContent, setMarkdownContent] = useState('');
   const [coverImage, setCoverImage] = useState<string>('');
   const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
@@ -171,16 +172,13 @@ export default function NewBlogPage() {
 
       // Add form fields
       Object.entries(formData).forEach(([key, value]) => {
-        if (key === 'tags') {
-          const tags = String(value)
-            .split(',')
-            .map((tag) => tag.trim())
-            .filter((tag) => tag);
-          tags.forEach((tag) => formDataToSend.append('tags', tag));
-        } else {
-          formDataToSend.append(key, String(value));
-        }
+        formDataToSend.append(key, String(value));
       });
+
+      // Add tags as JSON
+      if (tags.length > 0) {
+        formDataToSend.append('tags', JSON.stringify(tags));
+      }
 
       if (markdownContent) {
         formDataToSend.append('markdown', markdownContent);
@@ -345,16 +343,75 @@ export default function NewBlogPage() {
               </div>
 
               <div className="space-y-2">
+                <Label htmlFor="category" className="text-sm font-medium text-gray-700">
+                  Category
+                </Label>
+                <Input
+                  id="category"
+                  placeholder="e.g., Technology, Design, Business"
+                  value={formData.category}
+                  onChange={(e) => handleInputChange('category', e.target.value)}
+                  className="w-full"
+                />
+              </div>
+
+              <div className="space-y-2">
                 <Label htmlFor="tags" className="text-sm font-medium text-gray-700">
                   Tags
                 </Label>
-                <Input
-                  id="tags"
-                  placeholder="technology, design, business"
-                  value={formData.tags}
-                  onChange={(e) => handleInputChange('tags', e.target.value)}
-                  className="w-full"
-                />
+                
+                {/* Tag Input Fields */}
+                <div className="space-y-3">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Tag text (e.g., LED Lights)"
+                      value={newTag.text}
+                      onChange={(e) => setNewTag({ ...newTag, text: e.target.value })}
+                      className="flex-1"
+                    />
+                    <Input
+                      placeholder="Tag link (e.g., /products/led)"
+                      value={newTag.link}
+                      onChange={(e) => setNewTag({ ...newTag, link: e.target.value })}
+                      className="flex-1"
+                    />
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        if (newTag.text && newTag.link) {
+                          setTags([...tags, newTag]);
+                          setNewTag({ text: '', link: '' });
+                        }
+                      }}
+                      className="px-4"
+                    >
+                      Add
+                    </Button>
+                  </div>
+                  
+                  {/* Display Added Tags */}
+                  {tags.length > 0 && (
+                    <div className="flex flex-wrap gap-2 p-3 bg-gray-50 rounded-lg">
+                      {tags.map((tag, index) => (
+                        <div
+                          key={index}
+                          className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm border border-blue-200"
+                        >
+                          <span>#{tag.text}</span>
+                          <span className="text-xs text-blue-500">→ {tag.link}</span>
+                          <button
+                            type="button"
+                            onClick={() => setTags(tags.filter((_, i) => i !== index))}
+                            className="hover:text-blue-900"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500">Add tags with custom links (e.g., product pages, categories, external links)</p>
               </div>
             </div>
           </div>

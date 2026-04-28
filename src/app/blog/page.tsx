@@ -4,6 +4,7 @@ import BlogCard from '@/components/BlogCard';
 import Pagination from '@/components/Pagination';
 import Loading from '@/loading';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 
 // Metadata is set in layout.tsx or a parent server component
 
@@ -22,6 +23,9 @@ type ApiBlog = {
 };
 
 export default function BlogPage() {
+  const searchParams = useSearchParams();
+  const tagFilter = searchParams.get('tag');
+  
   const [blogs, setBlogs] = useState<ApiBlog[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -34,7 +38,16 @@ export default function BlogPage() {
         if (res.ok) {
           const json = await res.json();
           if (json?.success && Array.isArray(json?.data)) {
-            setBlogs(json.data.filter((b: ApiBlog) => b.published));
+            let filteredBlogs = json.data.filter((b: ApiBlog) => b.published);
+            
+            // Filter by tag if tag parameter exists
+            if (tagFilter) {
+              filteredBlogs = filteredBlogs.filter((blog: ApiBlog) => 
+                blog.tags?.some(tag => tag.toLowerCase() === tagFilter.toLowerCase())
+              );
+            }
+            
+            setBlogs(filteredBlogs);
           }
         }
       } catch (error) {
@@ -45,7 +58,9 @@ export default function BlogPage() {
     };
 
     fetchBlogs();
-  }, []);
+    // Reset to page 1 when tag filter changes
+    setCurrentPage(1);
+  }, [tagFilter]);
 
   // Calculate pagination
   const totalPages = Math.ceil(blogs.length / blogsPerPage);
@@ -58,6 +73,10 @@ export default function BlogPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const clearTagFilter = () => {
+    window.location.href = '/blog';
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center jutify-center">
@@ -68,10 +87,40 @@ export default function BlogPage() {
 
   return (
     <>
-      <PageHeader title="Our Blogs" subtitle="Insights, updates, and stories from the Axion team" />
+      <PageHeader 
+        title={tagFilter ? `Blogs tagged with "${tagFilter}"` : "Our Blogs"} 
+        subtitle={tagFilter ? `Showing all posts tagged with #${tagFilter}` : "Insights, updates, and stories from the Axion team"} 
+      />
       <div className="max-w-[85rem] mx-auto px-8 sm:px-6">
+        {/* Tag Filter Badge */}
+        {tagFilter && (
+          <div className="mt-6 flex items-center gap-2">
+            <span className="text-sm text-gray-600">Filtered by:</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm font-medium border border-blue-200">
+              #{tagFilter}
+              <button
+                onClick={clearTagFilter}
+                className="ml-1 hover:text-blue-900 transition-colors"
+                aria-label="Clear filter"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        )}
+        
         {blogs.length === 0 ? (
-          <div className="mt-8 text-center text-gray-600">No blog posts found.</div>
+          <div className="mt-8 text-center text-gray-600">
+            {tagFilter ? `No blog posts found with tag "${tagFilter}".` : 'No blog posts found.'}
+            {tagFilter && (
+              <button
+                onClick={clearTagFilter}
+                className="block mx-auto mt-4 text-blue-600 hover:text-blue-800 underline"
+              >
+                View all blogs
+              </button>
+            )}
+          </div>
         ) : (
           <>
             {/* Blog Grid - Responsive */}

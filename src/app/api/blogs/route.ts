@@ -44,6 +44,23 @@ export async function POST(request: NextRequest) {
     await dbConnect();
     const formData = await request.formData();
 
+    // Parse tags - support both old and new format
+    const tagsRaw = formData.getAll('tags');
+    let tags = [];
+
+    if (tagsRaw.length === 1 && typeof tagsRaw[0] === 'string') {
+      try {
+        // New format: JSON string
+        tags = JSON.parse(tagsRaw[0]);
+      } catch {
+        // Old format: single string
+        tags = [tagsRaw[0]];
+      }
+    } else {
+      // Old format: multiple strings
+      tags = tagsRaw;
+    }
+
     const blogData = {
       title: formData.get('title'),
       slug: formData.get('slug'),
@@ -51,7 +68,7 @@ export async function POST(request: NextRequest) {
       description: formData.get('description'),
       excerpt: formData.get('excerpt'),
       author: formData.get('author'),
-      tags: formData.getAll('tags'),
+      tags: tags,
       published: formData.get('published') === 'true',
       image: formData.get('image'),
     };

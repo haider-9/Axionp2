@@ -52,13 +52,31 @@ export async function PUT(
     // Get image URL (already uploaded by frontend)
     const imageUrl = formData.get('image') as string | null;
 
+    // Parse tags - support both old and new format
+    const tagsRaw = formData.getAll('tags');
+    let tags = [];
+
+    if (tagsRaw.length === 1 && typeof tagsRaw[0] === 'string') {
+      try {
+        // New format: JSON string
+        tags = JSON.parse(tagsRaw[0]);
+      } catch {
+        // Old format: single string
+        tags = [tagsRaw[0]];
+      }
+    } else {
+      // Old format: multiple strings
+      tags = tagsRaw;
+    }
+
     const updateData = {
       title: formData.get('title'),
       content: formData.get('content'),
       description: formData.get('description'),
       excerpt: formData.get('excerpt'),
       author: formData.get('author'),
-      tags: formData.getAll('tags'),
+      category: formData.get('category'),
+      tags: tags,
       published: formData.get('published') === 'true',
       ...(imageUrl && { image: imageUrl }), // Only update image if we have a new URL
     };

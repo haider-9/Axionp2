@@ -9,7 +9,13 @@ const blogSchema = new mongoose.Schema(
     excerpt: String,
     image: String,
     author: String,
-    tags: [String],
+    category: String, // Category field
+    tags: [
+      {
+        text: { type: String, required: true },
+        link: { type: String, required: true }
+      }
+    ],
     published: { type: Boolean, default: false },
   },
   { timestamps: true },

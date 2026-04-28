@@ -23,7 +23,8 @@ interface Blog {
   excerpt?: string;
   author?: string;
   image?: string;
-  tags: string[];
+  category?: string;
+  tags: Array<{ text: string; link: string } | string>;
   published: boolean;
 }
 
@@ -42,9 +43,11 @@ export default function EditBlogPage() {
     description: '',
     excerpt: '',
     author: '',
-    tags: '',
+    category: '',
     published: false,
   });
+  const [tags, setTags] = useState<{ text: string; link: string }[]>([]);
+  const [newTag, setNewTag] = useState({ text: '', link: '' });
   const [image, setImage] = useState<string>('');
   const [newImageFile, setNewImageFile] = useState<File | null>(null);
   const tiptapRef = useRef<{ processContentOnSubmit?: () => Promise<string> }>(null);
@@ -64,9 +67,57 @@ export default function EditBlogPage() {
           description: blogData.description || '',
           excerpt: blogData.excerpt || '',
           author: blogData.author || '',
-          tags: blogData.tags?.join(', ') || '',
+          category: blogData.category || '',
           published: blogData.published || false,
         });
+        
+        // Handle tags - support both old (string[]) and new (object[]) format
+        if (blogData.tags && Array.isArray(blogData.tags)) {
+          const formattedTags = blogData.tags
+            .map((tag: any) => {
+              // Case 1: Simple string
+              if (typeof tag === 'string') {
+                return { text: tag, link: '' };
+              }
+              
+              // Case 2: Already has text and link
+              if (tag && typeof tag === 'object' && tag.text) {
+                return { text: tag.text, link: tag.link || '' };
+              }
+              
+              // Case 3: Empty object with only _id (skip)
+              if (tag && typeof tag === 'object' && Object.keys(tag).length === 1 && tag._id) {
+                return null;
+              }
+              
+              // Case 4: Character array object {0: "o", 1: "u", ...}
+              if (tag && typeof tag === 'object') {
+                const keys = Object.keys(tag).filter(k => k !== '_id');
+                
+                if (keys.length === 0) {
+                  return null; // Empty object
+                }
+                
+                const isCharArray = keys.every(k => !isNaN(Number(k)));
+                
+                if (isCharArray) {
+                  // Reconstruct string from character array
+                  const text = keys
+                    .sort((a, b) => Number(a) - Number(b))
+                    .map(k => tag[k])
+                    .join('');
+                  
+                  return { text: text, link: '' };
+                }
+              }
+              
+              return null;
+            })
+            .filter((tag): tag is { text: string; link: string } => tag !== null && tag.text !== '');
+          
+          setTags(formattedTags);
+        }
+        
         setImage(blogData.image || '');
       }
     } catch (error) {
@@ -155,17 +206,13 @@ export default function EditBlogPage() {
 
       // Add form fields
       Object.entries(formData).forEach(([key, value]) => {
-        if (key === 'tags') {
-          // Split tags by comma and add each one
-          const tags = String(value)
-            .split(',')
-            .map((tag) => tag.trim())
-            .filter((tag) => tag);
-          tags.forEach((tag) => formDataToSend.append('tags', tag));
-        } else {
-          formDataToSend.append(key, String(value));
-        }
+        formDataToSend.append(key, String(value));
       });
+
+      // Add tags as JSON
+      if (tags.length > 0) {
+        formDataToSend.append('tags', JSON.stringify(tags));
+      }
 
       // Process editor content and upload images
       let processedContent = formData.content;
@@ -364,14 +411,71 @@ export default function EditBlogPage() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="tags">Tags</Label>
+                      <Label htmlFor="category">Category</Label>
                       <Input
-                        id="tags"
-                        placeholder="technology, design, business"
-                        value={formData.tags}
-                        onChange={(e) => handleInputChange('tags', e.target.value)}
+                        id="category"
+                        placeholder="e.g., Technology, Design"
+                        value={formData.category}
+                        onChange={(e) => handleInputChange('category', e.target.value)}
                       />
                     </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="tags">Tags</Label>
+                    
+                    {/* Tag Input Fields */}
+                    <div className="space-y-3">
+                      <div className="flex gap-2">
+                        <Input
+                          placeholder="Tag text (e.g., LED Lights)"
+                          value={newTag.text}
+                          onChange={(e) => setNewTag({ ...newTag, text: e.target.value })}
+                          className="flex-1"
+                        />
+                        <Input
+                          placeholder="Tag link (e.g., /products/led)"
+                          value={newTag.link}
+                          onChange={(e) => setNewTag({ ...newTag, link: e.target.value })}
+                          className="flex-1"
+                        />
+                        <Button
+                          type="button"
+                          onClick={() => {
+                            if (newTag.text && newTag.link) {
+                              setTags([...tags, newTag]);
+                              setNewTag({ text: '', link: '' });
+                            }
+                          }}
+                          className="px-4"
+                        >
+                          Add
+                        </Button>
+                      </div>
+                      
+                      {/* Display Added Tags */}
+                      {tags.length > 0 && (
+                        <div className="flex flex-wrap gap-2 p-3 bg-gray-50 rounded-lg">
+                          {tags.map((tag, index) => (
+                            <div
+                              key={index}
+                              className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm border border-blue-200"
+                            >
+                              <span>#{tag.text}</span>
+                              <span className="text-xs text-blue-500">→ {tag.link}</span>
+                              <button
+                                type="button"
+                                onClick={() => setTags(tags.filter((_, i) => i !== index))}
+                                className="hover:text-blue-900"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-500">Add tags with custom links (e.g., product pages, categories, external links)</p>
                   </div>
 
                   <div className="flex items-center space-x-2">

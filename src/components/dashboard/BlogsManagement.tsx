@@ -24,7 +24,7 @@ interface BlogPost {
   createdAt: string;
   updatedAt: string;
   image?: string;
-  tags: string[];
+  tags: Array<string | { text: string; link: string }>;
 }
 
 export default function BlogsManagement() {
@@ -33,6 +33,35 @@ export default function BlogsManagement() {
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 10;
+
+  // Helper function to normalize tags from various formats
+  const normalizeTag = (tag: any): string => {
+    // Case 1: Simple string
+    if (typeof tag === 'string') {
+      return tag;
+    }
+    
+    // Case 2: New format {text, link}
+    if (tag && typeof tag === 'object' && tag.text) {
+      return tag.text;
+    }
+    
+    // Case 3: Malformed object (character array like {0: "o", 1: "u", ...})
+    if (tag && typeof tag === 'object') {
+      const keys = Object.keys(tag).filter(k => k !== '_id');
+      const isCharArray = keys.every(k => !isNaN(Number(k)));
+      
+      if (isCharArray) {
+        // Reconstruct string from character array
+        return keys
+          .sort((a, b) => Number(a) - Number(b))
+          .map(k => tag[k])
+          .join('');
+      }
+    }
+    
+    return '';
+  };
 
   // Fetch blogs from API
   useEffect(() => {
@@ -79,7 +108,10 @@ export default function BlogsManagement() {
     return (
       blog.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       blog.author?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (blog.tags && blog.tags.some((tag) => tag?.toLowerCase().includes(searchQuery.toLowerCase())))
+      (blog.tags && blog.tags.some((tag) => {
+        const tagText = normalizeTag(tag);
+        return tagText?.toLowerCase().includes(searchQuery.toLowerCase());
+      }))
     );
   });
 
@@ -205,14 +237,17 @@ export default function BlogsManagement() {
 
                         <td className="py-4 px-4">
                           <div className="flex flex-wrap gap-1">
-                            {blogPost.tags.slice(0, 2).map((tag, index) => (
-                              <span
-                                key={index}
-                                className="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs"
-                              >
-                                {tag}
-                              </span>
-                            ))}
+                            {blogPost.tags.slice(0, 2).map((tag, index) => {
+                              const tagText = normalizeTag(tag);
+                              return tagText ? (
+                                <span
+                                  key={index}
+                                  className="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs"
+                                >
+                                  {tagText}
+                                </span>
+                              ) : null;
+                            })}
                             {blogPost.tags.length > 2 && (
                               <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs">
                                 +{blogPost.tags.length - 2}
@@ -287,14 +322,17 @@ export default function BlogsManagement() {
                         </div>
 
                         <div className="flex flex-wrap gap-1 mb-4">
-                          {blogPost.tags.slice(0, 3).map((tag, index) => (
-                            <span
-                              key={index}
-                              className="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs"
-                            >
-                              {tag}
-                            </span>
-                          ))}
+                          {blogPost.tags.slice(0, 3).map((tag, index) => {
+                            const tagText = normalizeTag(tag);
+                            return tagText ? (
+                              <span
+                                key={index}
+                                className="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs"
+                              >
+                                {tagText}
+                              </span>
+                            ) : null;
+                          })}
                           {blogPost.tags.length > 3 && (
                             <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-xs">
                               +{blogPost.tags.length - 3}

@@ -463,8 +463,8 @@ export default function LoginPage() {
                 </button>
               </form>
 
-              {/* Social Login */}
-              <div className="mt-6">
+              {/* Social Login - Disabled until Google OAuth credentials are added */}
+              {/* <div className="mt-6">
                 <div className="text-center text-sm text-gray-500 mb-4">Or sign in with</div>
                 <div className="flex justify-center space-x-4">
                   <button
@@ -492,7 +492,7 @@ export default function LoginPage() {
                     </svg>
                   </button>
                 </div>
-              </div>
+              </div> */}
             </div>
 
             {/* Signup Form */}
