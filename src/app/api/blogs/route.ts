@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
     // Get query parameters for pagination
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '10');
+    const limit = parseInt(searchParams.get('limit') || '1000');
     const skip = (page - 1) * limit;
 
     // Get total count for pagination info
