@@ -42,9 +42,16 @@ function BlogContent() {
             
             // Filter by tag if tag parameter exists
             if (tagFilter) {
-              filteredBlogs = filteredBlogs.filter((blog: ApiBlog) => 
-                blog.tags?.some(tag => tag.toLowerCase() === tagFilter.toLowerCase())
-              );
+             filteredBlogs = filteredBlogs.filter((blog: ApiBlog) =>
+              blog.tags?.some((tag: any) => {
+                const tagText =
+                  typeof tag === 'string'
+                    ? tag
+                    : tag?.text;
+
+                return tagText?.toLowerCase() === tagFilter.toLowerCase();
+              })
+            );
             }
             
             setBlogs(filteredBlogs);
@@ -79,7 +86,7 @@ function BlogContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center jutify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <Loading></Loading>
       </div>
     );
@@ -131,7 +138,11 @@ function BlogContent() {
                   href={`/blog/${post.slug}`}
                   image={post.image}
                   title={post.title}
-                  description={post.description || post.excerpt || post.content}
+                  description={
+                    post.description ||
+                    post.excerpt ||
+                    (post.content ? post.content.replace(/<[^>]*>/g, '').slice(0, 160) + '...' : '')
+                  }
                   date={
                     post.createdAt
                       ? new Date(post.createdAt).toLocaleDateString('en-US', {
