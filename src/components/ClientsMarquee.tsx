@@ -30,12 +30,12 @@ export default function ClientsMarquee() {
                 </div>
 
                 <Marquee className="py-6">
-                    <MarqueeFade side="left" className="bg-gradient-to-r from-white to-transparent" />
-                    <MarqueeFade side="right" className="bg-gradient-to-l from-white to-transparent" />
+                    <MarqueeFade side="left" className="bg-gradient-to-r from-white/30 to-transparent" />
+                    <MarqueeFade side="right" className="bg-gradient-to-l from-white/30 to-transparent" />
                     <MarqueeContent speed={30} pauseOnHover={false}>
                         {clients.map((client, index) => (
                             <MarqueeItem key={index} className="mx-8">
-                                <div className="relative flex items-center justify-center w-36 h-24   border-gray-200 rounded-2xl">
+                                <div className="relative flex items-center justify-center w-48 h-32   border-gray-200 rounded-2xl">
                                     <div className="absolute inset-0 bg-gradient-to-br from-transparent via-white/20 to-transparent rounded-2xl"></div>
                                     <Image
                                         src={client.logo}
