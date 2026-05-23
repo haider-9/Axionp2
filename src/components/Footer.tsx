@@ -30,13 +30,13 @@ const Footer = () => {
               {/* Social Media Icons */}
               <div className="flex space-x-3 sm:space-x-4 justify-start">
                 <a
-                  href="#"
+                  href="https://www.facebook.com/share/14cF6qpnA6u/"
                   className="w-8 h-8 sm:w-10 sm:h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-white/20 transition-colors"
                 >
                   <Instagram className="w-4 h-4 sm:w-5 sm:h-5" />
                 </a>
                 <a
-                  href="#"
+                  href="https://www.instagram.com/axionlights_"
                   className="w-8 h-8 sm:w-10 sm:h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-white/20 transition-colors"
                 >
                   <Facebook className="w-4 h-4 sm:w-5 sm:h-5" />
