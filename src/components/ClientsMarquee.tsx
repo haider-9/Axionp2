@@ -40,9 +40,9 @@ export default function ClientsMarquee() {
                                     <Image
                                         src={client.logo}
                                         alt={client.name}
-                                        width={144}
-                                        height={96}
-                                        className="relative z-10 w-50 h-22 object-contain opacity-90"
+                                        width={192}
+                                        height={128}
+                                        className="relative z-10 w-full h-full object-contain opacity-95"
                                         unoptimized
                                     />
                                 </div>
