@@ -229,7 +229,7 @@ const Header = () => {
                                     </Link>
                                     {category.subcategories && category.subcategories.length > 0 && (
                                       <ul className="space-y-1 pl-0">
-                                        {category.subcategories.slice(0, 4).map((subcategory: string, idx: number) => (
+                                        {category.subcategories.slice(0, 8).map((subcategory: string, idx: number) => (
                                           <li key={idx}>
                                             <Link
                                               href={`/products?category=${category.slug}&subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`}
