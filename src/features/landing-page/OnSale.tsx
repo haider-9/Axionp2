@@ -279,8 +279,7 @@ const SaleSection = () => {
         </h2>
 
       </div>
-      <div className="w-full h-auto mx-auto shadow-md border overflow-hidden m-10 rounded-xl relative">
-
+      {/* <div className="w-full h-auto mx-auto shadow-md border overflow-hidden m-10 rounded-xl relative">
         <Link href="/sale" className="block">
           <Image
             src="/hero-section-31.jpg"
@@ -289,10 +288,8 @@ const SaleSection = () => {
             height={800}
             className="size-full"
           />
-
-
         </Link>
-      </div>
+      </div> */}
     </>
 
   }

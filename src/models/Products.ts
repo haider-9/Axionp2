@@ -293,8 +293,9 @@ productSchema.set('toJSON', {
 });
 
 // Force model recompilation by deleting cached model
-if (mongoose.models.Product) {
-  delete mongoose.models.Product;
+// NOTE: Do NOT delete the model on every import — it breaks SSR and server components
+if (!mongoose.models.Product) {
+  // only register if not already registered
 }
 
 // Pre-save middleware to ensure correct field structure and convert complex sub-variants to text
@@ -320,4 +321,4 @@ productSchema.pre('save', function (next) {
   next();
 });
 
-export default mongoose.model('Product', productSchema);
+export default mongoose.models.Product || mongoose.model('Product', productSchema);

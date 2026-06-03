@@ -382,13 +382,13 @@ const ProductsPage: React.FC = () => {
 
  
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-           <Image
+          {/* <Image
             src="/hero-section-31.jpg"
             alt="Products Hero"
             className="w-full h-auto rounded-xl mb-12"
             height={1000}
             width={1200}
-          />
+          /> */}
           {/* Filters Bar */}
           <div className="bg-white border rounded-2xl shadow-sm mb-6 p-4 lg:p-5">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
