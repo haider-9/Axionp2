@@ -1,8 +1,6 @@
 import ProductPageClient, { Product } from './ProductPageClient';
 import { Metadata } from 'next';
-import dbConnect from '@/lib/db';
-import ProductModel from '@/models/Products';
-import Sale from '@/models/Sale';
+import { headers } from 'next/headers';
 
 interface PageProps {
   params: Promise<{
@@ -10,95 +8,85 @@ interface PageProps {
   }>;
 }
 
-// Maps raw mongoose doc (same shape as API response) into the Product interface
-// Uses exact same field mapping the original client fetcheproduct() used
-function mapProduct(productData: Record<string, unknown>, sale: Record<string, unknown> | null): Product {
-  const category = productData.category as Record<string, unknown> | string | null;
-
-  return {
-    _id: String(productData._id),
-    slug: String(productData.slug || ''),
-    name: String(productData.name || ''),
-    description: String(productData.description || ''),
-    price: Number(productData.price) || 0,
-    oldPrice: productData.oldPrice != null ? Number(productData.oldPrice) : undefined,
-    discount: productData.discount != null ? Number(productData.discount) : undefined,
-    rating: Number(productData.rating) || 0,
-    numReviews: Number(productData.numReviews) || 0,
-    subcategories: (productData.subcategories as string[]) || [],
-    colors: (productData.colors as string[]) || ['#ffffff'],
-    sizes: (productData.sizes as string[]) || ['Standard'],
-    images: (productData.images as string[]) || [],
-    video: productData.video as string | undefined,
-    // same logic as original: category?.slug || category?.name || category || ''
-    category:
-      category && typeof category === 'object'
-        ? String((category.slug as string) || (category.name as string) || '')
-        : String(category || ''),
-    related: [],
-    stock: productData.stock != null ? Number(productData.stock) : 0,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    variants: (productData.variants as any) || [],
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    addons: (productData.addons as any) || [],
-    specifications: (productData.specifications as { name: string; value: string }[]) || [],
-    shipping: (productData.shipping as Product['shipping']) || {},
-    reviews: ((productData.reviews as unknown[]) || []).map((r) => {
-      const rev = r as Record<string, unknown>;
-      return {
-        userId: String(rev.userId || ''),
-        userName: String(rev.userName || ''),
-        userEmail: String(rev.userEmail || ''),
-        userImage: rev.userImage as string | undefined,
-        rating: Number(rev.rating) || 0,
-        comment: String(rev.comment || ''),
-        images: rev.images as string[] | undefined,
-        createdAt: rev.createdAt
-          ? new Date(rev.createdAt as string | Date).toISOString()
-          : new Date().toISOString(),
-      };
-    }),
-    saleInfo: sale
-      ? {
-          discountPercent: Number(sale.discountPercent) || 0,
-          endsAt: new Date(sale.endsAt as string | Date).toISOString(),
-          saleName: String(sale.name || ''),
-        }
-      : undefined,
-  };
-}
-
+// Fetch via the existing API route — guaranteed to work in all environments
 async function getProduct(slug: string): Promise<Product | null> {
   try {
-    await dbConnect();
+    // Derive base URL from request headers (works on Vercel + localhost)
+    const headersList = await headers();
+    const host = headersList.get('host') || 'localhost:3000';
+    const protocol = host.includes('localhost') ? 'http' : 'https';
+    const baseUrl = `${protocol}://${host}`;
 
-    const doc = await ProductModel.findOne({ slug })
-      .populate({ path: 'category', select: 'name slug', options: { strictPopulate: false } })
-      .lean();
+    const res = await fetch(`${baseUrl}/api/products/${slug}`, {
+      cache: 'no-store',
+    });
 
-    if (!doc) return null;
+    if (!res.ok) return null;
 
-    const raw = doc as unknown as Record<string, unknown>;
+    const result = await res.json();
+    if (!result.success || !result.data) return null;
 
-    // Find active sale — same logic as API route
-    const now = new Date();
-    const categorySlug =
-      raw.category && typeof raw.category === 'object'
-        ? String((raw.category as Record<string, unknown>).slug || '')
-        : '';
+    const d = result.data;
 
-    const saleDoc = await Sale.findOne({
-      active: true,
-      $or: [
-        { productIds: String(raw._id) },
-        ...(categorySlug ? [{ categorySlugs: categorySlug }] : []),
-      ],
-      endsAt: { $gt: now },
-    })
-      .sort({ createdAt: -1 })
-      .lean();
+    const product: Product = {
+      _id: String(d._id),
+      slug: d.slug,
+      name: d.name,
+      description: d.description || '',
+      price: d.price,
+      oldPrice: d.oldPrice,
+      discount: d.discount,
+      rating: d.rating || 0,
+      numReviews: d.numReviews || 0,
+      subcategories: d.subcategories || [],
+      colors: d.colors || ['#ffffff'],
+      sizes: d.sizes || ['Standard'],
+      images: d.images || [],
+      video: d.video,
+      category: d.category?.slug || d.category?.name || d.category || '',
+      related: [],
+      stock: d.stock ?? 0,
+      variants: d.variants || [],
+      addons: d.addons || [],
+      specifications: d.specifications || [],
+      shipping: d.shipping || {},
+      reviews: (d.reviews || []).map((r: {
+        _id?: string;
+        userId?: string;
+        userName?: string;
+        userEmail?: string;
+        userImage?: string;
+        productId?: string;
+        productSlug?: string;
+        rating?: number;
+        comment?: string;
+        images?: string[];
+        createdAt?: string;
+        updatedAt?: string;
+      }) => ({
+        _id: r._id,
+        userId: String(r.userId || ''),
+        userName: r.userName || '',
+        userEmail: r.userEmail || '',
+        userImage: r.userImage,
+        productId: r.productId,
+        productSlug: r.productSlug,
+        rating: r.rating ?? 0,
+        comment: r.comment || '',
+        images: r.images,
+        createdAt: r.createdAt || new Date().toISOString(),
+        updatedAt: r.updatedAt,
+      })),
+      saleInfo: d.saleInfo
+        ? {
+            discountPercent: d.saleInfo.discountPercent,
+            endsAt: d.saleInfo.endsAt,
+            saleName: d.saleInfo.saleName,
+          }
+        : undefined,
+    };
 
-    return mapProduct(raw, saleDoc as Record<string, unknown> | null);
+    return product;
   } catch (error) {
     console.error('[getProduct] error:', error);
     return null;
