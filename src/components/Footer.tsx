@@ -143,11 +143,11 @@ const Footer = () => {
               <h3 className="text-base sm:text-lg font-bold mb-2 sm:mb-4">Contact Us</h3>
               <div className="space-y-2 sm:space-y-3 w-full">
                 <a
-                  href={`tel:${phone}`}
+                  href={`tel:+${phone}`}
                   className="flex items-center space-x-2 sm:space-x-3"
                 >
                   <Phone className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--color-secondary)] flex-shrink-0" />
-                  <span className="text-sm sm:text-base">{phone}</span>
+                  <span className="text-sm sm:text-base">+{phone}</span>
                 </a>
                 <a
                   href={`mailto:${email}`}

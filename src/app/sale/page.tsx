@@ -640,13 +640,6 @@ export default function SalePage() {
           </div>
         </div>
       )}
-      <Image
-        src="/hero-section-31.jpg"
-        alt="Sale Banner"
-        width={1200}
-        height={1000}
-        className="w-full h-auto rounded-xl"
-      />
 
       <div className="mt-8">
         {loading ? (
