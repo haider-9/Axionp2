@@ -160,11 +160,11 @@ export default function AboutPage() {
         </section>
 
         {/* Call-to-Action Section with Image & Overlay */}
-        <section className="relative py-20 rounded-lg mb-10 overflow-hidden">
+        <section className="relative h-[250px] sm:h-[300px] md:h-[350px] rounded-lg mb-10 overflow-hidden">
           {/* Background Image */}
           <div className="absolute inset-0">
             <Image
-              src="/collection-3.jpg"
+              src="/about-banner.png"
               alt="Lighting inspiration"
               fill
               className="object-cover brightness-90"
@@ -174,7 +174,7 @@ export default function AboutPage() {
             <div className="absolute inset-0 bg-black/60"></div>
           </div>
           {/* Content Overlay */}
-          <div className="relative z-10 max-w-[85rem] mx-auto px-4 sm:px-6 flex flex-col items-center justify-center text-center">
+          <div className="relative z-10 h-full max-w-[85rem] mx-auto px-4 sm:px-6 flex flex-col items-center justify-center text-center">
             <h2 className="text-xl text-pretty sm:text-3xl font-bold text-white uppercase mb-6">
               Ready to Brighten Your Space?
             </h2>
