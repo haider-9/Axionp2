@@ -1,57 +1,24 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { Project } from '@/types';
-import Loading from '@/loading';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface ProjectDetailClientProps {
-  slug: string;
+  project: Project;
 }
 
-const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ slug }) => {
-  const [project, setProject] = useState<Project | null>(null);
-  const [loading, setLoading] = useState(true);
+const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project }) => {
   const router = useRouter();
 
   // Track selected main image
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fetchProject = async () => {
-      try {
-        const response = await fetch(`/api/projects/${slug}`);
-        if (response.ok) {
-          const data = await response.json();
-          const proj = data?.data ?? data;
-          setProject(proj);
-          setSelectedImage(proj?.images?.[0] || '/prodcut-1.jpg'); // Set first image as default
-        }
-      } catch (error) {
-        console.error('Error fetching project:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (slug) fetchProject();
-  }, [slug]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loading />
-      </div>
-    );
-  }
-
-  if (!project) {
-    return <div className="p-10 text-center text-gray-500">Project not found</div>;
-  }
+  const [selectedImage, setSelectedImage] = useState<string>(
+    project?.images?.[0] || '/prodcut-1.jpg'
+  );
 
   return (
     <>

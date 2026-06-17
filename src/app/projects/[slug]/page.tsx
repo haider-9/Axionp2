@@ -1,4 +1,6 @@
 import { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import ProjectDetailClient from "./ProjectDetailClient";
 
 interface PageProps {
@@ -7,56 +9,80 @@ interface PageProps {
   }>;
 }
 
+// Fetch project data on server
+async function getProject(slug: string) {
+  try {
+    // Derive base URL from request headers (works on Vercel + localhost)
+    const headersList = await headers();
+    const host = headersList.get('host') || 'localhost:3000';
+    const protocol = host.includes('localhost') ? 'http' : 'https';
+    const baseUrl = `${protocol}://${host}`;
+
+    const res = await fetch(
+      `${baseUrl}/api/projects/${slug}`,
+      {
+        next: { revalidate: 3600 }, // ISR: Revalidate every hour for SEO
+      }
+    );
+
+    if (!res.ok) return null;
+
+    const result = await res.json();
+    return result?.data ?? result;
+  } catch (error) {
+    console.error('[getProject] error:', error);
+    return null;
+  }
+}
+
 // Generate metadata for the project
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   
-  try {
-    // Fetch the project data
-    const response = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/projects/${slug}`, {
-      cache: 'no-store'
-    });
-    
-    if (response.ok) {
-      const result = await response.json();
-      const project = result?.data ?? result;
-      
-      if (project) {
-        return {
-          title: `${project.title} | Axion Lighting Solutions`,
-          description: project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
-          alternates: {
-            canonical: `/projects/${slug}`,
-          },
-          openGraph: {
-            title: project.title,
-            description: project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
-            images: project.images?.[0] ? [{ url: project.images[0], alt: project.title }] : [],
-            type: 'article',
-          },
-          twitter: {
-            card: 'summary_large_image',
-            title: project.title,
-            description: project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
-            images: project.images?.[0] ? [project.images[0]] : [],
-          },
-        };
-      }
-    }
-  } catch (error) {
-    console.error('Error fetching project for metadata:', error);
-  }
+  const project = await getProject(slug);
   
-  // Fallback metadata
+  if (!project) {
+    return {
+      title: 'Project Not Found | Axion Lighting Solutions',
+      description: 'The requested project could not be found.',
+    };
+  }
+
   return {
-    title: 'Project | Axion Lighting Solutions',
-    description: 'Discover our premium lighting projects showcasing innovative design and quality craftsmanship.',
+    title: `${project.title} | Axion Lighting Solutions`,
+    description: project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
+    alternates: {
+      canonical: `https://axionlights.com/projects/${slug}`,
+    },
+    openGraph: {
+      title: project.title,
+      description: project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
+      images: project.images?.[0] ? [{ url: project.images[0], alt: project.title }] : [],
+      type: 'article',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: project.title,
+      description: project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
+      images: project.images?.[0] ? [project.images[0]] : [],
+    },
   };
 }
 
-const ProjectDetailPage: React.FC<{ params: Promise<{ slug: string }> }> = async ({ params }) => {
+// Server Component - Fetches data on server for SEO
+const ProjectDetailPage = async ({ params }: PageProps) => {
   const { slug } = await params;
-  return <ProjectDetailClient slug={slug} />;
+  
+  // Fetch project data on server
+  const project = await getProject(slug);
+
+  // Return 404 if project not found
+  if (!project) {
+    notFound();
+  }
+
+  // Pass server-fetched data to client component
+  return <ProjectDetailClient project={project} />;
 };
 
 export default ProjectDetailPage;
