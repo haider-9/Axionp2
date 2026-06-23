@@ -58,9 +58,41 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Organization Schema for company-wide SEO
+  const organizationSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Axion Lighting Solutions',
+    url: 'https://axionlights.com',
+    logo: 'https://axionlights.com/Logo.png',
+    description: 'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: '+92-317-4411140',
+      contactType: 'Customer Service',
+      areaServed: 'PK',
+      availableLanguage: ['English', 'Urdu'],
+    },
+    sameAs: [
+      // Add your social media URLs here when available
+      // 'https://facebook.com/axionlights',
+      // 'https://instagram.com/axionlights',
+    ],
+    address: {
+      '@type': 'PostalAddress',
+      addressCountry: 'PK',
+    },
+  };
+
   return (
     <html lang="en">
       <body className={`${poppins.variable} font-poppins`}>
+        {/* Organization Schema */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        />
+        
         <Providers>
           <Layout>{children}</Layout>
         </Providers>
