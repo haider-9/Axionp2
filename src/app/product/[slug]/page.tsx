@@ -1,6 +1,8 @@
 import ProductPageClient, { Product } from './ProductPageClient';
 import { Metadata } from 'next';
 import { headers } from 'next/headers';
+import { generateProductSchema, shouldUseProductGroup, getVariantCount } from '@/lib/generateProductGroupSchema';
+import { getLeafPriceRange } from '@/lib/variantLeafCombinations';
 
 interface PageProps {
   params: Promise<{
@@ -93,59 +95,6 @@ async function getProduct(slug: string): Promise<Product | null> {
   }
 }
 
-// Calculate minimum price from variants (including all nested levels)
-function calculateMinimumPrice(product: Product): number {
-  if (!product.variants || product.variants.length === 0) {
-    return product.price; // No variants, return base price
-  }
-
-  let minPrice = Infinity;
-  const basePrice = product.price || 0;
-
-  const checkOptions = (options: any[], currentPrice: number) => {
-    options.forEach((option: any) => {
-      const optionPrice = currentPrice + (option.priceModifier || 0);
-      
-      let hasNested = false;
-      
-      // Check sub-variants
-      if (option.subVariants && Array.isArray(option.subVariants) && option.subVariants.length > 0) {
-        hasNested = true;
-        option.subVariants.forEach((subVariant: any) => {
-          if (subVariant.options) {
-            checkOptions(subVariant.options, optionPrice);
-          }
-        });
-      }
-      
-      // Check sub-sub-variants
-      if (option.subSubVariants && Array.isArray(option.subSubVariants) && option.subSubVariants.length > 0) {
-        hasNested = true;
-        option.subSubVariants.forEach((subSubVariant: any) => {
-          if (subSubVariant.options) {
-            checkOptions(subSubVariant.options, optionPrice);
-          }
-        });
-      }
-      
-      // If no nested variants, this is a leaf node - record the price
-      if (!hasNested && optionPrice > 0) {
-        minPrice = Math.min(minPrice, optionPrice);
-      }
-    });
-  };
-
-  // Process all variants
-  product.variants.forEach((variant: any) => {
-    if (variant.options) {
-      checkOptions(variant.options, basePrice);
-    }
-  });
-
-  // Return minimum price found, or base price if no valid prices
-  return minPrice !== Infinity && minPrice > 0 ? minPrice : basePrice;
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProduct(slug);
@@ -157,9 +106,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
+  // Get minimum price from leaf variants or base price
+  const priceRange = getLeafPriceRange(product);
+  const minPrice = priceRange.min;
+
   const salePrice = product.saleInfo?.discountPercent
-    ? product.price * (1 - product.saleInfo.discountPercent / 100)
-    : product.price;
+    ? minPrice * (1 - product.saleInfo.discountPercent / 100)
+    : minPrice;
 
   return {
     title: `${product.name} | Axion Lighting Solutions`,
@@ -208,83 +161,43 @@ export default async function ProductPage({ params }: PageProps) {
   const protocol = host.includes('localhost') ? 'http' : 'https';
   const baseUrl = `${protocol}://${host}`;
 
-  // Calculate the actual minimum price from variants
-  const actualPrice = calculateMinimumPrice(product);
-  
-  // Calculate final price with sale discount if applicable
-  const salePrice = product.saleInfo?.discountPercent
-    ? actualPrice * (1 - product.saleInfo.discountPercent / 100)
-    : actualPrice;
+  // Generate appropriate schema (ProductGroup or single Product) based on variants
+  const productSchema = generateProductSchema(product, baseUrl);
 
-  // Calculate price range for products with variants
-  let priceDisplay = salePrice.toFixed(2);
-  if (product.variants && product.variants.length > 0) {
-    // For products with variants, show "Starting from" price
-    priceDisplay = salePrice.toFixed(2);
-  }
-
-  // Build Product Schema (JSON-LD) for SEO
-  const productSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.name,
-    description: product.description?.replace(/<[^>]+>/g, '').substring(0, 500) || 'Premium lighting product from Axion Lighting Solutions.',
-    image: product.images || [],
-    sku: product._id,
-    mpn: product._id, // Manufacturer Part Number
-    brand: {
-      '@type': 'Brand',
-      name: 'Axion Lighting Solutions',
-    },
-    offers: {
-      '@type': 'Offer',
-      url: `${baseUrl}/product/${slug}`,
-      priceCurrency: 'PKR',
-      price: priceDisplay,
-      priceValidUntil: product.saleInfo?.endsAt || undefined,
-      itemCondition: 'https://schema.org/NewCondition',
-      availability: product.stock > 0 
-        ? 'https://schema.org/InStock' 
-        : 'https://schema.org/OutOfStock',
-      seller: {
-        '@type': 'Organization',
-        name: 'Axion Lighting Solutions',
-        url: baseUrl,
-      },
-    },
-    // Add aggregate rating if reviews exist
-    ...(product.numReviews > 0 && {
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: product.rating.toFixed(1),
-        reviewCount: product.numReviews,
+  // Add reviews to schema if they exist (for both ProductGroup and single Product)
+  if (product.reviews && product.reviews.length > 0) {
+    const reviewsSchema = product.reviews.slice(0, 10).map((review) => ({
+      '@type': 'Review',
+      reviewRating: {
+        '@type': 'Rating',
+        ratingValue: review.rating,
         bestRating: 5,
         worstRating: 1,
       },
-    }),
-    // Add individual reviews if they exist
-    ...(product.reviews && product.reviews.length > 0 && {
-      review: product.reviews.slice(0, 10).map((review) => ({
-        '@type': 'Review',
-        reviewRating: {
-          '@type': 'Rating',
-          ratingValue: review.rating,
-          bestRating: 5,
-          worstRating: 1,
-        },
-        author: {
-          '@type': 'Person',
-          name: review.userName,
-        },
-        datePublished: review.createdAt,
-        reviewBody: review.comment,
-      })),
-    }),
-  };
+      author: {
+        '@type': 'Person',
+        name: review.userName,
+      },
+      datePublished: review.createdAt,
+      reviewBody: review.comment,
+    }));
+
+    // Add reviews to schema
+    if ('@type' in productSchema) {
+      if (productSchema['@type'] === 'ProductGroup') {
+        // For ProductGroup, reviews are already added via aggregateRating in generator
+        // Add individual reviews at ProductGroup level
+        (productSchema as any).review = reviewsSchema;
+      } else if (productSchema['@type'] === 'Product') {
+        // For single Product, add reviews
+        (productSchema as any).review = reviewsSchema;
+      }
+    }
+  }
 
   return (
     <>
-      {/* JSON-LD Product Schema for SEO */}
+      {/* JSON-LD Schema for SEO (ProductGroup or Product based on variants) */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
