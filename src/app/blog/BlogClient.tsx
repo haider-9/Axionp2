@@ -5,20 +5,7 @@ import BlogCard from '@/components/BlogCard';
 import Pagination from '@/components/Pagination';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-
-type ApiBlog = {
-  _id: string;
-  title: string;
-  slug: string;
-  description?: string;
-  excerpt?: string;
-  image?: string;
-  author?: string;
-  tags?: string[];
-  published?: boolean;
-  content?: string;
-  createdAt?: string;
-};
+import type { ApiBlog } from '@/types/blog';
 
 interface BlogClientProps {
   initialBlogs: ApiBlog[];

@@ -4,34 +4,7 @@ import ProjectsClient from './ProjectsClient';
 import Loading from '@/loading';
 import { Metadata } from 'next';
 import Link from 'next/link';
-
-interface Project {
-  _id: string;
-  title: string;
-  slug: string;
-  category: string;
-  style: string;
-  overview?: string;
-  features?: string[];
-  technicalSpecs?: {
-    projectType?: string;
-    location?: string;
-    completion?: string;
-    duration?: string;
-    team?: string;
-  };
-  testimonial?: {
-    text?: string;
-    author?: string;
-  };
-  location: string;
-  date: string;
-  image: string;
-  images?: string[];
-  featured?: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+import type { Project } from '@/types/project';
 
 interface ProjectsResponse {
   success: boolean;

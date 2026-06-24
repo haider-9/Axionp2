@@ -8,34 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import ProjectCard from '@/components/ProjectCard';
 import Pagination from '@/components/Pagination';
-
-interface Project {
-  _id: string;
-  title: string;
-  slug: string;
-  category: string;
-  style: string;
-  overview?: string;
-  features?: string[];
-  technicalSpecs?: {
-    projectType?: string;
-    location?: string;
-    completion?: string;
-    duration?: string;
-    team?: string;
-  };
-  testimonial?: {
-    text?: string;
-    author?: string;
-  };
-  location: string;
-  date: string;
-  image: string;
-  images?: string[];
-  featured?: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+import type { Project } from '@/types/project';
 
 interface ProjectsClientProps {
   initialProjects: Project[];
