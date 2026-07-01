@@ -582,7 +582,7 @@ Please provide me with a detailed quote. Thank you!`,
 
             {Array.isArray(product.subcategories) && product.subcategories.length > 1 && (
               <div className="mt-4">
-                <h4 className="font-semibold">Subcategories</h4>
+                <h2 className="text-lg font-semibold">Subcategories</h2>
                 <div className="flex flex-wrap gap-2 mt-1">
                   {product.subcategories.map((sc, idx) => (
                     <span key={`${sc}-${idx}`} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">{sc}</span>
@@ -597,7 +597,7 @@ Please provide me with a detailed quote. Thank you!`,
               <>
                 {product.colors && product.colors.length > 0 && (
                   <div className="mt-6">
-                    <h4 className="font-semibold">Color</h4>
+                    <h2 className="text-lg font-semibold">Color</h2>
                     <div className="flex gap-3 mt-2 flex-wrap">
                       {product.colors.map((c, idx) => (
                         <button
@@ -615,7 +615,7 @@ Please provide me with a detailed quote. Thank you!`,
                 )}
                 {product.sizes && product.sizes.length > 0 && (
                   <div className="mt-6">
-                    <h4 className="font-semibold">Size</h4>
+                    <h2 className="text-lg font-semibold">Size</h2>
                     <div className="flex gap-3 mt-2 flex-wrap">
                       {product.sizes.map((s, idx) => (
                         <button
@@ -650,7 +650,7 @@ Please provide me with a detailed quote. Thank you!`,
             )}
 
             <div className="mt-6">
-              <h4 className="font-semibold">Quantity</h4>
+              <h2 className="text-lg font-semibold">Quantity</h2>
               <div className="flex items-center gap-3 mt-2">
                 <button onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="p-2 border rounded" disabled={quantity <= 1}>
                   <Minus />
@@ -950,11 +950,11 @@ Please provide me with a detailed quote. Thank you!`,
 
             {activeTab === 'shipping' && (
               <div className="space-y-4">
-                <h3 className="text-xl font-semibold text-gray-900">Shipping and Return Policy</h3>
+                <h2 className="text-xl font-semibold text-gray-900">Shipping and Return Policy</h2>
                 <div className="prose max-w-none text-gray-700">
-                  <h4 className="font-semibold text-gray-800">Shipping</h4>
+                  <h3 className="text-lg font-semibold text-gray-800">Shipping</h3>
                   <p>Any product you purchase from Axion through any platform, including website, Facebook, and Instagram, will come with free shipping. We offer shipping services throughout Pakistan and you are automatically eligible for free shipping upon ordering any product(s).</p>
-                  <h4 className="font-semibold text-gray-800 mt-4">Return policy</h4>
+                  <h3 className="text-lg font-semibold text-gray-800 mt-4">Return policy</h3>
                   <p>If any product arrives to you damaged or discolored, you can file for return. Do note that the return filing should be immediate upon receiving the parcel. The company will look into the matter and facilitate accordingly. We are open to any returns if the product you receive does not satisfy its description.</p>
                   <p className="mt-4 font-medium">Do note the following when ordering:</p>
                   <ol className="list-decimal list-inside space-y-1">
