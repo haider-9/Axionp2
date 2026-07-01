@@ -12,7 +12,6 @@ import { toast } from 'sonner';
 import Link from 'next/link';
 import QuickView from '@/components/QuickView';
 import { AnimatePresence, motion } from 'framer-motion';
-import PageHeader from '@/components/PageHeader';
 import YouMayAlsoLike from '@/components/YouMayAlsoLike';
 import VariantSelector from '@/components/VariantSelector';
 import AddonSelector from '@/components/AddonSelector';
@@ -465,7 +464,22 @@ Please provide me with a detailed quote. Thank you!`,
 
   return (
     <>
-      <PageHeader title="" subtitle="" />
+      {/* Breadcrumb navigation without H1 */}
+      <div className="w-full bg-white">
+        <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
+          <div className="text-sm sm:text-md mt-8 font-semibold capitalize">
+            <Link href="/" className="text-gray-500 hover:text-[var(--color-primary)] transition-colors">
+              Home
+            </Link>
+            <span className="mx-2 text-gray-400">/</span>
+            <Link href="/products" className="text-gray-500 hover:text-[var(--color-primary)] transition-colors">
+              Products
+            </Link>
+            <span className="mx-2 text-gray-400">/</span>
+            <span className="text-black">{product.name}</span>
+          </div>
+        </div>
+      </div>
       <div className="max-w-[85rem] mx-auto px-8 sm:px-6 py-6 md:py-10">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
           {/* ─── Left: Gallery ─────────────────────────────────────────────────── */}
