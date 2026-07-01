@@ -88,7 +88,7 @@ export async function POST(
 
     const newReview = await Review.create(reviewData);
 
-    // Update product rating and review count
+    // Update product rating and review count based on database reviews
     const reviews = await Review.find({ productId: product._id });
     const totalRating = reviews.reduce((sum, review) => sum + review.rating, 0);
     

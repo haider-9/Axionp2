@@ -75,6 +75,8 @@ export default function EditProductPage() {
     category: '',
     // Removed stock field - now handled at variant level
     featured: false,
+    rating: '',
+    numReviews: '',
   });
   const [specifications, setSpecifications] = useState<{ name: string; value: string }[]>([
     { name: '', value: '' },
@@ -108,6 +110,8 @@ export default function EditProductPage() {
             category: productData.category?.name || '',
             // Removed stock field - now handled at variant level
             featured: productData.featured || false,
+            rating: productData.rating?.toString() || '',
+            numReviews: productData.numReviews?.toString() || '',
           });
           setSpecifications(productData.specifications || [{ name: '', value: '' }]);
           setPreviewUrls(
@@ -597,6 +601,40 @@ export default function EditProductPage() {
                     onChange={(content) => handleInputChange('description', content)}
                     placeholder="Enter product description"
                   />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="rating">Initial Rating (0-5)</Label>
+                    <Input
+                      id="rating"
+                      type="number"
+                      min="0"
+                      max="5"
+                      step="0.1"
+                      placeholder="4.5"
+                      value={formData.rating}
+                      onChange={(e) => handleInputChange('rating', e.target.value)}
+                    />
+                    <p className="text-xs text-gray-500">
+                      Set initial rating from social media reviews. New reviews will recalculate automatically.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="numReviews">Initial Review Count</Label>
+                    <Input
+                      id="numReviews"
+                      type="number"
+                      min="0"
+                      placeholder="50"
+                      value={formData.numReviews}
+                      onChange={(e) => handleInputChange('numReviews', e.target.value)}
+                    />
+                    <p className="text-xs text-gray-500">
+                      Number of reviews from social media/other platforms. Auto-increments with new reviews.
+                    </p>
+                  </div>
                 </div>
 
                 <div className="flex items-center space-x-2">

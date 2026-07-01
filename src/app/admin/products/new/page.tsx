@@ -45,6 +45,8 @@ export default function NewProductPage() {
     category: '',
     // Removed stock field - now handled at variant level
     featured: false,
+    rating: '',
+    numReviews: '',
   });
   const [availableSubcats, setAvailableSubcats] = useState<string[]>([]);
   const [selectedSubcats, setSelectedSubcats] = useState<string[]>([]);
@@ -455,6 +457,40 @@ export default function NewProductPage() {
                     onChange={(content) => handleInputChange('description', content)}
                     placeholder="Describe your product..."
                   />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="rating">Initial Rating (0-5)</Label>
+                    <Input
+                      id="rating"
+                      type="number"
+                      min="0"
+                      max="5"
+                      step="0.1"
+                      placeholder="4.5"
+                      value={formData.rating}
+                      onChange={(e) => handleInputChange('rating', e.target.value)}
+                    />
+                    <p className="text-xs text-gray-500">
+                      Set initial rating from social media reviews. New reviews will recalculate automatically.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="numReviews">Initial Review Count</Label>
+                    <Input
+                      id="numReviews"
+                      type="number"
+                      min="0"
+                      placeholder="50"
+                      value={formData.numReviews}
+                      onChange={(e) => handleInputChange('numReviews', e.target.value)}
+                    />
+                    <p className="text-xs text-gray-500">
+                      Number of reviews from social media/other platforms. Auto-increments with new reviews.
+                    </p>
+                  </div>
                 </div>
 
                 <div className="flex items-center space-x-2">
