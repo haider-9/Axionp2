@@ -28,6 +28,7 @@ interface Product {
   images: string[];
   slug: string;
   rating: number;
+  numReviews?: number;
   category?: {
     name: string;
     slug: string;

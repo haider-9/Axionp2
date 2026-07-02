@@ -8,6 +8,7 @@ export interface Product {
   price: number;
   category: string;
   rating: number;
+  numReviews?: number;
   image: string;
   inStock: boolean;
   images: string[];
