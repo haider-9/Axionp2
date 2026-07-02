@@ -8,6 +8,7 @@ export interface Product {
   _id: string;
   id: string;
   rating?: number;
+  numReviews?: number;
   stock: number;
   name: string;
   description: string;
