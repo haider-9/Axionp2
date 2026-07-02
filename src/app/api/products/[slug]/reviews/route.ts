@@ -88,24 +88,10 @@ export async function POST(
 
     const newReview = await Review.create(reviewData);
 
-    // Update product rating and review count
-    // Strategy: If product has initial manual ratings (e.g., from social media),
-    // we preserve them by NOT overwriting until we have significant reviews
-    // 
-    // However, once we have database reviews, we need to recalculate.
-    // The issue is: initial ratings are meant to be a starting point from external sources.
-    // 
-    // Best approach: Always calculate from database reviews only.
-    // The admin should add external reviews as actual Review documents if they want them counted.
-    
-    const reviews = await Review.find({ productId: product._id });
-    const totalRating = reviews.reduce((sum, review) => sum + review.rating, 0);
-    const averageRating = reviews.length > 0 ? totalRating / reviews.length : 0;
-    
-    await Product.findByIdAndUpdate(product._id, {
-      rating: averageRating,
-      numReviews: reviews.length
-    });
+    // Note: We do NOT update product.rating and product.numReviews here
+    // The initial values in the product document represent baseline ratings (e.g., from social media)
+    // The combined rating (initial + database reviews) is calculated in the GET endpoint
+    // This ensures initial ratings are never lost
 
     return NextResponse.json({
       success: true,
@@ -151,14 +137,47 @@ export async function GET(
       images: Array.isArray(review.images) ? review.images : []
     }));
 
-    // Calculate rating from database reviews
-    const totalRating = reviews.reduce((sum, review) => sum + review.rating, 0);
-    const calculatedRating = reviews.length > 0 ? totalRating / reviews.length : 0;
+    // Get the product's initial rating info (manual ratings from social media, etc.)
+    const initialRating = product.rating || 0;
+    const initialNumReviews = product.numReviews || 0;
 
-    // If product has no database reviews, preserve the initial manual rating
-    // Otherwise, use the calculated rating from database reviews
-    const finalRating = reviews.length > 0 ? calculatedRating : (product.rating || 0);
-    const finalNumReviews = reviews.length > 0 ? reviews.length : (product.numReviews || 0);
+    console.log('=== REVIEW CALCULATION DEBUG ===');
+    console.log('Product:', product.name);
+    console.log('Initial values from DB:', { initialRating, initialNumReviews });
+
+    // Calculate rating from database reviews
+    const dbReviewsCount = reviews.length;
+    const dbTotalRating = reviews.reduce((sum, review) => sum + review.rating, 0);
+    
+    console.log('Database reviews:', { dbReviewsCount, dbTotalRating });
+    
+    let finalRating: number;
+    let finalNumReviews: number;
+
+    if (dbReviewsCount > 0) {
+      // We have database reviews - calculate combined rating
+      // Formula: (initial_rating * initial_count + db_ratings_sum) / (initial_count + db_count)
+      const totalRatingPoints = (initialRating * initialNumReviews) + dbTotalRating;
+      const totalReviewCount = initialNumReviews + dbReviewsCount;
+      
+      finalRating = totalReviewCount > 0 ? totalRatingPoints / totalReviewCount : 0;
+      finalNumReviews = totalReviewCount;
+      
+      console.log('Calculation:', {
+        totalRatingPoints,
+        totalReviewCount,
+        finalRating,
+        finalNumReviews
+      });
+    } else {
+      // No database reviews yet - use initial values
+      finalRating = initialRating;
+      finalNumReviews = initialNumReviews;
+      console.log('No DB reviews, using initial values');
+    }
+    
+    console.log('Final values:', { finalRating, finalNumReviews });
+    console.log('================================');
 
     return NextResponse.json({
       success: true,

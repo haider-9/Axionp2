@@ -8,12 +8,36 @@ export interface Product {
   price: number;
   category: string;
   rating: number;
-  numReviews?: number;
+  numReviews: number;
   image: string;
   inStock: boolean;
   images: string[];
   slug: string;
   discount?: number;
+  // SEO Meta fields (optional - backward compatible)
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeywords?: string;
+  // Additional fields from model
+  stock?: number;
+  featured?: boolean;
+  video?: string;
+  colors?: string[];
+  sizes?: string[];
+  subcategories?: string[];
+  specifications?: Array<{ name: string; value: string }>;
+  shipping?: {
+    weight?: number;
+    dimensions?: {
+      length?: number;
+      width?: number;
+      height?: number;
+    };
+    freeShipping?: boolean;
+    shippingCost?: number;
+    estimatedDelivery?: string;
+    returnPolicy?: string;
+  };
   variants?: Array<{
     _id: string;
     name: string;
@@ -65,6 +89,25 @@ export interface Product {
       specifications: { name: string; value: string }[];
     }>;
   }>;
+  addons?: Array<{
+    name: string;
+    description?: string;
+    type: 'checkbox' | 'radio' | 'quantity';
+    required: boolean;
+    maxQuantity: number;
+    options: Array<{
+      label: string;
+      price: number;
+      description?: string;
+      image?: string;
+    }>;
+  }>;
+  saleInfo?: {
+    discountPercent: number;
+    endsAt: string;
+    saleName: string;
+    appliesToVariants: boolean;
+  };
 }
 
 export interface CartItem {

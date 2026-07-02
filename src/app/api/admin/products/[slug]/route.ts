@@ -183,67 +183,69 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       }
     }
 
-    // Parse specifications
+    // Parse specifications only if provided
     const specificationsData = formData.get('specifications');
-    let specifications = [];
-    if (specificationsData) {
+    let specifications = undefined;
+    if (specificationsData && typeof specificationsData === 'string' && specificationsData.trim() !== '') {
       try {
-        specifications = JSON.parse(specificationsData as string);
+        specifications = JSON.parse(specificationsData);
       } catch (error) {
         console.error('Error parsing specifications:', error);
       }
     }
 
-    // Parse shipping data
+    // Parse shipping data only if provided
     const shippingData = formData.get('shipping');
-    let shipping = {};
-    if (shippingData) {
+    let shipping = undefined;
+    if (shippingData && typeof shippingData === 'string' && shippingData.trim() !== '') {
       try {
-        shipping = JSON.parse(shippingData as string);
+        shipping = JSON.parse(shippingData);
       } catch (error) {
         console.error('Error parsing shipping data:', error);
       }
     }
 
-    // Parse subcategories
-    const subcategories = [];
+    // Parse subcategories only if provided
+    const subcategoriesData = [];
+    let hasSubcategories = false;
     // Handle both array-style (subcategories[0], subcategories[1], etc.) and direct subcategories field
     for (const [key, value] of formData.entries()) {
       if (key === 'subcategories' || key.startsWith('subcategories[')) {
         if (typeof value === 'string' && value.trim() !== '') {
-          subcategories.push(value);
+          subcategoriesData.push(value);
+          hasSubcategories = true;
         }
       }
     }
+    const subcategories = hasSubcategories ? subcategoriesData : undefined;
 
-    // Parse variants and addons if they exist
+    // Parse variants and addons only if provided
     const variantsData = formData.get('variants');
-    let variants = [];
-    if (variantsData) {
+    let variants = undefined;
+    if (variantsData && typeof variantsData === 'string' && variantsData.trim() !== '') {
       try {
-        variants = JSON.parse(variantsData as string);
+        variants = JSON.parse(variantsData);
       } catch (error) {
         console.error('Error parsing variants:', error);
       }
     }
 
     const addonsData = formData.get('addons');
-    let addons = [];
-    if (addonsData) {
+    let addons = undefined;
+    if (addonsData && typeof addonsData === 'string' && addonsData.trim() !== '') {
       try {
-        addons = JSON.parse(addonsData as string);
+        addons = JSON.parse(addonsData);
       } catch (error) {
         console.error('Error parsing addons:', error);
       }
     }
 
-    // Handle video field
+    // Handle video field only if provided
     const videoUrl = formData.get('video');
     console.log('Video URL from formData:', videoUrl);
     const videoValue = videoUrl && typeof videoUrl === 'string' && videoUrl.trim() !== '' ? videoUrl : undefined;
-    console.log('Video value to save:', videoValue);
 
-    // Extract and process meta fields
+    // Extract and process meta fields - only if provided
     const metaTitleRaw = formData.get('metaTitle');
     const metaDescriptionRaw = formData.get('metaDescription');
     const metaKeywordsRaw = formData.get('metaKeywords');
@@ -271,6 +273,18 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       metaKeywords
     });
 
+    // Get images only if provided (non-empty)
+    const imagesArray = formData.getAll('images').filter((img): img is string => typeof img === 'string' && img.trim() !== '');
+    const hasImages = imagesArray.length > 0;
+    
+    // Get colors only if provided
+    const colorsArray = formData.getAll('colors').filter((c): c is string => typeof c === 'string' && c.trim() !== '');
+    const hasColors = colorsArray.length > 0;
+    
+    // Get sizes only if provided  
+    const sizesArray = formData.getAll('sizes').filter((s): s is string => typeof s === 'string' && s.trim() !== '');
+    const hasSizes = sizesArray.length > 0;
+
     const updateData: ProductUpdateData = {
       name: formData.get('name'),
       slug: formData.get('slug'),
@@ -287,16 +301,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       metaKeywords,
       specifications: specifications,
       shipping: shipping,
-      images: formData
-        .getAll('images')
-        .filter((img): img is string => typeof img === 'string' && img.trim() !== ''),
+      images: imagesArray,
       video: videoValue,
-      colors: formData
-        .getAll('colors')
-        .filter((c): c is string => typeof c === 'string' && c.trim() !== ''),
-      sizes: formData
-        .getAll('sizes')
-        .filter((s): s is string => typeof s === 'string' && s.trim() !== ''),
+      colors: colorsArray,
+      sizes: sizesArray,
       subcategories: subcategories,
     }
 
@@ -340,40 +348,60 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       updateData.addons = addons;
     }
 
-    // Handle undefined meta fields explicitly for MongoDB
-    // MongoDB's findOneAndUpdate ignores undefined values, so we need to explicitly unset them
-    const updateOperations: {
-      $set: Record<string, unknown>;
-      $unset?: Record<string, 1>;
-    } = {
-      $set: {},
-    };
-
-    // Add all defined fields to $set
-    Object.entries(updateData).forEach(([key, value]) => {
-      if (value !== undefined) {
-        updateOperations.$set[key] = value;
-      }
-    });
-
-    // If meta fields are undefined, explicitly remove them from the database
-    const metaFieldsToUnset: string[] = [];
-    if (metaTitle === undefined) metaFieldsToUnset.push('metaTitle');
-    if (metaDescription === undefined) metaFieldsToUnset.push('metaDescription');
-    if (metaKeywords === undefined) metaFieldsToUnset.push('metaKeywords');
-
-    if (metaFieldsToUnset.length > 0) {
-      updateOperations.$unset = {};
-      metaFieldsToUnset.forEach(field => {
-        updateOperations.$unset![field] = 1;
-      });
+    // First, get the existing product to preserve data that's not being updated
+    const existingProduct = await Product.findOne({ slug });
+    if (!existingProduct) {
+      return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
     }
 
-    console.log('MongoDB update operations:', JSON.stringify(updateOperations, null, 2));
+    // Get the existing product as an object
+    const existingProductObj = existingProduct.toObject();
+    
+    // Build update object with $set operator - only update provided fields
+    const updateObj: any = { $set: {} };
+    
+    // Only include fields that are explicitly provided in the form data
+    if (updateData.name) updateObj.$set.name = updateData.name;
+    if (updateData.slug) updateObj.$set.slug = updateData.slug;
+    if (updateData.price !== undefined) updateObj.$set.price = updateData.price;
+    if (updateData.description) updateObj.$set.description = updateData.description;
+    if (updateData.category) updateObj.$set.category = updateData.category;
+    if (updateData.featured !== undefined) updateObj.$set.featured = updateData.featured;
+    if (updateData.rating !== undefined) updateObj.$set.rating = updateData.rating;
+    if (updateData.numReviews !== undefined) updateObj.$set.numReviews = updateData.numReviews;
+    
+    // Meta fields - allow setting to undefined (to clear them)
+    if (metaTitle !== undefined) updateObj.$set.metaTitle = metaTitle;
+    if (metaDescription !== undefined) updateObj.$set.metaDescription = metaDescription;
+    if (metaKeywords !== undefined) updateObj.$set.metaKeywords = metaKeywords;
+    
+    // Only update arrays if they're provided (not empty check, but existence check)
+    // This allows clearing arrays by sending empty arrays
+    if (specifications !== undefined) updateObj.$set.specifications = specifications;
+    if (shipping !== undefined && shipping !== null) updateObj.$set.shipping = shipping;
+    if (updateData.images !== undefined) updateObj.$set.images = updateData.images;
+    if (videoValue !== undefined) updateObj.$set.video = videoValue;
+    if (updateData.colors !== undefined) updateObj.$set.colors = updateData.colors;
+    if (updateData.sizes !== undefined) updateObj.$set.sizes = updateData.sizes;
+    if (subcategories !== undefined) updateObj.$set.subcategories = subcategories;
+    
+    // Variants and addons
+    if (updateData.variants !== undefined) updateObj.$set.variants = updateData.variants;
+    if (updateData.addons !== undefined) updateObj.$set.addons = updateData.addons;
+
+    console.log('MongoDB update operations:', JSON.stringify(updateObj, null, 2));
+    console.log('Existing product rating/numReviews:', {
+      rating: existingProductObj.rating,
+      numReviews: existingProductObj.numReviews
+    });
+    console.log('New rating/numReviews from form:', {
+      rating: updateData.rating,
+      numReviews: updateData.numReviews
+    });
 
     const product = await Product.findOneAndUpdate(
       { slug },
-      updateOperations,
+      updateObj,
       { new: true }
     ).populate('category', 'name slug');
 
