@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Save } from 'lucide-react';
 import { api } from '@/lib/api';
 import Loading from '@/loading';
@@ -77,6 +78,9 @@ export default function EditProductPage() {
     featured: false,
     rating: '',
     numReviews: '',
+    metaTitle: '',
+    metaDescription: '',
+    metaKeywords: '',
   });
   const [specifications, setSpecifications] = useState<{ name: string; value: string }[]>([
     { name: '', value: '' },
@@ -112,6 +116,9 @@ export default function EditProductPage() {
             featured: productData.featured || false,
             rating: productData.rating?.toString() || '',
             numReviews: productData.numReviews?.toString() || '',
+            metaTitle: productData.metaTitle || '',
+            metaDescription: productData.metaDescription || '',
+            metaKeywords: productData.metaKeywords || '',
           });
           setSpecifications(productData.specifications || [{ name: '', value: '' }]);
           setPreviewUrls(
@@ -644,6 +651,58 @@ export default function EditProductPage() {
                     onCheckedChange={(checked) => handleInputChange('featured', checked as boolean)}
                   />
                   <Label htmlFor="featured">Featured Product</Label>
+                </div>
+
+                <div className="border-t pt-4 mt-4">
+                  <h3 className="text-lg font-semibold mb-3">SEO Meta Tags (Optional)</h3>
+                  <p className="text-sm text-gray-500 mb-4">
+                    If left empty, will auto-generate from product name and description
+                  </p>
+                  
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="metaTitle">Meta Title</Label>
+                      <Input
+                        id="metaTitle"
+                        placeholder="Leave empty to use product name"
+                        value={formData.metaTitle}
+                        onChange={(e) => handleInputChange('metaTitle', e.target.value)}
+                        maxLength={60}
+                      />
+                      <p className="text-xs text-gray-500">
+                        {formData.metaTitle.length}/60 characters
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="metaDescription">Meta Description</Label>
+                      <Textarea
+                        id="metaDescription"
+                        placeholder="Leave empty to auto-extract from description"
+                        value={formData.metaDescription}
+                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputChange('metaDescription', e.target.value)}
+                        rows={3}
+                        maxLength={160}
+                        className="resize-none"
+                      />
+                      <p className="text-xs text-gray-500">
+                        {formData.metaDescription.length}/160 characters
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="metaKeywords">Meta Keywords</Label>
+                      <Input
+                        id="metaKeywords"
+                        placeholder="e.g., LED lights, outdoor lighting, premium"
+                        value={formData.metaKeywords}
+                        onChange={(e) => handleInputChange('metaKeywords', e.target.value)}
+                      />
+                      <p className="text-xs text-gray-500">
+                        Comma-separated keywords for SEO
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </CardContent>
             </Card>

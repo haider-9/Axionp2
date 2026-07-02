@@ -320,6 +320,7 @@ const SaleSection = () => {
                     price={product.price}
                     img={product.images}
                     rating={product.rating}
+                    numReviews={product.numReviews}
                     href={`/product/${product.slug}`}
                     variants={product.variants}
                     discount={discount}

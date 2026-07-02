@@ -102,6 +102,10 @@ export interface Product {
     createdAt: string;
     updatedAt?: string;
   }[];
+  // SEO Meta fields (optional)
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeywords?: string;
 }
 
 export interface ProductPageClientProps {

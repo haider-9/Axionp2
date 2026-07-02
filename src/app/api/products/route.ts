@@ -684,6 +684,21 @@ export async function POST(request: NextRequest) {
       })),
     }));
 
+    // Extract and process meta fields
+    const metaTitleRaw = formData.get('metaTitle');
+    const metaDescriptionRaw = formData.get('metaDescription');
+    const metaKeywordsRaw = formData.get('metaKeywords');
+    
+    const metaTitle = metaTitleRaw && typeof metaTitleRaw === 'string' && metaTitleRaw.trim() !== '' 
+      ? metaTitleRaw.trim() 
+      : undefined;
+    const metaDescription = metaDescriptionRaw && typeof metaDescriptionRaw === 'string' && metaDescriptionRaw.trim() !== '' 
+      ? metaDescriptionRaw.trim() 
+      : undefined;
+    const metaKeywords = metaKeywordsRaw && typeof metaKeywordsRaw === 'string' && metaKeywordsRaw.trim() !== '' 
+      ? metaKeywordsRaw.trim() 
+      : undefined;
+
     const productData = {
       name: formData.get('name'),
       slug: formData.get('slug'),
@@ -692,6 +707,12 @@ export async function POST(request: NextRequest) {
       category: categoryId,
       // Removed stock field - now handled at variant level
       featured: formData.get('featured') === 'true',
+      rating: formData.get('rating') ? Number(formData.get('rating')) : 0,
+      numReviews: formData.get('numReviews') ? Number(formData.get('numReviews')) : 0,
+      // SEO Meta fields (optional)
+      metaTitle,
+      metaDescription,
+      metaKeywords,
       images: formData.getAll('images'),
       video: formData.get('video') || undefined,
       colors: formData.getAll('colors'),

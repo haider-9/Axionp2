@@ -111,6 +111,12 @@ interface ProductUpdateData {
   category: string;
   // Removed stock field - now handled at variant level
   featured: boolean;
+  rating: number;
+  numReviews: number;
+  // SEO Meta fields (optional)
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeywords?: string;
   specifications: Specification[];
   shipping: ShippingInfo;
   images: string[];
@@ -137,9 +143,18 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
     }
 
+    const productObj = product.toObject();
+    
+    console.log('=== GET PRODUCT DEBUG ===');
+    console.log('Product meta fields:', {
+      metaTitle: productObj.metaTitle,
+      metaDescription: productObj.metaDescription,
+      metaKeywords: productObj.metaKeywords
+    });
+
     return NextResponse.json({
       success: true,
-      data: product.toObject(),
+      data: productObj,
     });
   } catch (error) {
     console.error('Error fetching product:', error);
@@ -228,6 +243,34 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const videoValue = videoUrl && typeof videoUrl === 'string' && videoUrl.trim() !== '' ? videoUrl : undefined;
     console.log('Video value to save:', videoValue);
 
+    // Extract and process meta fields
+    const metaTitleRaw = formData.get('metaTitle');
+    const metaDescriptionRaw = formData.get('metaDescription');
+    const metaKeywordsRaw = formData.get('metaKeywords');
+    
+    console.log('=== META FIELDS DEBUG ===');
+    console.log('Raw values from formData:', {
+      metaTitleRaw,
+      metaDescriptionRaw,
+      metaKeywordsRaw
+    });
+    
+    const metaTitle = metaTitleRaw && typeof metaTitleRaw === 'string' && metaTitleRaw.trim() !== '' 
+      ? metaTitleRaw.trim() 
+      : undefined;
+    const metaDescription = metaDescriptionRaw && typeof metaDescriptionRaw === 'string' && metaDescriptionRaw.trim() !== '' 
+      ? metaDescriptionRaw.trim() 
+      : undefined;
+    const metaKeywords = metaKeywordsRaw && typeof metaKeywordsRaw === 'string' && metaKeywordsRaw.trim() !== '' 
+      ? metaKeywordsRaw.trim() 
+      : undefined;
+    
+    console.log('Processed values:', {
+      metaTitle,
+      metaDescription,
+      metaKeywords
+    });
+
     const updateData: ProductUpdateData = {
       name: formData.get('name'),
       slug: formData.get('slug'),
@@ -236,6 +279,12 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       category: categoryId,
       // Removed stock field - now handled at variant level
       featured: formData.get('featured') === 'true',
+      rating: formData.get('rating') ? Number(formData.get('rating')) : 0,
+      numReviews: formData.get('numReviews') ? Number(formData.get('numReviews')) : 0,
+      // SEO Meta fields (optional)
+      metaTitle,
+      metaDescription,
+      metaKeywords,
       specifications: specifications,
       shipping: shipping,
       images: formData
@@ -291,18 +340,58 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       updateData.addons = addons;
     }
 
-    const product = await Product.findOneAndUpdate({ slug }, updateData, { new: true }).populate(
-      'category',
-      'name slug',
-    );
+    // Handle undefined meta fields explicitly for MongoDB
+    // MongoDB's findOneAndUpdate ignores undefined values, so we need to explicitly unset them
+    const updateOperations: {
+      $set: Record<string, unknown>;
+      $unset?: Record<string, 1>;
+    } = {
+      $set: {},
+    };
+
+    // Add all defined fields to $set
+    Object.entries(updateData).forEach(([key, value]) => {
+      if (value !== undefined) {
+        updateOperations.$set[key] = value;
+      }
+    });
+
+    // If meta fields are undefined, explicitly remove them from the database
+    const metaFieldsToUnset: string[] = [];
+    if (metaTitle === undefined) metaFieldsToUnset.push('metaTitle');
+    if (metaDescription === undefined) metaFieldsToUnset.push('metaDescription');
+    if (metaKeywords === undefined) metaFieldsToUnset.push('metaKeywords');
+
+    if (metaFieldsToUnset.length > 0) {
+      updateOperations.$unset = {};
+      metaFieldsToUnset.forEach(field => {
+        updateOperations.$unset![field] = 1;
+      });
+    }
+
+    console.log('MongoDB update operations:', JSON.stringify(updateOperations, null, 2));
+
+    const product = await Product.findOneAndUpdate(
+      { slug },
+      updateOperations,
+      { new: true }
+    ).populate('category', 'name slug');
 
     if (!product) {
       return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
     }
 
+    const updatedProductObj = product.toObject();
+    console.log('=== AFTER UPDATE DEBUG ===');
+    console.log('Saved product meta fields:', {
+      metaTitle: updatedProductObj.metaTitle,
+      metaDescription: updatedProductObj.metaDescription,
+      metaKeywords: updatedProductObj.metaKeywords
+    });
+
     return NextResponse.json({
       success: true,
-      data: product.toObject(),
+      data: updatedProductObj,
     });
   } catch (error) {
     console.error('Error updating product:', error);

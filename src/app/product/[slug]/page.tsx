@@ -86,6 +86,10 @@ async function getProduct(slug: string): Promise<Product | null> {
             saleName: d.saleInfo.saleName,
           }
         : undefined,
+      // Include meta fields for SEO
+      metaTitle: d.metaTitle,
+      metaDescription: d.metaDescription,
+      metaKeywords: d.metaKeywords,
     };
 
     return product;
@@ -114,26 +118,29 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ? minPrice * (1 - product.saleInfo.discountPercent / 100)
     : minPrice;
 
+  // Use custom meta tags if provided, otherwise fallback to defaults
+  const metaTitle = product.metaTitle || `${product.name} | Axion Lighting Solutions`;
+  const metaDescription = product.metaDescription || 
+    product.description?.replace(/<[^>]+>/g, '').substring(0, 160) ||
+    'Premium lighting product from Axion Lighting Solutions.';
+  const metaKeywords = product.metaKeywords || 
+    `${product.name}, lighting, LED, Axion Lighting Solutions`;
+
   return {
-    title: `${product.name} | Axion Lighting Solutions`,
-    description:
-      product.description?.replace(/<[^>]+>/g, '').substring(0, 160) ||
-      'Premium lighting product from Axion Lighting Solutions.',
+    title: metaTitle,
+    description: metaDescription,
+    keywords: metaKeywords,
     alternates: { canonical: `/product/${slug}` },
     openGraph: {
-      title: product.name,
-      description:
-        product.description?.replace(/<[^>]+>/g, '').substring(0, 160) ||
-        'Premium lighting product from Axion Lighting Solutions.',
+      title: metaTitle,
+      description: metaDescription,
       images: product.images?.[0] ? [{ url: product.images[0], alt: product.name }] : [],
       type: 'website',
     },
     twitter: {
       card: 'summary_large_image',
-      title: product.name,
-      description:
-        product.description?.replace(/<[^>]+>/g, '').substring(0, 160) ||
-        'Premium lighting product from Axion Lighting Solutions.',
+      title: metaTitle,
+      description: metaDescription,
       images: product.images?.[0] ? [product.images[0]] : [],
     },
     other: {

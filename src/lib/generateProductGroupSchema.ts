@@ -220,6 +220,28 @@ export function generateProductGroupSchema(
     };
   }
 
+  // Add aggregate offer with price range for the product group
+  const prices = leafCombinations.map(c => c.price);
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+  const hasStock = leafCombinations.some(c => c.stock > 0);
+  
+  (productGroupSchema as any).offers = {
+    '@type': 'AggregateOffer',
+    lowPrice: minPrice.toFixed(2),
+    highPrice: maxPrice.toFixed(2),
+    priceCurrency: 'PKR',
+    availability: hasStock 
+      ? 'https://schema.org/InStock' 
+      : 'https://schema.org/OutOfStock',
+    offerCount: leafCombinations.length,
+    url: `${baseUrl}/product/${product.slug}`,
+    seller: {
+      '@type': 'Organization',
+      name: 'Axion Lighting Solutions',
+    },
+  };
+
   return productGroupSchema;
 }
 

@@ -185,6 +185,7 @@ const FeaturedProducts = () => {
                     saleEndsAt={isInSale ? currentSale.endsAt : undefined}
                     img={product.images}
                     rating={product.rating}
+                    numReviews={product.numReviews}
                     href={`/product/${product.slug}`}
                     variants={product.variants}
                     onQuickView={() => setQuickViewProduct(product)}

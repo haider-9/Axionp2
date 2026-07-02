@@ -387,6 +387,7 @@ export default function ProductsClient({
                           img={product.images || '/placeholder-product.jpg'}
                           href={`/product/${product.slug}`}
                           rating={product.rating}
+                          numReviews={product.numReviews}
                           discount={product.saleInfo?.discountPercent}
                           saleEndsAt={product.saleInfo?.endsAt}
                           variants={product?.variants}

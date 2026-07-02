@@ -88,12 +88,22 @@ export async function POST(
 
     const newReview = await Review.create(reviewData);
 
-    // Update product rating and review count based on database reviews
+    // Update product rating and review count
+    // Strategy: If product has initial manual ratings (e.g., from social media),
+    // we preserve them by NOT overwriting until we have significant reviews
+    // 
+    // However, once we have database reviews, we need to recalculate.
+    // The issue is: initial ratings are meant to be a starting point from external sources.
+    // 
+    // Best approach: Always calculate from database reviews only.
+    // The admin should add external reviews as actual Review documents if they want them counted.
+    
     const reviews = await Review.find({ productId: product._id });
     const totalRating = reviews.reduce((sum, review) => sum + review.rating, 0);
+    const averageRating = reviews.length > 0 ? totalRating / reviews.length : 0;
     
     await Product.findByIdAndUpdate(product._id, {
-      rating: totalRating / reviews.length,
+      rating: averageRating,
       numReviews: reviews.length
     });
 
@@ -141,16 +151,21 @@ export async function GET(
       images: Array.isArray(review.images) ? review.images : []
     }));
 
-    // Calculate average rating
+    // Calculate rating from database reviews
     const totalRating = reviews.reduce((sum, review) => sum + review.rating, 0);
-    const averageRating = reviews.length > 0 ? totalRating / reviews.length : 0;
+    const calculatedRating = reviews.length > 0 ? totalRating / reviews.length : 0;
+
+    // If product has no database reviews, preserve the initial manual rating
+    // Otherwise, use the calculated rating from database reviews
+    const finalRating = reviews.length > 0 ? calculatedRating : (product.rating || 0);
+    const finalNumReviews = reviews.length > 0 ? reviews.length : (product.numReviews || 0);
 
     return NextResponse.json({
       success: true,
       data: {
         reviews: reviewsWithImages,
-        rating: averageRating,
-        numReviews: reviews.length,
+        rating: finalRating,
+        numReviews: finalNumReviews,
       },
     });
 

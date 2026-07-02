@@ -69,6 +69,7 @@ interface ProductCardProps {
   img: string | string[];
   href: string;
   rating?: number;
+  numReviews?: number;
   discount?: number;
   stock?: number;
   inStock?: boolean;
@@ -96,6 +97,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   discount,
   saleEndsAt,
   rating = 0,
+  numReviews = 0,
   variants,
   onQuickView,
   hideActions = false,
@@ -311,6 +313,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
             </div>
             <span className="text-sm font-medium text-gray-600 ml-1">
               {typeof rating === 'number' ? rating.toFixed(1) : 'N/A'}
+              {numReviews > 0 && (
+                <span className="text-gray-500"> ({numReviews})</span>
+              )}
             </span>
           </div>
 

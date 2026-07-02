@@ -130,6 +130,11 @@ interface ProductDocument {
   createdAt: Date;
   updatedAt: Date;
 
+  // SEO Meta fields (optional - falls back to defaults if not provided)
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeywords?: string;
+
   saleInfo?: {
     discountPercent:number;
     endsAt:Date;
@@ -153,6 +158,11 @@ const productSchema = new mongoose.Schema<ProductDocument>(
     featured: { type: Boolean, default: false },
     rating: { type: Number, default: 0 },
     numReviews: { type: Number, default: 0 },
+
+    // SEO Meta fields (optional - backward compatible)
+    metaTitle: { type: String },
+    metaDescription: { type: String },
+    metaKeywords: { type: String },
 
     // Enhanced variants system with flexible properties
     variants: [{
