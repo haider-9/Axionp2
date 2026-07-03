@@ -18,8 +18,9 @@ interface BlogPost {
 
 async function getBlogs() {
   try {
-    // Determine base URL with correct precedence
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL 
+    // Use existing NEXT_PUBLIC_BASE_URL or NEXT_PUBLIC_SITE_URL from .env
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL 
+      || process.env.NEXT_PUBLIC_SITE_URL
       || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null)
       || 'http://localhost:3000';
     

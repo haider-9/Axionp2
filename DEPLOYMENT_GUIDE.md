@@ -2,15 +2,32 @@
 
 ## Environment Variables Required
 
-For the SSR optimization to work on production, you **MUST** set the following environment variable:
+For the SSR optimization to work on production, you **MUST** set one of these environment variables to your production domain:
 
-### **Primary Method: NEXT_PUBLIC_API_URL**
+### **Option 1: Use NEXT_PUBLIC_SITE_URL (Recommended)**
 
-Set this to your production domain:
+```bash
+NEXT_PUBLIC_SITE_URL=https://yourdomain.com
+```
+
+### **Option 2: Use NEXT_PUBLIC_BASE_URL**
+
+```bash
+NEXT_PUBLIC_BASE_URL=https://yourdomain.com
+```
+
+### **Option 3: Use NEXT_PUBLIC_API_URL**
 
 ```bash
 NEXT_PUBLIC_API_URL=https://yourdomain.com
 ```
+
+**Note:** The code will try these in order:
+1. `NEXT_PUBLIC_BASE_URL` (if you already have this)
+2. `NEXT_PUBLIC_SITE_URL` (if you already have this)
+3. `NEXT_PUBLIC_API_URL` (legacy)
+4. `VERCEL_URL` (Vercel automatic)
+5. Falls back to `localhost` (will fail on production)
 
 **Examples:**
 - Vercel: `https://axion-lighting.vercel.app`
@@ -25,8 +42,8 @@ NEXT_PUBLIC_API_URL=https://yourdomain.com
 
 1. **Go to your Vercel project dashboard**
 2. **Settings** → **Environment Variables**
-3. **Add new variable:**
-   - Key: `NEXT_PUBLIC_API_URL`
+3. **Add or update variable:**
+   - Key: `NEXT_PUBLIC_SITE_URL` (or `NEXT_PUBLIC_BASE_URL`)
    - Value: `https://your-vercel-app.vercel.app` (or your custom domain)
    - Environment: **Production**, **Preview**, and **Development**
 4. **Redeploy** your application
