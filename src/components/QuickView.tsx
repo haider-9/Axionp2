@@ -411,7 +411,7 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 p-4 sm:p-6 lg:p-0">
             {/* Product Images */}
             <div className="space-y-3 sm:space-y-4">
-              <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-gray-100">
+              <div className="relative aspect-[4/3] w-full rounded-lg overflow-hidden bg-gray-100">
                 <Image
                   src={getImageUrl(product.images?.[selectedImage] || '/placeholder-product.jpg')}
                   alt={product.name}
