@@ -10,7 +10,9 @@ interface ProductVariantOption {
   stock: number;
   specifications: Array<{ name: string; value: string }>;
   _id: string;
+  type: 'color' | 'text' | 'size' | 'dropdown';
   sku?: string;
+  image?: string;
   customProperties?: Record<string, unknown>;
 }
 
