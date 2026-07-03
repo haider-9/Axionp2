@@ -18,7 +18,13 @@ interface BlogPost {
 
 async function getBlogs() {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+    // Use absolute URL for production, or construct from headers in server context
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VERCEL_URL 
+      ? `https://${process.env.VERCEL_URL}` 
+      : 'http://localhost:3000';
+    
+    console.log('[BlogSection SSR] Fetching from:', baseUrl);
+    
     const response = await fetch(`${baseUrl}/api/blogs`, {
       next: { revalidate: 3600 } // Cache for 1 hour
     });

@@ -56,7 +56,12 @@ interface SalesData {
 
 async function getFeaturedProducts() {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+    // Use absolute URL for production, or construct from headers in server context
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VERCEL_URL 
+      ? `https://${process.env.VERCEL_URL}` 
+      : 'http://localhost:3000';
+    
+    console.log('[FeaturedProducts SSR] Fetching from:', baseUrl);
     
     // Fetch both featured products and current sale in parallel
     const [productsResponse, saleResponse] = await Promise.all([
