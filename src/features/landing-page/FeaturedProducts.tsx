@@ -56,10 +56,10 @@ interface SalesData {
 
 async function getFeaturedProducts() {
   try {
-    // Use absolute URL for production, or construct from headers in server context
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VERCEL_URL 
-      ? `https://${process.env.VERCEL_URL}` 
-      : 'http://localhost:3000';
+    // Determine base URL with correct precedence
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL 
+      || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null)
+      || 'http://localhost:3000';
     
     console.log('[FeaturedProducts SSR] Fetching from:', baseUrl);
     
@@ -73,8 +73,16 @@ async function getFeaturedProducts() {
       })
     ]);
 
+    console.log('[FeaturedProducts SSR] Products response status:', productsResponse.status);
+    console.log('[FeaturedProducts SSR] Sale response status:', saleResponse.status);
+
     const productsResult = await productsResponse.json();
     const saleResult = await saleResponse.json();
+
+    console.log('[FeaturedProducts SSR] Products result:', { 
+      success: productsResult.success, 
+      count: productsResult.data?.length || 0 
+    });
 
     let featuredProducts: Product[] = [];
     let currentSale: SalesData | null = null;
@@ -92,6 +100,8 @@ async function getFeaturedProducts() {
       // Take only the first 6 products after filtering
       featuredProducts = featuredProducts.slice(0, 6);
     }
+
+    console.log('[FeaturedProducts SSR] Returning', featuredProducts.length, 'products');
 
     return { products: featuredProducts, currentSale };
   } catch (error) {

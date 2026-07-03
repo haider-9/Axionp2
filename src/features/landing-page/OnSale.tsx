@@ -55,17 +55,25 @@ type SaleMap = Record<string, { percent: number; endsAt: string; saleId: string 
 
 async function getSaleProducts() {
   try {
-    // Use absolute URL for production, or construct from headers in server context
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || process.env.VERCEL_URL 
-      ? `https://${process.env.VERCEL_URL}` 
-      : 'http://localhost:3000';
+    // Determine base URL with correct precedence
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL 
+      || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null)
+      || 'http://localhost:3000';
     
     console.log('[OnSale SSR] Fetching from:', baseUrl);
     
     const saleRes = await fetch(`${baseUrl}/api/sale?mode=all`, {
       next: { revalidate: 3600 } // Cache for 1 hour
     });
+    
+    console.log('[OnSale SSR] Sale API response status:', saleRes.status);
+    
     const saleJson = await saleRes.json();
+    
+    console.log('[OnSale SSR] Sale API result:', { 
+      success: saleJson.success, 
+      count: Array.isArray(saleJson.data) ? saleJson.data.length : 0 
+    });
     
     if (!saleJson.success) {
       return { products: [], saleMap: {} };
