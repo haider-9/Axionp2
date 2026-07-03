@@ -598,7 +598,7 @@ function SearchComponent(): ReactElement {
           product={{
             ...quickViewProduct,
             category: quickViewProduct.category || undefined
-          }}
+          } as any}
           onClose={handleCloseQuickView}
         />
       )}
