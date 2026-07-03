@@ -252,30 +252,8 @@ Please provide me with a detailed quote. Thank you!`,
     }
   }, []);
 
-  // ─── Fetch reviews once on mount (live data, not included in SSR product) ─────
-  useEffect(() => {
-    if (!slug) return;
-    (async () => {
-      try {
-        const res = await fetch(`/api/products/${slug}/reviews`);
-        const result = await res.json();
-        if (result.success && result.data) {
-          setProduct((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  reviews: result.data.reviews || [],
-                  rating: result.data.rating || 0,
-                  numReviews: result.data.numReviews || 0,
-                }
-              : prev,
-          );
-        }
-      } catch (error) {
-        console.error('Error fetching reviews:', error);
-      }
-    })();
-  }, [slug]);
+  // ─── Note: Reviews are now included in the initial product data via SSR ─────
+  // No need to fetch reviews separately - they're calculated in the product API
 
   // ─── Fetch applicable sale (purely client-side live data) ─────────────────────
   useEffect(() => {

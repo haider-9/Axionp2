@@ -3,6 +3,7 @@ import mongoose, { Types } from 'mongoose';
 import dbConnect from '@/lib/db';
 import Product from '@/models/Products';
 import Category from '@/models/Category';
+import Review from '@/models/Review';
 // Simplified type definitions to avoid deep type instantiation
 interface SimpleVariantOption {
   _id?: string;
@@ -43,6 +44,8 @@ interface ProductDTO {
   featured: boolean;
   createdAt: Date;
   updatedAt: Date;
+  rating?: number;
+  numReviews?: number;
   category?: {
     name: string;
     slug: string;
@@ -129,7 +132,7 @@ export async function GET(request: NextRequest) {
       }
 
       try {
-        const products = await Product.find({ _id: { $in: rawIds } })
+        let products = await Product.find({ _id: { $in: rawIds } })
           .select(
             'name slug price images featured inStock stock rating numReviews category description variants subcategories',
           )
@@ -139,6 +142,69 @@ export async function GET(request: NextRequest) {
             options: { strictPopulate: false },
           })
           .lean<ProductDTO[]>();
+
+        // Calculate combined reviews for products fetched by IDs
+        if (products.length > 0) {
+          const productIds = products.map(p => p._id);
+          
+          // Get review counts from database for these products
+          const reviewCounts = await Review.aggregate([
+            {
+              $match: {
+                productId: { $in: productIds }
+              }
+            },
+            {
+              $group: {
+                _id: '$productId',
+                dbReviewCount: { $sum: 1 },
+                dbTotalRating: { $sum: '$rating' }
+              }
+            }
+          ]);
+
+          // Create a map for quick lookup
+          const reviewMap = new Map();
+          reviewCounts.forEach(review => {
+            reviewMap.set(review._id.toString(), {
+              dbReviewCount: review.dbReviewCount,
+              dbTotalRating: review.dbTotalRating
+            });
+          });
+
+          // Update products with combined review data
+          products = products.map(product => {
+            const productReviews = reviewMap.get(product._id.toString());
+            
+            if (productReviews) {
+              // We have database reviews - calculate combined
+              const initialRating = product.rating || 0;
+              const initialNumReviews = product.numReviews || 0;
+              const dbReviewCount = productReviews.dbReviewCount;
+              const dbTotalRating = productReviews.dbTotalRating;
+              
+              // Formula: (initial_rating * initial_count + db_ratings_sum) / (initial_count + db_count)
+              const totalRatingPoints = (initialRating * initialNumReviews) + dbTotalRating;
+              const totalReviewCount = initialNumReviews + dbReviewCount;
+              
+              const combinedRating = totalReviewCount > 0 ? totalRatingPoints / totalReviewCount : 0;
+              const combinedNumReviews = totalReviewCount;
+              
+              return {
+                ...product,
+                rating: parseFloat(combinedRating.toFixed(1)),
+                numReviews: combinedNumReviews
+              };
+            }
+            
+            // No database reviews - use initial values
+            return {
+              ...product,
+              rating: product.rating || 0,
+              numReviews: product.numReviews || 0
+            };
+          });
+        }
 
         // Preserve input order
         const orderMap = new Map(rawIds.map((id, idx) => [id, idx]));
@@ -150,11 +216,75 @@ export async function GET(request: NextRequest) {
       } catch (idsError) {
         console.error('Error fetching products by IDs:', idsError);
         // Fallback: try without population
-        const products = await Product.find({ _id: { $in: rawIds } })
+        let products = await Product.find({ _id: { $in: rawIds } })
           .select(
             'name slug price images featured inStock stock rating numReviews category description variants subcategories',
           )
           .lean<ProductDTO[]>();
+
+        // Calculate combined reviews for fallback products too
+        if (products.length > 0) {
+          const productIds = products.map(p => p._id);
+          
+          // Get review counts from database for these products
+          const reviewCounts = await Review.aggregate([
+            {
+              $match: {
+                productId: { $in: productIds }
+              }
+            },
+            {
+              $group: {
+                _id: '$productId',
+                dbReviewCount: { $sum: 1 },
+                dbTotalRating: { $sum: '$rating' }
+              }
+            }
+          ]);
+
+          // Create a map for quick lookup
+          const reviewMap = new Map();
+          reviewCounts.forEach(review => {
+            reviewMap.set(review._id.toString(), {
+              dbReviewCount: review.dbReviewCount,
+              dbTotalRating: review.dbTotalRating
+            });
+          });
+
+          // Update products with combined review data
+          products = products.map(product => {
+            const productReviews = reviewMap.get(product._id.toString());
+            
+            if (productReviews) {
+              // We have database reviews - calculate combined
+              const initialRating = product.rating || 0;
+              const initialNumReviews = product.numReviews || 0;
+              const dbReviewCount = productReviews.dbReviewCount;
+              const dbTotalRating = productReviews.dbTotalRating;
+              
+              // Formula: (initial_rating * initial_count + db_ratings_sum) / (initial_count + db_count)
+              const totalRatingPoints = (initialRating * initialNumReviews) + dbTotalRating;
+              const totalReviewCount = initialNumReviews + dbReviewCount;
+              
+              const combinedRating = totalReviewCount > 0 ? totalRatingPoints / totalReviewCount : 0;
+              const combinedNumReviews = totalReviewCount;
+              
+              return {
+                ...product,
+                rating: parseFloat(combinedRating.toFixed(1)),
+                numReviews: combinedNumReviews
+              };
+            }
+            
+            // No database reviews - use initial values
+            return {
+              ...product,
+              rating: product.rating || 0,
+              numReviews: product.numReviews || 0
+            };
+          });
+        }
+
         return NextResponse.json({
           success: true,
           data: products,
@@ -375,6 +505,69 @@ export async function GET(request: NextRequest) {
         paginatedProducts = filteredProducts.slice(skip, skip + limitNum);
       }
 
+      // Calculate combined reviews (initial + database) for paginated products
+      if (paginatedProducts.length > 0) {
+        const productIds = paginatedProducts.map(p => p._id);
+        
+        // Get review counts from database for these products
+        const reviewCounts = await Review.aggregate([
+          {
+            $match: {
+              productId: { $in: productIds }
+            }
+          },
+          {
+            $group: {
+              _id: '$productId',
+              dbReviewCount: { $sum: 1 },
+              dbTotalRating: { $sum: '$rating' }
+            }
+          }
+        ]);
+
+        // Create a map for quick lookup
+        const reviewMap = new Map();
+        reviewCounts.forEach(review => {
+          reviewMap.set(review._id.toString(), {
+            dbReviewCount: review.dbReviewCount,
+            dbTotalRating: review.dbTotalRating
+          });
+        });
+
+        // Update products with combined review data
+        paginatedProducts = paginatedProducts.map(product => {
+          const productReviews = reviewMap.get(product._id.toString());
+          
+          if (productReviews) {
+            // We have database reviews - calculate combined
+            const initialRating = product.rating || 0;
+            const initialNumReviews = product.numReviews || 0;
+            const dbReviewCount = productReviews.dbReviewCount;
+            const dbTotalRating = productReviews.dbTotalRating;
+            
+            // Formula: (initial_rating * initial_count + db_ratings_sum) / (initial_count + db_count)
+            const totalRatingPoints = (initialRating * initialNumReviews) + dbTotalRating;
+            const totalReviewCount = initialNumReviews + dbReviewCount;
+            
+            const combinedRating = totalReviewCount > 0 ? totalRatingPoints / totalReviewCount : 0;
+            const combinedNumReviews = totalReviewCount;
+            
+            return {
+              ...product,
+              rating: parseFloat(combinedRating.toFixed(1)),
+              numReviews: combinedNumReviews
+            };
+          }
+          
+          // No database reviews - use initial values
+          return {
+            ...product,
+            rating: product.rating || 0,
+            numReviews: product.numReviews || 0
+          };
+        });
+      }
+
       return NextResponse.json({
         success: true,
         data: paginatedProducts,
@@ -520,6 +713,69 @@ export async function GET(request: NextRequest) {
         const limitNum = Math.max(1, Number(limit));
         const skip = (pageNum - 1) * limitNum;
         paginatedProducts = filteredProducts.slice(skip, skip + limitNum);
+      }
+
+      // Calculate combined reviews (initial + database) for paginated products (fallback)
+      if (paginatedProducts.length > 0) {
+        const productIds = paginatedProducts.map(p => p._id);
+        
+        // Get review counts from database for these products
+        const reviewCounts = await Review.aggregate([
+          {
+            $match: {
+              productId: { $in: productIds }
+            }
+          },
+          {
+            $group: {
+              _id: '$productId',
+              dbReviewCount: { $sum: 1 },
+              dbTotalRating: { $sum: '$rating' }
+            }
+          }
+        ]);
+
+        // Create a map for quick lookup
+        const reviewMap = new Map();
+        reviewCounts.forEach(review => {
+          reviewMap.set(review._id.toString(), {
+            dbReviewCount: review.dbReviewCount,
+            dbTotalRating: review.dbTotalRating
+          });
+        });
+
+        // Update products with combined review data
+        paginatedProducts = paginatedProducts.map(product => {
+          const productReviews = reviewMap.get(product._id.toString());
+          
+          if (productReviews) {
+            // We have database reviews - calculate combined
+            const initialRating = product.rating || 0;
+            const initialNumReviews = product.numReviews || 0;
+            const dbReviewCount = productReviews.dbReviewCount;
+            const dbTotalRating = productReviews.dbTotalRating;
+            
+            // Formula: (initial_rating * initial_count + db_ratings_sum) / (initial_count + db_count)
+            const totalRatingPoints = (initialRating * initialNumReviews) + dbTotalRating;
+            const totalReviewCount = initialNumReviews + dbReviewCount;
+            
+            const combinedRating = totalReviewCount > 0 ? totalRatingPoints / totalReviewCount : 0;
+            const combinedNumReviews = totalReviewCount;
+            
+            return {
+              ...product,
+              rating: parseFloat(combinedRating.toFixed(1)),
+              numReviews: combinedNumReviews
+            };
+          }
+          
+          // No database reviews - use initial values
+          return {
+            ...product,
+            rating: product.rating || 0,
+            numReviews: product.numReviews || 0
+          };
+        });
       }
 
       return NextResponse.json({

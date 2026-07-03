@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Product from '@/models/Products';
 import Sale from '@/models/Sale';
+import Review from '@/models/Review';
 
 export async function GET(
   request: NextRequest,
@@ -75,6 +76,71 @@ export async function GET(
 
       const productData = product.toObject();
       
+      // Calculate combined reviews (initial + database) for this product
+      // Get review counts from database for this product
+      const reviewStats = await Review.aggregate([
+        {
+          $match: {
+            productId: productData._id.toString()
+          }
+        },
+        {
+          $group: {
+            _id: '$productId',
+            dbReviewCount: { $sum: 1 },
+            dbTotalRating: { $sum: '$rating' }
+          }
+        }
+      ]);
+
+      // Debug logging
+      console.log('=== SINGLE PRODUCT API DEBUG ===');
+      console.log('Product:', productData.name);
+      console.log('Initial rating/numReviews:', {
+        rating: productData.rating || 0,
+        numReviews: productData.numReviews || 0
+      });
+      
+      // Update product with combined review data
+      if (reviewStats.length > 0) {
+        const reviewStat = reviewStats[0];
+        const initialRating = productData.rating || 0;
+        const initialNumReviews = productData.numReviews || 0;
+        const dbReviewCount = reviewStat.dbReviewCount;
+        const dbTotalRating = reviewStat.dbTotalRating;
+        
+        console.log('Database reviews:', {
+          dbReviewCount,
+          dbTotalRating
+        });
+        
+        // Formula: (initial_rating * initial_count + db_ratings_sum) / (initial_count + db_count)
+        const totalRatingPoints = (initialRating * initialNumReviews) + dbTotalRating;
+        const totalReviewCount = initialNumReviews + dbReviewCount;
+        
+        const combinedRating = totalReviewCount > 0 ? totalRatingPoints / totalReviewCount : 0;
+        const combinedNumReviews = totalReviewCount;
+        
+        console.log('Combined result:', {
+          combinedRating: parseFloat(combinedRating.toFixed(1)),
+          combinedNumReviews
+        });
+        
+        productData.rating = parseFloat(combinedRating.toFixed(1));
+        productData.numReviews = combinedNumReviews;
+      } else {
+        // No database reviews - use initial values
+        console.log('No database reviews found');
+        productData.rating = productData.rating || 0;
+        productData.numReviews = productData.numReviews || 0;
+      }
+      
+      console.log('Final product data:', {
+        rating: productData.rating,
+        numReviews: productData.numReviews
+      });
+      console.log('==============================');
+      
       // Add sale info to product if applicable
       if (sale) {
         productData.saleInfo = {
@@ -113,6 +179,46 @@ export async function GET(
       }
 
       const productData = product.toObject();
+      
+      // Calculate combined reviews (initial + database) for this product (fallback)
+      // Get review counts from database for this product
+      const reviewStats = await Review.aggregate([
+        {
+          $match: {
+            productId: productData._id.toString()
+          }
+        },
+        {
+          $group: {
+            _id: '$productId',
+            dbReviewCount: { $sum: 1 },
+            dbTotalRating: { $sum: '$rating' }
+          }
+        }
+      ]);
+
+      // Update product with combined review data
+      if (reviewStats.length > 0) {
+        const reviewStat = reviewStats[0];
+        const initialRating = productData.rating || 0;
+        const initialNumReviews = productData.numReviews || 0;
+        const dbReviewCount = reviewStat.dbReviewCount;
+        const dbTotalRating = reviewStat.dbTotalRating;
+        
+        // Formula: (initial_rating * initial_count + db_ratings_sum) / (initial_count + db_count)
+        const totalRatingPoints = (initialRating * initialNumReviews) + dbTotalRating;
+        const totalReviewCount = initialNumReviews + dbReviewCount;
+        
+        const combinedRating = totalReviewCount > 0 ? totalRatingPoints / totalReviewCount : 0;
+        const combinedNumReviews = totalReviewCount;
+        
+        productData.rating = parseFloat(combinedRating.toFixed(1));
+        productData.numReviews = combinedNumReviews;
+      } else {
+        // No database reviews - use initial values
+        productData.rating = productData.rating || 0;
+        productData.numReviews = productData.numReviews || 0;
+      }
       
       // Ensure consistent data structure for QuickView
       const transformedProduct = {
