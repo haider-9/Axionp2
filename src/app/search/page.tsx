@@ -595,7 +595,10 @@ function SearchComponent(): ReactElement {
       {/* QuickView Modal */}
       {showQuickView && quickViewProduct && (
         <QuickView
-          product={quickViewProduct}
+          product={{
+            ...quickViewProduct,
+            category: quickViewProduct.category || undefined
+          }}
           onClose={handleCloseQuickView}
         />
       )}
