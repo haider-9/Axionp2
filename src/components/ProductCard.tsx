@@ -226,7 +226,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
       className="bg-white rounded-xl shadow-sm group border border-gray-200 overflow-hidden flex flex-col  transition-shadow"
     >
       <div
-        className="relative overflow-hidden w-full h-76 cursor-pointer"
+        className="relative overflow-hidden w-full aspect-[4/3] cursor-pointer"
         onMouseEnter={() => images.length > 1 && setHovered(true)}
         onMouseLeave={() => images.length > 1 && setHovered(false)}
       >
