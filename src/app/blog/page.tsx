@@ -27,7 +27,7 @@ async function getBlogs(tagFilter?: string): Promise<ApiBlog[]> {
     const baseUrl = `${protocol}://${host}`;
 
     const res = await fetch(`${baseUrl}/api/blogs`, {
-      cache: 'no-store',
+      next: { revalidate: 3600 }, // Cache for 1 hour
     });
 
     if (!res.ok) {

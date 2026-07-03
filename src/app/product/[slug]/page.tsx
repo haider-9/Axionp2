@@ -20,7 +20,7 @@ async function getProduct(slug: string): Promise<Product | null> {
     const baseUrl = `${protocol}://${host}`;
 
     const res = await fetch(`${baseUrl}/api/products/${slug}`, {
-      cache: 'no-store',
+      next: { revalidate: 3600 }, // Cache for 1 hour
     });
 
     if (!res.ok) return null;

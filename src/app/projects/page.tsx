@@ -20,7 +20,7 @@ async function getProjects(): Promise<{ projects: Project[]; categories: string[
     const baseUrl = `${protocol}://${host}`;
 
     const res = await fetch(`${baseUrl}/api/projects`, {
-      cache: 'no-store',
+      next: { revalidate: 3600 }, // Cache for 1 hour
     });
 
     if (!res.ok) {

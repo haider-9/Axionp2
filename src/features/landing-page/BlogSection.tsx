@@ -1,11 +1,5 @@
-'use client';
-
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
 import BlogCard from '@/components/BlogCard';
 
 interface BlogPost {
@@ -22,41 +16,30 @@ interface BlogPost {
   createdAt: string;
 }
 
-const BlogSection = () => {
-  const router = useRouter();
-  const { user } = useAuth();
-  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
-  const [loading, setLoading] = useState(true);
+async function getBlogs() {
+  try {
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+    const response = await fetch(`${baseUrl}/api/blogs`, {
+      next: { revalidate: 3600 } // Cache for 1 hour
+    });
+    const result = await response.json();
 
-  const fetchBlogs = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch('/api/blogs');
-      const result = await response.json();
-
-      if (result.success && result.data) {
-        // Filter only published blogs and take first 3
-        const publishedBlogs = result.data
-          .filter((blog: BlogPost) => blog.published)
-          .slice(0, 3);
-        setBlogPosts(publishedBlogs);
-      } else {
-        console.error('Failed to fetch blogs:', result.error);
-        setBlogPosts([]);
-      }
-    } catch (error) {
-      console.error('Error fetching blogs:', error);
-      setBlogPosts([]);
-    } finally {
-      setLoading(false);
+    if (result.success && result.data) {
+      // Filter only published blogs and take first 3
+      const publishedBlogs = result.data
+        .filter((blog: BlogPost) => blog.published)
+        .slice(0, 3);
+      return publishedBlogs;
     }
-  };
+    return [];
+  } catch (error) {
+    console.error('Error fetching blogs:', error);
+    return [];
+  }
+}
 
-  useEffect(() => {
-    fetchBlogs();
-  }, []);
-  console.log(blogPosts)
-
+const BlogSection = async () => {
+  const blogPosts = await getBlogs();
 
   return (
     <section className="py-12 sm:py-16 lg:py-20">
@@ -74,37 +57,13 @@ const BlogSection = () => {
         </div>
 
         {/* Blog Posts Grid */}
-        {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 mb-8 sm:mb-12">
-            {[...Array(3)].map((_, index) => (
-              <div
-                key={index}
-                className="bg-white rounded-xl shadow-sm overflow-hidden animate-pulse"
-              >
-                <div className="h-40 sm:h-44 lg:h-48 bg-gray-300"></div>
-                <div className="p-4 sm:p-5 lg:p-6 space-y-3">
-                  <div className="h-6 bg-gray-300 rounded w-1/3"></div>
-                  <div className="h-6 bg-gray-300 rounded"></div>
-                  <div className="h-4 bg-gray-300 rounded w-2/3"></div>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : blogPosts.length === 0 ? (
+        {blogPosts.length === 0 ? (
           <div className="text-center py-12">
             <div className="bg-white rounded-xl shadow-sm p-8">
               <h3 className="text-xl font-semibold text-gray-900 mb-4">No Blog Posts Yet</h3>
               <p className="text-gray-600 mb-6">
                 Get started by adding your first blog post to share insights and tips.
               </p>
-              {user?.isAdmin && (
-                <Button
-                  onClick={() => router.push('/admin/blogs/new')}
-                  className="bg-(--color-logo) hover:bg-(--color-logo)/90 text-white"
-                >
-                  Add Blog Post
-                </Button>
-              )}
             </div>
           </div>
         ) : (

@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { useSearchParams, useRouter } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
 import Pagination from '@/components/Pagination';
 import ProductCard from '@/components/ProductCard';
 import { Button } from '@/components/ui/button';
-import QuickView from '@/components/QuickView';
 import {
   Select,
   SelectTrigger,
@@ -17,6 +17,12 @@ import {
 import Loading from '@/loading';
 import { Package } from 'lucide-react';
 import type { Product, Category, SaleData, Filters } from '@/types/product';
+
+// Dynamic import for QuickView - only loads when needed
+const QuickView = dynamic(() => import('@/components/QuickView'), {
+  ssr: false,
+  loading: () => <div className="flex items-center justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div></div>
+});
 
 interface ProductsClientProps {
   initialProducts: Product[];

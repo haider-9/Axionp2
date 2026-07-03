@@ -55,7 +55,7 @@ async function getProducts(
     }
 
     const res = await fetch(`${baseUrl}/api/products?${params.toString()}`, {
-      cache: 'no-store',
+      next: { revalidate: 3600 }, // Cache for 1 hour
     });
 
     if (!res.ok) {
@@ -88,7 +88,7 @@ async function getCategories(): Promise<Category[]> {
     const baseUrl = `${protocol}://${host}`;
 
     const res = await fetch(`${baseUrl}/api/categories`, {
-      cache: 'no-store',
+      next: { revalidate: 3600 }, // Cache for 1 hour
     });
 
     if (!res.ok) {

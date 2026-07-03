@@ -2,15 +2,40 @@
 
 import React, { useState, useEffect, useCallback, JSX } from 'react';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
 import { Star, Heart, Minus, Plus, ShoppingCart, Tag, ClockFading } from 'lucide-react';
-import { ReviewImageUpload } from '@/components/ReviewImageUpload';
 import { getImageUrl, getPriceRange } from '@/lib/utils';
 import { useCart } from '@/contexts/CartContext';
 import useWishlist from '@/contexts/WishlistContext';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import QuickView from '@/components/QuickView';
+
+// Dynamic imports - load only when needed
+const QuickView = dynamic(() => import('@/components/QuickView'), {
+  ssr: false,
+  loading: () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+        <p className="text-sm text-gray-600 mt-4">Loading...</p>
+      </div>
+    </div>
+  )
+});
+
+const ReviewImageUpload = dynamic(
+  () => import('@/components/ReviewImageUpload').then(mod => ({ default: mod.ReviewImageUpload })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
+        <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+        <p className="text-sm text-gray-500 mt-2">Loading image upload...</p>
+      </div>
+    )
+  }
+);
 import { AnimatePresence, motion } from 'framer-motion';
 import YouMayAlsoLike from '@/components/YouMayAlsoLike';
 import VariantSelector from '@/components/VariantSelector';
