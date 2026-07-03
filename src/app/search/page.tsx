@@ -13,10 +13,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import dynamic from 'next/dynamic';
 
 import ProductCard from '@/components/ProductCard';
 import Pagination from '@/components/Pagination';
 import Loading from '@/loading';
+
+// Dynamic import for QuickView - only loads when needed
+const QuickView = dynamic(() => import('@/components/QuickView'), {
+  ssr: false,
+  loading: () => (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-8">
+        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
+        <p className="text-sm text-gray-600 mt-4">Loading...</p>
+      </div>
+    </div>
+  )
+});
 
 
 interface ProductVariant {
@@ -50,6 +64,7 @@ type Product = {
   description?: string;
   images: string[];
   rating?: number;
+  numReviews?: number;
   category?: ProductCategory | null;
   discount?: number;
   saleEndsAt?: string;
@@ -89,6 +104,8 @@ function SearchComponent(): ReactElement {
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [showQuickView, setShowQuickView] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
 
   const [filters, setFilters] = useState<FilterState>({
@@ -340,6 +357,17 @@ function SearchComponent(): ReactElement {
   const activeFiltersCount =
     (filters.category ? 1 : 0) + (filters.subcategory ? 1 : 0) + (filters.priceRange ? 1 : 0) + (filters.featured ? 1 : 0);
 
+  // QuickView handlers
+  const handleOpenQuickView = (product: Product) => {
+    setQuickViewProduct(product);
+    setShowQuickView(true);
+  };
+
+  const handleCloseQuickView = () => {
+    setShowQuickView(false);
+    setQuickViewProduct(null);
+  };
+
   return (
     <div className="min-h-screen bg-white">
       <section className="max-w-[85rem] mx-auto px-4 sm:px-6 py-8 sm:py-10">
@@ -544,10 +572,11 @@ function SearchComponent(): ReactElement {
                   img={product.images ?? []}
                   href={`/product/${product.slug}`}
                   rating={product.rating}
+                  numReviews={product.numReviews}
                   discount={product.discount}
                   variants={product.variants}
                   saleEndsAt={product.saleEndsAt}
-
+                  onQuickView={() => handleOpenQuickView(product)}
                   product={product}
                 />
               ))}
@@ -563,7 +592,13 @@ function SearchComponent(): ReactElement {
         )}
       </section>
 
-
+      {/* QuickView Modal */}
+      {showQuickView && quickViewProduct && (
+        <QuickView
+          product={quickViewProduct}
+          onClose={handleCloseQuickView}
+        />
+      )}
     </div>
   );
 }

@@ -503,7 +503,7 @@ Please provide me with a detailed quote. Thank you!`,
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.3 }}
-                      className="rounded-xl shadow-lg object-cover mx-auto w-full h-[17rem] sm:h-[30rem]"
+                      className="rounded-xl shadow-lg object-cover mx-auto w-full aspect-[4/3]"
                     >
                       Your browser does not support the video tag.
                     </motion.video>
@@ -516,7 +516,7 @@ Please provide me with a detailed quote. Thank you!`,
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.3 }}
-                      className="rounded-xl shadow-lg object-cover mx-auto w-full h-[17rem] sm:h-[30rem]"
+                      className="rounded-xl shadow-lg object-cover mx-auto w-full aspect-[4/3]"
                     />
                   )}
                 </AnimatePresence>
