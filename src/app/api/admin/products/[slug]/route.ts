@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Product from '@/models/Products';
 import Category from '@/models/Category';
@@ -417,6 +418,12 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       metaKeywords: updatedProductObj.metaKeywords
     });
 
+    // Revalidate the product page cache immediately
+    revalidatePath(`/product/${slug}`);
+    revalidatePath('/products');
+    revalidatePath('/');
+    console.log(`Cache revalidated for product: ${slug}`);
+
     return NextResponse.json({
       success: true,
       data: updatedProductObj,
@@ -447,6 +454,12 @@ export async function DELETE(
     if (!product) {
       return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
     }
+
+    // Revalidate caches after deletion
+    revalidatePath(`/product/${slug}`);
+    revalidatePath('/products');
+    revalidatePath('/');
+    console.log(`Cache revalidated after deleting product: ${slug}`);
 
     return NextResponse.json({
       success: true,
