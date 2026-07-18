@@ -211,15 +211,8 @@ export default function ProductsClient({
       }
     };
 
-    // Only fetch if filters have changed from initial values
-    const hasFiltersChanged = 
-      currentPage !== initialPage ||
-      filters.priceBucket !== 'all' ||
-      filters.sortBy !== 'default';
 
-    if (hasFiltersChanged) {
-      fetchData();
-    }
+    fetchData();
   }, [currentPage, filters, itemsPerPage, priceOptions, initialPage]);
 
   // Apply client-side sorting
