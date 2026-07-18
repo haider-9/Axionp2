@@ -105,8 +105,8 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project }) =>
 
           {/* Right: Main Project Image + Thumbnails (first on small screens) */}
           <div className="order-1 lg:order-2">
-            {/* Main Image with Slide Animation (auto height) */}
-            <div className="w-full mb-4 overflow-hidden h-[20rem] sm:h-[25rem] md:h-[30rem] rounded-2xl">
+            {/* Main Image with Slide Animation (4:3 aspect ratio) */}
+            <div className="relative w-full mb-4 overflow-hidden aspect-[4/3] rounded-2xl">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={selectedImage}
@@ -114,13 +114,13 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project }) =>
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.3 }}
+                  className="absolute inset-0"
                 >
                   <Image
                     src={selectedImage || '/prodcut-1.jpg'}
                     alt="Main Project Image"
-                    width={1200}
-                    height={800}
-                    className="w-full h-auto rounded-2xl object-cover"
+                    fill
+                    className="rounded-2xl object-cover"
                   />
                 </motion.div>
               </AnimatePresence>

@@ -33,7 +33,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
       }`}
     >
       {/* Image */}
-      <div className="relative w-full h-56 md:h-96">
+      <div className="relative w-full aspect-[4/3]">
         <Image
           src={getImageUrl(image) || '/404-error-page.jpg'}
           alt={title}
@@ -43,16 +43,16 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
         />
       </div>
 
-      <div className=" py-3 px-4">
-        <p className="text-slate-600 capitalize text-sm mb-1">
+      <div className="py-3 px-4 pb-4">
+        <p className="text-slate-600 capitalize text-sm mb-1 h-10 line-clamp-2">
           {`${type} - ${style?.split(',').join(' - ') || ''}`}
         </p>
 
-        <h3 className="text-lg md:text-lg  font-semibold line-clamp-2 text-slate-900  leading-snug">
+        <h3 className="text-lg md:text-lg font-semibold line-clamp-2 text-slate-900 leading-snug mb-2">
           {title}
         </h3>
         {(location || date) && (
-          <p className="text-slate-500 absolute bottom-2 text-sm">
+          <p className="text-slate-500 text-sm mt-2">
             {location || ''}
             {location && date ? '  -  ' : ''}
             {date
@@ -60,7 +60,6 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
               : ''}
           </p>
         )}
-        <div className="pb-5"></div>
       </div>
     </Link>
   );
