@@ -6,9 +6,9 @@ import Link from "next/link";
 
 const HeroSection = () => {
   return (
-    <section className="relative flex items-center justify-center h-[70vh] sm:h-[95vh] overflow-hidden">
+    <section className="relative flex items-center justify-center h-[70vh] sm:h-[95vh] w-screen overflow-hidden">
       {/* Background Image - Same for all screen sizes */}
-      <div className="absolute inset-0 -z-10">
+      <div className="absolute inset-0 w-screen h-full -z-10">
         <Image
           src='/Websitebanner.jpg'
           alt="Hero Background"
@@ -16,12 +16,13 @@ const HeroSection = () => {
           priority
           quality={100}
           sizes="100vw"
-          className="w-full h-full object-cover brightness-50"
+          style={{ objectFit: 'cover' }}
+          className="brightness-50"
         />
       </div>
 
       {/* Content */}
-      <div className="max-w-[85rem] mx-auto px-4 sm:px-6 w-full">
+      <div className="max-w-[85rem] mx-auto px-4 sm:px-6 w-full relative z-10">
         <div className="max-w-3xl text-center mx-auto text-white space-y-6 sm:space-y-8">
           <h1 className="font-semibold leading-tight text-3xl sm:text-4xl md:text-5xl lg:text-6xl">
             Illuminate Your World with <span className="text-[#3FA9F5]">Axion</span>

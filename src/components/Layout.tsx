@@ -20,7 +20,7 @@ const Layout = ({ children }: LayoutProps) => {
   const hidePadding = pathname === '/';
 
   return (
-    <div className={`relative min-h-screen ${hidePadding ? '' : 'lg:px-12'}`}>
+    <div className={`relative min-h-screen w-full ${hidePadding ? '' : 'lg:px-12'}`}>
       {/* Conditionally render Header */}
       {!hideHeader && <Header />}
       <motion.div
@@ -28,10 +28,11 @@ const Layout = ({ children }: LayoutProps) => {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 1.3 }}
+      className="w-full"
       >
 
       {/* Main Content */}
-      <main className="relative">{children}</main>
+      <main className="relative w-full overflow-x-hidden">{children}</main>
       </motion.div>
       <Footer />
     </div>
