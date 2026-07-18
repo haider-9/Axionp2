@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { signIn as nextAuthSignIn } from 'next-auth/react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { Eye, EyeOff, Mail, Lock, Check, X } from 'lucide-react';
@@ -251,10 +250,42 @@ export default function LoginPage() {
       return;
     }
 
-    // Set the OTP email and open the dialog
+    setIsLoading(true);
+
+    // OTP is disabled — create account directly
+    if (process.env.NEXT_PUBLIC_OTP_ENABLED !== 'true') {
+      try {
+        const response = await fetch('/api/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: signupData.name,
+            email: signupData.email,
+            password: signupData.password,
+          }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Failed to create account');
+
+        const result = await signIn(signupData.email, signupData.password);
+        if (result?.success) {
+          toast.success('Account created successfully!');
+          router.push('/');
+          router.refresh();
+        } else {
+          throw new Error('Account created but failed to log in automatically');
+        }
+      } catch (error) {
+        console.error('Signup error:', error);
+        toast.error(error instanceof Error ? error.message : 'Failed to create account');
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    // OTP enabled — send OTP and open dialog
     setOtpEmail(signupData.email);
-    
-    // Send OTP automatically when dialog opens
     try {
       const response = await fetch('/api/otp/send', {
         method: 'POST',
@@ -274,74 +305,9 @@ export default function LoginPage() {
       console.error('Error sending OTP:', error);
       toast.error('Failed to send OTP. Please try again.');
       setIsOtpDialogOpen(false);
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
-
-    // await toast.promise(
-    //   (async () => {
-    //     let avatarUrl = '';
-
-    //     // Upload image if exists
-    //     if (signupData.avatar) {
-    //       const formDataToSend = new FormData();
-    //       formDataToSend.append('file', signupData.avatar);
-
-    //       const uploadResponse = await fetch('/api/upload', {
-    //         method: 'POST',
-    //         body: formDataToSend,
-    //       });
-
-    //       if (!uploadResponse.ok) {
-    //         const error = await uploadResponse.json();
-    //         throw new Error(error.error || 'Failed to upload image');
-    //       }
-
-    //       const uploadResult = await uploadResponse.json();
-    //       avatarUrl = uploadResult.url;
-    //     }
-
-    //     // Create user in the database
-    //     const response = await fetch('/api/signup', {
-    //       method: 'POST',
-    //       headers: {
-    //         'Content-Type': 'application/json',
-    //       },
-    //       body: JSON.stringify({
-    //         name: signupData.name,
-    //         email: signupData.email,
-    //         password: signupData.password,
-    //         isAdmin: false,
-    //         ...(avatarUrl && { avatar: avatarUrl }),
-    //       }),
-    //     });
-
-    //     if (!response.ok) {
-    //       const error = await response.json();
-    //       throw new Error(error.error || 'Failed to create account');
-    //     }
-
-    //     const result = await response.json();
-    //     if (!result.success) {
-    //       throw new Error(result.error || 'Failed to create account');
-    //     }
-
-    //     // Auto sign in after successful signup
-    //     const signInResult = await signIn(signupData.email, signupData.password);
-    //     if (signInResult.success) {
-    //       router.push('/');
-    //       router.refresh();
-    //     }
-    //   })(),
-    //   {
-    //     loading: 'Creating your account...',
-    //     success: 'Account created successfully! Welcome to Axion!',
-    //     error: (error) => error.message || 'Failed to create account',
-    //     finally: () => {
-    //       setIsLoading(false);
-    //     },
-    //   },
-    // );
   };
 
   const switchToSignUp = () => {

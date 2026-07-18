@@ -5,13 +5,14 @@ export const generateOTP = (): string => {
   return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.EMAIL_USERNAME,
-    pass: process.env.EMAIL_PASSWORD,
-  },
-});
+const getTransporter = () =>
+  nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.EMAIL_USERNAME,
+      pass: process.env.EMAIL_PASSWORD,
+    },
+  });
 
 export const sendPasswordResetEmail = async (email: string, token: string) => {
   const resetUrl = `${process.env.NEXTAUTH_URL}/reset-password?token=${token}`;
@@ -37,10 +38,10 @@ export const sendPasswordResetEmail = async (email: string, token: string) => {
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await getTransporter().sendMail(mailOptions);
     return { success: true };
   } catch (error) {
-    console.error('Error sending email:', error);
+    console.error('Error sending email:', JSON.stringify(error, Object.getOwnPropertyNames(error)));
     return { success: false, error: 'Failed to send reset email' };
   }
 };
@@ -64,10 +65,10 @@ export const sendVerificationEmail = async (email: string, otp: string) => {
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    await getTransporter().sendMail(mailOptions);
     return { success: true };
   } catch (error) {
-    console.error('Error sending verification email:', error);
+    console.error('Error sending verification email:', JSON.stringify(error, Object.getOwnPropertyNames(error)));
     return { success: false, error: 'Failed to send verification email' };
   }
 };
