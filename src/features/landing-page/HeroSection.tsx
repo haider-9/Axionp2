@@ -3,53 +3,21 @@
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-
-const desktopImages = ['/Websitebanner.jpg']; // <-- moved outside
 
 const HeroSection = () => {
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentImageIndex(prev => (prev + 1) % desktopImages.length);
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, []); // now safe to leave empty
-
   return (
     <section className="relative flex items-center justify-center h-[70vh] sm:h-[95vh] overflow-hidden">
-      {/* Background Images with Animation */}
+      {/* Background Image - Same for all screen sizes */}
       <div className="absolute inset-0 -z-10">
-        {/* Mobile Image - Static */}
-        <div className="md:hidden absolute inset-0">
-          <Image
-            src='/mobile-hero.jpg'
-            alt="Hero Background"
-            fill
-            className="w-full h-full object-cover brightness-50"
-          />
-        </div>
-
-        {/* Desktop Images - Carousel */}
-        <div className="hidden md:block absolute inset-0">
-          {desktopImages.map((image, index) => (
-            <div
-              key={image}
-              className={`absolute inset-0 transition-opacity duration-1000 ${
-                index === currentImageIndex ? 'opacity-100' : 'opacity-0'
-              }`}
-            >
-              <Image
-                src={image}
-                alt={`Hero Background ${index + 1}`}
-                fill
-                className="w-full h-full object-cover brightness-50"
-              />
-            </div>
-          ))}
-        </div>
+        <Image
+          src='/Websitebanner.jpg'
+          alt="Hero Background"
+          fill
+          priority
+          quality={100}
+          sizes="100vw"
+          className="w-full h-full object-cover brightness-50"
+        />
       </div>
 
       {/* Content */}
