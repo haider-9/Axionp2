@@ -370,6 +370,34 @@ export default function SalePage() {
   return (
     <section className="max-w-[85rem] mx-auto px-8 sm:px-6 py-8">
       <PageHeader title="Sale" />
+
+      {/* Sale Banner */}
+      <div className="relative w-full mb-6 rounded-xl overflow-hidden">
+        {/* Desktop */}
+        <div className="hidden sm:block relative w-full aspect-[4/1]">
+          <Image
+            src="/Independence_sale.webp"
+            alt="Independence Sale"
+            fill
+            className="object-cover"
+            sizes="100vw"
+            priority
+          />
+        </div>
+        {/* Mobile */}
+        <div className="block sm:hidden w-full">
+          <Image
+            src="/bigbannermobile.webp"
+            alt="Independence Sale"
+            width={800}
+            height={1000}
+            className="w-full h-auto"
+            sizes="100vw"
+            priority
+          />
+        </div>
+      </div>
+
       <div className="flex items-center justify-between mb-6">
         {isAdmin && (
           <div className="flex gap-2">
