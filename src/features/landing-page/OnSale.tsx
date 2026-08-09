@@ -125,15 +125,15 @@ async function getSaleProducts() {
       });
     }
 
-    return { products: Array.from(productMap.values()), saleMap: tmpSaleMap };
+    return { products: Array.from(productMap.values()), saleMap: tmpSaleMap, saleName: activeSales[0]?.name || '' };
   } catch (error) {
     console.error('[OnSale] Error fetching sale products from DB:', error);
-    return { products: [], saleMap: {} };
+    return { products: [], saleMap: {}, saleName: '' };
   }
 }
 
 const SaleSection = async () => {
-  const { products, saleMap } = await getSaleProducts();
+  const { products, saleMap, saleName } = await getSaleProducts();
 
   // Banner shown always
   const banner = (
@@ -169,6 +169,11 @@ const SaleSection = async () => {
       <div className="px-4 sm:px-5 py-6 sm:py-8 bg-gray-50">
         <div className="max-w-[85rem] mx-auto px-4">
           {banner}
+          {saleName && (
+            <div className="text-center mb-8">
+              <h2 className="text-2xl sm:text-3xl font-bold">{saleName}</h2>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -178,10 +183,15 @@ const SaleSection = async () => {
     <div className="px-4 sm:px-5 py-6 sm:py-8 bg-gray-50">
       <div className="max-w-[85rem] mx-auto px-4">
         {banner}
+        {saleName && (
+          <div className="text-center mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold">{saleName}</h2>
+          </div>
+        )}
 
         <OnSaleClient products={products.slice(0, 6)} saleMap={saleMap} />
 
-        <div className="flex justify-center">
+        <div className="flex justify-center mt-10">
           <Link
             href="/sale"
             className="inline-flex items-center bg-[var(--color-logo)] text-white px-4 py-2 sm:px-6 sm:py-3 rounded-lg font-medium shadow-md transition-colors group text-sm sm:text-base"

@@ -2,6 +2,9 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import FeaturedProductsClient from './FeaturedProductsClient';
+import dbConnect from '@/lib/db';
+import Sale from '@/models/Sale';
+import ProductModel from '@/models/Products';
 
 interface ProductVariantOption {
   label: string;
@@ -56,63 +59,44 @@ interface SalesData {
 
 async function getFeaturedProducts() {
   try {
-    // Use existing NEXT_PUBLIC_BASE_URL or NEXT_PUBLIC_SITE_URL from .env
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL 
-      || process.env.NEXT_PUBLIC_SITE_URL
-      || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null)
-      || 'http://localhost:3000';
-    
-    console.log('[FeaturedProducts SSR] Fetching from:', baseUrl);
-    
-    // Fetch both featured products and current sale in parallel
-    const [productsResponse, saleResponse] = await Promise.all([
-      fetch(`${baseUrl}/api/products?featured=true&limit=12`, {
-        next: { revalidate: 3600 } // Cache for 1 hour
-      }),
-      fetch(`${baseUrl}/api/sale`, {
-        next: { revalidate: 3600 }
-      })
-    ]);
+    await dbConnect();
 
-    console.log('[FeaturedProducts SSR] Products response status:', productsResponse.status);
-    console.log('[FeaturedProducts SSR] Sale response status:', saleResponse.status);
+    const now = new Date();
 
-    const productsResult = await productsResponse.json();
-    const saleResult = await saleResponse.json();
+    // Get all active sales
+    const activeSales = await Sale.find({ active: true, endsAt: { $gt: now } }).lean();
 
-    console.log('[FeaturedProducts SSR] Products result:', { 
-      success: productsResult.success, 
-      count: productsResult.data?.length || 0 
-    });
-
-    let featuredProducts: Product[] = [];
-    let currentSale: SalesData | null = null;
-
-    if (productsResult.success) {
-      featuredProducts = productsResult.data;
-
-      // If there's an active sale, filter out products that are on sale
-      if (saleResult.success && saleResult.data?.productIds?.length > 0) {
-        const saleProductIds = new Set(saleResult.data.productIds);
-        featuredProducts = featuredProducts.filter((product: Product) => !saleProductIds.has(product._id));
-        currentSale = saleResult.data;
-      }
-
-      // Take only the first 6 products after filtering
-      featuredProducts = featuredProducts.slice(0, 6);
+    // Collect all product IDs and category slugs that are on sale
+    const saleProductIds = new Set<string>();
+    const saleCategorySlugs = new Set<string>();
+    for (const s of activeSales) {
+      (s.productIds || []).forEach((id) => saleProductIds.add(String(id)));
+      (s.categorySlugs || []).forEach((slug) => saleCategorySlugs.add(slug));
     }
 
-    console.log('[FeaturedProducts SSR] Returning', featuredProducts.length, 'products');
+    // Fetch featured products
+    const allFeatured = await ProductModel.find({ featured: true }).limit(12).lean();
 
-    return { products: featuredProducts, currentSale };
+    // Filter out any product that's in the sale (by ID or category slug)
+    const featuredProducts = allFeatured.filter((p) => {
+      const id = String(p._id);
+      const catSlug = (p as unknown as { category?: { slug?: string } }).category?.slug;
+      const inSaleById = saleProductIds.has(id);
+      const inSaleByCategory = catSlug ? saleCategorySlugs.has(catSlug) : false;
+      return !inSaleById && !inSaleByCategory;
+    }).slice(0, 6);
+
+    return { products: featuredProducts, currentSale: activeSales[0] ?? null };
   } catch (error) {
-    console.error('Error fetching featured products:', error);
+    console.error('[FeaturedProducts] Error fetching from DB:', error);
     return { products: [], currentSale: null };
   }
 }
 
 const FeaturedProducts = async () => {
   const { products, currentSale } = await getFeaturedProducts();
+
+  if (products.length === 0) return null;
 
   return (
     <div className="px-4 sm:px-5 py-6 sm:py-8">
@@ -125,15 +109,7 @@ const FeaturedProducts = async () => {
           </p>
         </div>
 
-        {products.length === 0 ? (
-          <div className="text-center py-12 max-w-[85rem] mx-auto">
-            <div className="rounded-lg p-8">
-              <h3 className="text-xl font-semibold mb-4">No Featured Products Yet</h3>
-            </div>
-          </div>
-        ) : (
-          <>
-            <FeaturedProductsClient products={products} currentSale={currentSale} />
+        <FeaturedProductsClient products={products} currentSale={currentSale} />
 
             <div className="flex mt-10 justify-center">
               <Link
@@ -144,8 +120,6 @@ const FeaturedProducts = async () => {
                 <ArrowRight className="w-4 h-4 mt-1" />
               </Link>
             </div>
-          </>
-        )}
       </div>
     </div>
   );
