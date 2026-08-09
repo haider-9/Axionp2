@@ -7,16 +7,30 @@ import Link from "next/link";
 const HeroSection = () => {
   return (
     <section className="relative flex items-center justify-center h-[70vh] sm:h-[95vh] w-screen overflow-hidden">
-      {/* Background Image - Same for all screen sizes */}
-      <div className="absolute inset-0 w-screen h-full -z-10">
+      {/* Mobile Background */}
+      <div className="absolute inset-0 w-screen h-full -z-10 block sm:hidden">
         <Image
-          src='/Websitebanner.jpg'
+          src='/mobile_heo_sale.webp'
           alt="Hero Background"
           fill
           priority
           quality={100}
           sizes="100vw"
-          style={{ objectFit: 'cover' }}
+          style={{ objectFit: 'cover', objectPosition: 'center center' }}
+          className="brightness-50"
+        />
+      </div>
+
+      {/* Desktop Background */}
+      <div className="absolute inset-0 w-screen h-full -z-10 hidden sm:block">
+        <Image
+          src='/dektop_heo_sale.webp'
+          alt="Hero Background"
+          fill
+          priority
+          quality={100}
+          sizes="100vw"
+          style={{ objectFit: 'cover', objectPosition: 'center center' }}
           className="brightness-50"
         />
       </div>
