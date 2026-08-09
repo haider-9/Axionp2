@@ -78,15 +78,15 @@ async function getFeaturedProducts() {
     const allFeatured = await ProductModel.find({ featured: true }).limit(12).lean();
 
     // Filter out any product that's in the sale (by ID or category slug)
-    const featuredProducts = allFeatured.filter((p) => {
+    const featuredProducts = (allFeatured as unknown as Product[]).filter((p) => {
       const id = String(p._id);
-      const catSlug = (p as unknown as { category?: { slug?: string } }).category?.slug;
+      const catSlug = p.category?.slug;
       const inSaleById = saleProductIds.has(id);
       const inSaleByCategory = catSlug ? saleCategorySlugs.has(catSlug) : false;
       return !inSaleById && !inSaleByCategory;
     }).slice(0, 6);
 
-    return { products: featuredProducts, currentSale: activeSales[0] ?? null };
+    return { products: featuredProducts, currentSale: (activeSales[0] ?? null) as unknown as SalesData | null };
   } catch (error) {
     console.error('[FeaturedProducts] Error fetching from DB:', error);
     return { products: [], currentSale: null };
