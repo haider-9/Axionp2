@@ -70,8 +70,8 @@ async function getFeaturedProducts() {
     const saleProductIds = new Set<string>();
     const saleCategorySlugs = new Set<string>();
     for (const s of activeSales) {
-      (s.productIds || []).forEach((id) => saleProductIds.add(String(id)));
-      (s.categorySlugs || []).forEach((slug) => saleCategorySlugs.add(slug));
+      (s.productIds || []).forEach((id: string) => saleProductIds.add(String(id)));
+      (s.categorySlugs || []).forEach((slug: string) => saleCategorySlugs.add(slug));
     }
 
     // Fetch featured products
