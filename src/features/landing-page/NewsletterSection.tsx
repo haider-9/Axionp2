@@ -10,7 +10,7 @@ const NewsletterSection = () => {
       {/* Background Image */}
       <div className="absolute inset-0">
         <Image
-          src="/collection-3.jpg"
+          src="/cta.jpg"
           alt="Newsletter background"
           fill
           className="object-cover brightness-40 group-hover:brightness-125 transition-all duration-700"

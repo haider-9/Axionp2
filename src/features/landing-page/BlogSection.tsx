@@ -24,20 +24,22 @@ async function getBlogs() {
       || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null)
       || 'http://localhost:3000';
     
-    console.log('[BlogSection SSR] Fetching from:', baseUrl);
-    
     const response = await fetch(`${baseUrl}/api/blogs`, {
       next: { revalidate: 3600 } // Cache for 1 hour
     });
     
-    console.log('[BlogSection SSR] Blogs API response status:', response.status);
-    
-    const result = await response.json();
-    
-    console.log('[BlogSection SSR] Blogs API result:', { 
-      success: result.success, 
-      count: result.data?.length || 0 
-    });
+    if (!response.ok) {
+      console.error('[BlogSection SSR] Blogs API error:', response.status, response.statusText);
+      return [];
+    }
+
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      console.error('[BlogSection SSR] Failed to parse JSON response');
+      return [];
+    }
 
     if (result.success && result.data) {
       // Filter only published blogs and take first 3

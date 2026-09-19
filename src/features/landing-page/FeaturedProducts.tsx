@@ -84,9 +84,11 @@ async function getFeaturedProducts() {
       const inSaleById = saleProductIds.has(id);
       const inSaleByCategory = catSlug ? saleCategorySlugs.has(catSlug) : false;
       return !inSaleById && !inSaleByCategory;
-    }).slice(0, 6);
+    }).slice(0, 6).map((p) => JSON.parse(JSON.stringify(p)));
 
-    return { products: featuredProducts, currentSale: (activeSales[0] ?? null) as unknown as SalesData | null };
+    const serializedSale = activeSales[0] ? JSON.parse(JSON.stringify(activeSales[0])) : null;
+
+    return { products: featuredProducts, currentSale: serializedSale as SalesData | null };
   } catch (error) {
     console.error('[FeaturedProducts] Error fetching from DB:', error);
     return { products: [], currentSale: null };

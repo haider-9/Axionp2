@@ -13,7 +13,7 @@ const ExploreSection = () => {
           {/* Left: Image */}
           <div className="relative min-h-[240px] sm:min-h-[320px] md:min-h-[380px] lg:min-h-[440px]">
             <Image
-              src="/about-image.jpg"
+              src="/Living_Room_Modern1.jpg"
               alt="Lighting innovation"
               fill
               className="object-cover"

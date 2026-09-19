@@ -4,16 +4,14 @@ import Image from 'next/image';
 import { Marquee, MarqueeContent, MarqueeFade, MarqueeItem } from '@/components/ui/marquee';
 
 const clients = [
-    { name: 'Pranzo Hotel & Restaurant', logo: '/clients/pranzo-hotel.png' },
-    { name: 'Powerline Technologies', logo: '/clients/powerline-technologies.png' },
-    { name: 'World Bank Islamabad', logo: '/clients/world-bank.png' },
-    { name: 'Islamabad Lights', logo: '/clients/islamabad-lights.png' },
-    { name: 'Ultronics', logo: '/clients/ultronics.png' },
-    { name: 'Evetech Solutions', logo: '/clients/evetech-solutions.png' },
-    { name: 'Motorway City', logo: '/clients/motorway-city.png' },
-    { name: 'Chitral Associates', logo: '/clients/chitral-associates.png' },
-    { name: 'SecretSky Cafe', logo: '/clients/secretsky-cafe.png' },
-    { name: 'FNZ Trading', logo: '/clients/fnz-trading.png' },
+    { name: 'Pranzo Hotel', logo: '/clients/Pranzo Hotel.png' },
+    { name: 'Islamabad Lights', logo: '/clients/Islamabad Lights.png' },
+    { name: 'Ultronics Lights', logo: '/clients/Ultronics Lights.jpg' },
+    { name: 'Evetech Solutions', logo: '/clients/Evetech.jpg' },
+    { name: 'Motorway City', logo: '/clients/Motorway city.jpg' },
+    { name: 'PLTi', logo: '/clients/PLTi.jpg' },
+    { name: 'SecretSky Cafe', logo: '/clients/secret sky cafe.png' },
+    { name: 'FNZ', logo: '/clients/fnz.svg' },
 ];
 
 export default function ClientsMarquee() {
@@ -30,19 +28,17 @@ export default function ClientsMarquee() {
                 </div>
 
                 <Marquee className="py-6">
-                    <MarqueeFade side="left" className="bg-gradient-to-r from-white/30 to-transparent" />
-                    <MarqueeFade side="right" className="bg-gradient-to-l from-white/30 to-transparent" />
-                    <MarqueeContent speed={30} pauseOnHover={false}>
+                    <MarqueeContent speed={60} pauseOnHover={false}>
                         {clients.map((client, index) => (
-                            <MarqueeItem key={index} className="mx-8">
-                                <div className="relative flex items-center justify-center w-48 h-32   border-gray-200 rounded-2xl">
-                                    <div className="absolute inset-0 bg-gradient-to-br from-transparent via-white/20 to-transparent rounded-2xl"></div>
+                            <MarqueeItem key={index} style={{ marginLeft: '55px', marginRight: '55px' }}>
+                                <div className="flex items-center justify-center" style={{ height: '105px', width: '180px' }}>
                                     <Image
                                         src={client.logo}
                                         alt={client.name}
-                                        width={192}
-                                        height={128}
-                                        className="relative z-10 w-full h-full object-contain opacity-95"
+                                        width={180}
+                                        height={105}
+                                        className="object-contain"
+                                        style={{ height: '105px', width: '180px' }}
                                         unoptimized
                                     />
                                 </div>
