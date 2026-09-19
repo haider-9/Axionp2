@@ -168,7 +168,7 @@ const SaleSection = async () => {
     return (
       <div className="px-4 sm:px-5 py-6 sm:py-8 bg-gray-50">
         <div className="max-w-[85rem] mx-auto px-4">
-          
+          {/* {banner} */}
           {saleName && (
             <div className="text-center mb-8">
               <h2 className="text-2xl sm:text-3xl font-bold">{saleName}</h2>
@@ -182,7 +182,7 @@ const SaleSection = async () => {
   return (
     <div className="px-4 sm:px-5 py-6 sm:py-8 bg-gray-50">
       <div className="max-w-[85rem] mx-auto px-4">
-        {banner}
+        {/* {banner} */}
         {saleName && (
           <div className="text-center mb-8">
             <h2 className="text-2xl sm:text-3xl font-bold">{saleName}</h2>
