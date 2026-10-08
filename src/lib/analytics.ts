@@ -2,8 +2,8 @@ import { sendGAEvent } from '@next/third-parties/google';
 
 // Custom event tracking functions
 export const trackEvent = (eventName: string, parameters?: Record<string, any>) => {
+  console.log(`[GA4] ${eventName}`, parameters);
   if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_GA_ID) {
-    console.log(`[GA4] ${eventName}`, parameters);
     sendGAEvent('event', eventName, parameters || {});
   }
 };
