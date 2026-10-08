@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { formatPhoneNumber, getImageUrl } from '@/lib/utils';
 import Image from 'next/image';
 import { toast } from 'sonner';
+import { trackBeginCheckout, trackPurchase } from '@/lib/analytics';
 import CouponDialog from '@/components/CouponDialog';
 import {
   Dialog,
@@ -106,6 +107,15 @@ const OrderGeneratePage = () => {
       toast.error('Please fill in all fields');
       return;
     }
+
+    // GA4: track begin_checkout (checkout funnel start)
+    trackBeginCheckout('PKR', getFinalTotal(), cartItems.map(item => ({
+      item_id: item._id,
+      item_name: item.name,
+      price: item.price,
+      quantity: item.quantity,
+    })));
+
     setShowPaymentDialog(true);
   };
 
@@ -145,6 +155,15 @@ const OrderGeneratePage = () => {
       paidAt: new Date().toISOString(),
     };
 
+    // Capture values before clearCart() wipes them
+    const finalTotal = getFinalTotal();
+    const itemsSnapshot = cartItems.map(item => ({
+      item_id: item._id,
+      item_name: item.name,
+      price: item.price,
+      quantity: item.quantity,
+    }));
+
     const orderPromise = fetch('/api/orders', {
       method: 'POST',
       headers: {
@@ -177,6 +196,15 @@ const OrderGeneratePage = () => {
         
         clearCart();
         setShowPaymentDialog(false);
+
+        // GA4: track purchase with order ID from API response
+        trackPurchase(
+          result?.data?.orderId || result?.data?._id || 'unknown',
+          finalTotal,
+          'PKR',
+          itemsSnapshot,
+        );
+
         return 'Order placed successfully!';
       },
       error: (error) => {

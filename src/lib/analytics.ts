@@ -8,7 +8,7 @@ export const trackEvent = (eventName: string, parameters?: Record<string, any>) 
 };
 
 // Predefined event tracking functions for common actions
-export const trackPurchase = (transactionId: string, value: number, currency = 'USD', items?: any[]) => {
+export const trackPurchase = (transactionId: string, value: number, currency = 'PKR', items?: any[]) => {
   trackEvent('purchase', {
     transaction_id: transactionId,
     value,
@@ -17,7 +17,7 @@ export const trackPurchase = (transactionId: string, value: number, currency = '
   });
 };
 
-export const trackAddToCart = (currency = 'USD', value: number, items?: any[]) => {
+export const trackAddToCart = (currency = 'PKR', value: number, items?: any[]) => {
   trackEvent('add_to_cart', {
     currency,
     value,
@@ -25,7 +25,23 @@ export const trackAddToCart = (currency = 'USD', value: number, items?: any[]) =
   });
 };
 
-export const trackViewItem = (currency = 'USD', value: number, items?: any[]) => {
+export const trackRemoveFromCart = (currency = 'PKR', value: number, items?: any[]) => {
+  trackEvent('remove_from_cart', {
+    currency,
+    value,
+    items,
+  });
+};
+
+export const trackBeginCheckout = (currency = 'PKR', value: number, items?: any[]) => {
+  trackEvent('begin_checkout', {
+    currency,
+    value,
+    items,
+  });
+};
+
+export const trackViewItem = (currency = 'PKR', value: number, items?: any[]) => {
   trackEvent('view_item', {
     currency,
     value,

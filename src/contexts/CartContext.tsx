@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { SelectedVariant, SelectedAddon } from '@/lib/productVariants';
+import { trackRemoveFromCart } from '@/lib/analytics';
 
 export type EnhancedVariant = SelectedVariant;
 
@@ -267,6 +268,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const removeFromCart = (id: string) => {
+    // GA4: track removal before filtering
+    const item = cartItems.find((i) => i._id === id);
+    if (item) {
+      trackRemoveFromCart('PKR', item.price * item.quantity, [{
+        item_id: item._id,
+        item_name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+      }]);
+    }
     setCartItems(cartItems.filter((item) => item._id !== id));
   };
 

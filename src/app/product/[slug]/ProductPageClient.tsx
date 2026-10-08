@@ -10,6 +10,7 @@ import { useCart } from '@/contexts/CartContext';
 import useWishlist from '@/contexts/WishlistContext';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { trackViewItem, trackAddToCart } from '@/lib/analytics';
 
 // Dynamic imports - load only when needed
 const QuickView = dynamic(() => import('@/components/QuickView'), {
@@ -279,6 +280,18 @@ Please provide me with a detailed quote. Thank you!`,
 
   // ─── Note: Reviews are now included in the initial product data via SSR ─────
   // No need to fetch reviews separately - they're calculated in the product API
+
+  // ─── GA4: fire view_item once when the product is confirmed available ─────────
+  useEffect(() => {
+    if (!product) return;
+    trackViewItem('PKR', product.price, [{
+      item_id: product._id,
+      item_name: product.name,
+      item_category: product.category,
+      price: product.price,
+    }]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?._id]); // stable on product identity, not every re-render
 
   // ─── Fetch applicable sale (purely client-side live data) ─────────────────────
   useEffect(() => {
@@ -771,6 +784,16 @@ Please provide me with a detailed quote. Thank you!`,
                         saleName: saleName ?? undefined,
                         salePercent: salePercent || undefined,
                       });
+
+                      // GA4: track add_to_cart event
+                      trackAddToCart('PKR', summaryForCart * cappedQty, [{
+                        item_id: product._id.toString(),
+                        item_name: product.name,
+                        item_category: product.category,
+                        price: summaryForCart,
+                        quantity: cappedQty,
+                        item_variant: variantsForCart.map(v => `${v.variantName}:${v.optionValue}`).join(' | '),
+                      }]);
                     } catch (error) {
                       console.error('Error adding to cart:', error);
                       toast.error('Failed to add item to cart. Please try again.');
