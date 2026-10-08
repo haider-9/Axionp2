@@ -712,7 +712,7 @@ export default function NewProjectPage() {
             <CardContent>
               <RelatedProjectSelector
                 allProjects={allProjects}
-                currentSlug={formData.slug || undefined}
+                currentSlug={undefined}
                 selected={relatedProjects}
                 onChange={setRelatedProjects}
               />
