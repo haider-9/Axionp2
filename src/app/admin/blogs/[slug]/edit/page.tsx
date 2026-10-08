@@ -13,6 +13,7 @@ import { getImageUrl } from '@/lib/utils';
 import { TiptapEditor } from '@/components/ui/tiptap-editor';
 import { useAuth } from '@/contexts/AuthContext';
 import Loading from '@/loading';
+import RelatedBlogSelector, { BlogOption } from '@/components/admin/RelatedBlogSelector';
 
 interface Blog {
   _id: string;
@@ -45,11 +46,15 @@ export default function EditBlogPage() {
     author: '',
     category: '',
     published: false,
+    metaTitle: '',
+    metaDescription: '',
   });
   const [tags, setTags] = useState<{ text: string; link: string }[]>([]);
   const [newTag, setNewTag] = useState({ text: '', link: '' });
   const [image, setImage] = useState<string>('');
   const [newImageFile, setNewImageFile] = useState<File | null>(null);
+  const [relatedBlogs, setRelatedBlogs] = useState<string[]>([]);
+  const [allBlogs, setAllBlogs] = useState<BlogOption[]>([]);
   const tiptapRef = useRef<{ processContentOnSubmit?: () => Promise<string> }>(null);
   const fetchBlog = useCallback(async () => {
     try {
@@ -69,6 +74,8 @@ export default function EditBlogPage() {
           author: blogData.author || '',
           category: blogData.category || '',
           published: blogData.published || false,
+          metaTitle: blogData.metaTitle || '',
+          metaDescription: blogData.metaDescription || '',
         });
         
         // Handle tags - support both old (string[]) and new (object[]) format
@@ -119,6 +126,10 @@ export default function EditBlogPage() {
         }
         
         setImage(blogData.image || '');
+        // Populate related blogs
+        if (Array.isArray(blogData.relatedBlogs)) {
+          setRelatedBlogs(blogData.relatedBlogs.slice(0, 3));
+        }
       }
     } catch (error) {
       console.error('Error fetching blog:', error);
@@ -130,6 +141,25 @@ export default function EditBlogPage() {
       fetchBlog();
     }
   }, [blogSlug, fetchBlog]); // ✅ no warning, safe
+
+  // Load all blogs for the related-blog selector (lightweight — title, slug, image only)
+  useEffect(() => {
+    fetch('/api/blogs?limit=200')
+      .then((r) => r.json())
+      .then((result) => {
+        if (result.success) {
+          setAllBlogs(
+            (result.data as BlogOption[]).map((b) => ({
+              slug: b.slug,
+              title: b.title,
+              image: b.image,
+              description: b.description,
+            }))
+          );
+        }
+      })
+      .catch(() => {}); // non-critical
+  }, []);
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => ({
@@ -214,6 +244,9 @@ export default function EditBlogPage() {
         formDataToSend.append('tags', JSON.stringify(tags));
       }
 
+      // Add related blogs as JSON array of slugs
+      formDataToSend.append('relatedBlogs', JSON.stringify(relatedBlogs));
+
       // Process editor content and upload images
       let processedContent = formData.content;
       if (tiptapRef.current?.processContentOnSubmit) {
@@ -255,7 +288,11 @@ export default function EditBlogPage() {
           URL.revokeObjectURL(image);
         }
 
+        // Redirect using the (possibly updated) slug returned from the API
+        const result = await response.json();
+        const savedSlug = result?.data?.slug || blogSlug;
         router.push('/admin/blogs');
+        void savedSlug; // slug change takes effect on next load via redirect
       }
     } catch (error) {
       console.error('Error updating blog post:', error);
@@ -491,6 +528,45 @@ export default function EditBlogPage() {
                 </CardContent>
               </Card>
 
+              {/* SEO Meta Overrides */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>SEO Meta Overrides <span className="text-sm font-normal text-gray-500">(optional)</span></CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="metaTitle">Meta Title</Label>
+                    <Input
+                      id="metaTitle"
+                      placeholder={`${formData.title} | Axion Lighting Solutions`}
+                      value={formData.metaTitle}
+                      onChange={(e) => handleInputChange('metaTitle', e.target.value)}
+                      maxLength={70}
+                    />
+                    <p className="text-xs text-gray-500">
+                      {formData.metaTitle.length}/70 characters — leave blank to use title + brand name
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="metaDescription">Meta Description</Label>
+                    <Input
+                      id="metaDescription"
+                      placeholder="Custom meta description for search engines..."
+                      value={formData.metaDescription}
+                      onChange={(e) => {
+                        if (e.target.value.length <= 160) {
+                          handleInputChange('metaDescription', e.target.value);
+                        }
+                      }}
+                      maxLength={160}
+                    />
+                    <p className="text-xs text-gray-500">
+                      {formData.metaDescription.length}/160 characters — leave blank to use the description field
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
               {/* Content */}
             </div>
           </div>
@@ -508,6 +584,21 @@ export default function EditBlogPage() {
                   placeholder="Write your blog content here..."
                 />
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Related Blogs */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Related Blogs <span className="text-sm font-normal text-gray-500">(optional — max 3)</span></CardTitle>
+            </CardHeader>
+            <CardContent>
+              <RelatedBlogSelector
+                allBlogs={allBlogs}
+                currentSlug={blogSlug}
+                selected={relatedBlogs}
+                onChange={setRelatedBlogs}
+              />
             </CardContent>
           </Card>
 

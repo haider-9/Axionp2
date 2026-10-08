@@ -17,8 +17,18 @@ const blogSchema = new mongoose.Schema(
       }
     ],
     published: { type: Boolean, default: false },
+    // SEO Meta fields (optional - falls back to title/description if not provided)
+    metaTitle: { type: String },
+    metaDescription: { type: String },
+    // Related blogs — stores up to 3 slugs; resolved at render time
+    relatedBlogs: { type: [String], default: [] },
   },
   { timestamps: true },
 );
 
-export default mongoose.models.Blog || mongoose.model('Blog', blogSchema);
+// Clear cached model to ensure schema changes (e.g. new fields) take effect on hot reload
+if (mongoose.models.Blog) {
+  delete mongoose.models.Blog;
+}
+
+export default mongoose.model('Blog', blogSchema);

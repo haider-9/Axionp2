@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Blog from '@/models/Blog';
 
@@ -71,9 +72,26 @@ export async function POST(request: NextRequest) {
       tags: tags,
       published: formData.get('published') === 'true',
       image: formData.get('image'),
+      // SEO meta overrides (optional)
+      metaTitle: formData.get('metaTitle') || undefined,
+      metaDescription: formData.get('metaDescription') || undefined,
+      // Related blogs — parse JSON array of slugs, validate it's an array of strings
+      relatedBlogs: (() => {
+        try {
+          const raw = formData.get('relatedBlogs');
+          if (!raw) return [];
+          const parsed = JSON.parse(raw as string);
+          if (!Array.isArray(parsed)) return [];
+          // Sanitise: keep only non-empty strings, max 3
+          return parsed.filter((s: unknown) => typeof s === 'string' && s.trim()).slice(0, 3);
+        } catch { return []; }
+      })(),
     };
 
     const blog = await Blog.create(blogData);
+
+    // Bust the blog listing cache so the new post appears immediately
+    revalidatePath('/blog');
 
     return NextResponse.json({
       success: true,

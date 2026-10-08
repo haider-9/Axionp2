@@ -24,6 +24,11 @@ const projectSchema = new mongoose.Schema(
     location: { type: String, required: true },
     date: { type: String, required: true },
     featured: { type: Boolean, default: false },
+    // SEO Meta fields (optional - falls back to title/overview if not provided)
+    metaTitle: { type: String },
+    metaDescription: { type: String },
+    // Related projects — stores up to 3 slugs; resolved at render time
+    relatedProjects: { type: [String], default: [] },
   },
   { timestamps: true },
 );

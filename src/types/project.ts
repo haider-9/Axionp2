@@ -24,4 +24,5 @@ export interface Project {
   featured?: boolean;
   createdAt: string;
   updatedAt: string;
+  relatedProjects?: string[];
 }

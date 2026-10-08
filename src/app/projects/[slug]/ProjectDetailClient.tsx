@@ -1,18 +1,30 @@
 'use client';
 import React, { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import PageHeader from '@/components/PageHeader';
 import { Project } from '@/types';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getImageUrl } from '@/lib/utils';
+
+interface RelatedProject {
+  slug: string;
+  title: string;
+  images?: string[];
+  overview?: string;
+  category?: string;
+  location?: string;
+}
 
 interface ProjectDetailClientProps {
   project: Project;
+  relatedProjects?: RelatedProject[];
 }
 
-const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project }) => {
+const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, relatedProjects = [] }) => {
   const router = useRouter();
 
   // Track selected main image
@@ -182,6 +194,57 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project }) =>
             </Button>
           </div>
         </div>
+
+        {/* Related Projects — only rendered when entries exist */}
+        {relatedProjects.length > 0 && (
+          <section className="mt-16">
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">Related Projects</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+              {relatedProjects.map((related) => (
+                <Link
+                  key={related.slug}
+                  href={`/projects/${related.slug}`}
+                  className="group bg-white rounded-2xl overflow-hidden border border-gray-100 hover:shadow-md transition-shadow"
+                >
+                  {/* Thumbnail */}
+                  <div className="relative h-48 bg-gray-100">
+                    {related.images?.[0] ? (
+                      <Image
+                        src={getImageUrl(related.images[0])}
+                        alt={related.title}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 640px) 100vw, 33vw"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gray-200" />
+                    )}
+                    {related.category && (
+                      <span className="absolute top-3 left-3 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
+                        {related.category}
+                      </span>
+                    )}
+                  </div>
+                  {/* Text */}
+                  <div className="p-4">
+                    <h3 className="font-semibold text-gray-900 line-clamp-2 leading-snug mb-1">
+                      {related.title}
+                    </h3>
+                    {related.overview && (
+                      <p className="text-sm text-gray-500 line-clamp-2 mb-3">
+                        {related.overview}
+                      </p>
+                    )}
+                    <span className="inline-flex items-center text-sm font-medium text-black hover:underline">
+                      View Project
+                      <ArrowUpRight className="w-4 h-4 ml-1 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 transition-transform duration-200" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </>
   );

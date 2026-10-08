@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import Image from 'next/image';
 import { Upload, X, Package } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import RelatedProjectSelector, { ProjectOption } from '@/components/admin/RelatedProjectSelector';
 
 interface Category {
   _id: string;
@@ -33,6 +34,8 @@ export default function NewProjectPage() {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [relatedProjects, setRelatedProjects] = useState<string[]>([]);
+  const [allProjects, setAllProjects] = useState<ProjectOption[]>([]);
   const [formData, setFormData] = useState({
     title: '',
     overview: '',
@@ -54,6 +57,8 @@ export default function NewProjectPage() {
     location: '',
     date: new Date().toISOString().split('T')[0], // Set today's date automatically
     images: [],
+    metaTitle: '',
+    metaDescription: '',
   });
 
   // Fetch categories from API
@@ -73,6 +78,26 @@ export default function NewProjectPage() {
     };
 
     fetchCategories();
+  }, []);
+
+  // Load all projects for the related-project selector (lightweight)
+  useEffect(() => {
+    fetch('/api/projects')
+      .then((r) => r.json())
+      .then((result) => {
+        if (result.success) {
+          setAllProjects(
+            (result.data as ProjectOption[]).map((p) => ({
+              slug: p.slug,
+              title: p.title,
+              images: p.images,
+              overview: p.overview,
+              category: p.category,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Check admin access after initial render
@@ -234,7 +259,8 @@ export default function NewProjectPage() {
         body: JSON.stringify({
           ...formData,
           images: uploadedImageUrls,
-          date: formData.date, // Explicitly send today's date
+          date: formData.date,
+          relatedProjects,
         }),
       });
 
@@ -634,6 +660,62 @@ export default function NewProjectPage() {
                   placeholder="Mr. Ahmed Khan, Villa Owner"
                 />
               </div>
+            </CardContent>
+          </Card>
+
+          {/* SEO Meta Overrides */}
+          <Card>
+            <CardHeader>
+              <CardTitle>SEO Meta Overrides <span className="text-sm font-normal text-gray-500">(optional)</span></CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="metaTitle" className="py-2">Meta Title</Label>
+                  <Input
+                    id="metaTitle"
+                    placeholder={formData.title ? `${formData.title} | Axion Lighting Solutions` : 'Custom SEO title...'}
+                    value={formData.metaTitle}
+                    onChange={(e) => {
+                      if (e.target.value.length <= 70) {
+                        setFormData((prev) => ({ ...prev, metaTitle: e.target.value }));
+                      }
+                    }}
+                    maxLength={70}
+                  />
+                  <p className="text-xs text-gray-500">{formData.metaTitle.length}/70 — leave blank to use title + brand name</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="metaDescription" className="py-2">Meta Description</Label>
+                  <Input
+                    id="metaDescription"
+                    placeholder="Custom meta description for search engines..."
+                    value={formData.metaDescription}
+                    onChange={(e) => {
+                      if (e.target.value.length <= 160) {
+                        setFormData((prev) => ({ ...prev, metaDescription: e.target.value }));
+                      }
+                    }}
+                    maxLength={160}
+                  />
+                  <p className="text-xs text-gray-500">{formData.metaDescription.length}/160 — leave blank to use the overview field</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Related Projects */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Related Projects <span className="text-sm font-normal text-gray-500">(optional — max 3)</span></CardTitle>
+            </CardHeader>
+            <CardContent>
+              <RelatedProjectSelector
+                allProjects={allProjects}
+                currentSlug={formData.slug || undefined}
+                selected={relatedProjects}
+                onChange={setRelatedProjects}
+              />
             </CardContent>
           </Card>
 

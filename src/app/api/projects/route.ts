@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Project from '@/models/Project';
 
@@ -51,9 +52,24 @@ export async function POST(request: NextRequest) {
       date: body.date,
       featured: body.featured || false,
       images: body.images || [],
+      // SEO meta overrides (optional)
+      ...(body.metaTitle && { metaTitle: body.metaTitle }),
+      ...(body.metaDescription && { metaDescription: body.metaDescription }),
+      // Related projects — validate array of strings, max 3
+      relatedProjects: (() => {
+        try {
+          if (!Array.isArray(body.relatedProjects)) return [];
+          return body.relatedProjects
+            .filter((s: unknown) => typeof s === 'string' && s.trim())
+            .slice(0, 3);
+        } catch { return []; }
+      })(),
     };
 
     const project = await Project.create(projectData);
+
+    // Bust ISR cache on listing page immediately
+    revalidatePath('/projects');
 
     return NextResponse.json({
       success: true,

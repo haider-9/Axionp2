@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Blog from '@/models/Blog';
 import { requireAdmin } from '@/lib/adminAuth';
@@ -69,8 +70,12 @@ export async function PUT(
       tags = tagsRaw;
     }
 
+    const newSlug = (formData.get('slug') as string)?.trim();
+
     const updateData = {
       title: formData.get('title'),
+      // Only update slug if a non-empty value was submitted
+      ...(newSlug && { slug: newSlug }),
       content: formData.get('content'),
       description: formData.get('description'),
       excerpt: formData.get('excerpt'),
@@ -79,6 +84,19 @@ export async function PUT(
       tags: tags,
       published: formData.get('published') === 'true',
       ...(imageUrl && { image: imageUrl }), // Only update image if we have a new URL
+      // SEO meta overrides (optional — store empty string as undefined to avoid overwriting with blank)
+      metaTitle: formData.get('metaTitle') || undefined,
+      metaDescription: formData.get('metaDescription') || undefined,
+      // Related blogs — parse JSON array of slugs, validate it's an array of strings
+      relatedBlogs: (() => {
+        try {
+          const raw = formData.get('relatedBlogs');
+          if (!raw) return [];
+          const parsed = JSON.parse(raw as string);
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter((s: unknown) => typeof s === 'string' && s.trim()).slice(0, 3);
+        } catch { return []; }
+      })(),
     };
 
     const blog = await Blog.findOneAndUpdate(
@@ -93,6 +111,14 @@ export async function PUT(
         { status: 404 }
       );
     }
+
+    // Bust ISR cache immediately so changes show without hard refresh
+    revalidatePath(`/blog/${slug}`);          // old slug (in case it changed)
+    const savedSlug = blog.slug as string;
+    if (savedSlug && savedSlug !== slug) {
+      revalidatePath(`/blog/${savedSlug}`);   // new slug
+    }
+    revalidatePath('/blog');                  // listing page
 
     return NextResponse.json({
       success: true,

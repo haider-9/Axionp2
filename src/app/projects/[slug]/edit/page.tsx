@@ -19,6 +19,7 @@ import Image from 'next/image';
 import { Upload, X, Package } from 'lucide-react';
 import Loading from '@/loading';
 import { useAuth } from '@/contexts/AuthContext';
+import RelatedProjectSelector, { ProjectOption } from '@/components/admin/RelatedProjectSelector';
 
 interface Category {
   _id: string;
@@ -49,6 +50,8 @@ interface Project {
   date: string;
   images: string[];
   slug: string;
+  metaTitle?: string;
+  metaDescription?: string;
 }
 
 export default function EditProjectPage() {
@@ -60,8 +63,11 @@ export default function EditProjectPage() {
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [project, setProject] = useState<Project | null>(null);
+  const [relatedProjects, setRelatedProjects] = useState<string[]>([]);
+  const [allProjects, setAllProjects] = useState<ProjectOption[]>([]);
   const [formData, setFormData] = useState({
     title: '',
+    slug: '',
     overview: '',
     content: '',
     keyFeatures: '',
@@ -80,6 +86,8 @@ export default function EditProjectPage() {
     style: '',
     location: '',
     date: '',
+    metaTitle: '',
+    metaDescription: '',
   });
 
   // Redirect if not admin
@@ -108,6 +116,26 @@ export default function EditProjectPage() {
     fetchCategories();
   }, []);
 
+  // Load all projects for the related-project selector (lightweight)
+  useEffect(() => {
+    fetch('/api/projects')
+      .then((r) => r.json())
+      .then((result) => {
+        if (result.success) {
+          setAllProjects(
+            (result.data as ProjectOption[]).map((p) => ({
+              slug: p.slug,
+              title: p.title,
+              images: p.images,
+              overview: p.overview,
+              category: p.category,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     const fetchProject = async () => {
       try {
@@ -119,6 +147,7 @@ export default function EditProjectPage() {
           setProject(projectData);
           setFormData({
             title: projectData.title || '',
+            slug: projectData.slug || '',
             overview: projectData.overview || '',
             content: projectData.content || '',
             keyFeatures: projectData.keyFeatures || '',
@@ -137,6 +166,8 @@ export default function EditProjectPage() {
             style: projectData.style || '',
             location: projectData.location || '',
             date: projectData.date ? projectData.date.split('T')[0] : '',
+            metaTitle: projectData.metaTitle || '',
+            metaDescription: projectData.metaDescription || '',
           });
           console.log('Set form data:', {
             title: projectData.title || '',
@@ -151,6 +182,10 @@ export default function EditProjectPage() {
           // Set existing images as preview URLs
           if (projectData.images && projectData.images.length > 0) {
             setPreviewUrls(projectData.images);
+          }
+          // Populate related projects
+          if (Array.isArray(projectData.relatedProjects)) {
+            setRelatedProjects(projectData.relatedProjects.slice(0, 3));
           }
         } else {
           console.error('Failed to fetch project');
@@ -328,6 +363,7 @@ export default function EditProjectPage() {
         body: JSON.stringify({
           ...updateData,
           images: finalImageUrls,
+          relatedProjects,
         }),
       });
 
@@ -348,6 +384,7 @@ export default function EditProjectPage() {
     toast.promise(promise(), {
       loading: 'Updating project...',
       success: () => {
+        // Use the (possibly updated) slug from formData for redirect
         router.push(`/projects`);
         return 'Project updated successfully!';
       },
@@ -484,6 +521,18 @@ export default function EditProjectPage() {
                     required
                     placeholder="Enter project title"
                   />
+                </div>
+
+                <div>
+                  <Label htmlFor="slug" className='py-2'>Slug</Label>
+                  <Input
+                    id="slug"
+                    name="slug"
+                    value={formData.slug}
+                    onChange={handleChange}
+                    placeholder="project-slug"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Changing the slug will update the project URL.</p>
                 </div>
 
                 <div>
@@ -692,6 +741,62 @@ export default function EditProjectPage() {
                   placeholder="Mr. Ahmed Khan, Villa Owner"
                 />
               </div>
+            </CardContent>
+          </Card>
+
+          {/* SEO Meta Overrides */}
+          <Card>
+            <CardHeader>
+              <CardTitle>SEO Meta Overrides <span className="text-sm font-normal text-gray-500">(optional)</span></CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="metaTitle" className='py-2'>Meta Title</Label>
+                  <Input
+                    id="metaTitle"
+                    placeholder={formData.title ? `${formData.title} | Axion Lighting Solutions` : 'Custom SEO title...'}
+                    value={formData.metaTitle}
+                    onChange={(e) => {
+                      if (e.target.value.length <= 70) {
+                        setFormData((prev) => ({ ...prev, metaTitle: e.target.value }));
+                      }
+                    }}
+                    maxLength={70}
+                  />
+                  <p className="text-xs text-gray-500">{formData.metaTitle.length}/70 — leave blank to use title + brand name</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="metaDescription" className='py-2'>Meta Description</Label>
+                  <Input
+                    id="metaDescription"
+                    placeholder="Custom meta description for search engines..."
+                    value={formData.metaDescription}
+                    onChange={(e) => {
+                      if (e.target.value.length <= 160) {
+                        setFormData((prev) => ({ ...prev, metaDescription: e.target.value }));
+                      }
+                    }}
+                    maxLength={160}
+                  />
+                  <p className="text-xs text-gray-500">{formData.metaDescription.length}/160 — leave blank to use the overview field</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Related Projects */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Related Projects <span className="text-sm font-normal text-gray-500">(optional — max 3)</span></CardTitle>
+            </CardHeader>
+            <CardContent>
+              <RelatedProjectSelector
+                allProjects={allProjects}
+                currentSlug={slug}
+                selected={relatedProjects}
+                onChange={setRelatedProjects}
+              />
             </CardContent>
           </Card>
 

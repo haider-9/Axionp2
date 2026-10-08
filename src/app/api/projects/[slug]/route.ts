@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Project from '@/models/Project';
 
@@ -42,6 +43,8 @@ export async function PUT(
 
     const updateData = {
       title: body.title,
+      // Only update slug if a non-empty value was submitted
+      ...(body.slug?.trim() && { slug: body.slug.trim() }),
       category: body.category,
       style: body.style,
       overview: body.overview,
@@ -62,6 +65,18 @@ export async function PUT(
       date: body.date,
       images: body.images || [],
       featured: body.featured || false,
+      // SEO meta overrides (optional — only update if value is provided)
+      ...(body.metaTitle !== undefined && { metaTitle: body.metaTitle || undefined }),
+      ...(body.metaDescription !== undefined && { metaDescription: body.metaDescription || undefined }),
+      // Related projects — validate array of strings, max 3
+      relatedProjects: (() => {
+        try {
+          if (!Array.isArray(body.relatedProjects)) return [];
+          return body.relatedProjects
+            .filter((s: unknown) => typeof s === 'string' && s.trim())
+            .slice(0, 3);
+        } catch { return []; }
+      })(),
     };
 
     const project = await Project.findOneAndUpdate(
@@ -76,6 +91,14 @@ export async function PUT(
         { status: 404 }
       );
     }
+
+    // Bust ISR cache immediately so changes show without hard refresh
+    revalidatePath(`/projects/${slug}`);
+    const savedSlug = project.slug as string;
+    if (savedSlug && savedSlug !== slug) {
+      revalidatePath(`/projects/${savedSlug}`);
+    }
+    revalidatePath('/projects');
 
     return NextResponse.json({
       success: true,

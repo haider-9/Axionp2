@@ -25,6 +25,7 @@ import { TiptapEditor } from '@/components/ui/tiptap-editor';
 import { X, CloudUpload, CheckCircle, AlertCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
+import RelatedBlogSelector, { BlogOption } from '@/components/admin/RelatedBlogSelector';
 
 export default function NewBlogPage() {
   const { user, loading } = useAuth();
@@ -39,12 +40,16 @@ export default function NewBlogPage() {
     description: '',
     category: '',
     published: false,
+    metaTitle: '',
+    metaDescription: '',
   });
   const [tags, setTags] = useState<{ text: string; link: string }[]>([]);
   const [newTag, setNewTag] = useState({ text: '', link: '' });
   const [markdownContent, setMarkdownContent] = useState('');
   const [coverImage, setCoverImage] = useState<string>('');
   const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
+  const [relatedBlogs, setRelatedBlogs] = useState<string[]>([]);
+  const [allBlogs, setAllBlogs] = useState<BlogOption[]>([]);
   const tiptapRef = useRef<{ processContentOnSubmit?: () => Promise<string> }>(null);
 
   // Dialog states
@@ -81,6 +86,25 @@ export default function NewBlogPage() {
       }
     };
   }, [coverImage]);
+
+  // 3) Load all published blogs for the related-blog selector (title + slug + image only)
+  useEffect(() => {
+    fetch('/api/blogs?limit=200')
+      .then((r) => r.json())
+      .then((result) => {
+        if (result.success) {
+          setAllBlogs(
+            (result.data as BlogOption[]).map((b) => ({
+              slug: b.slug,
+              title: b.title,
+              image: b.image,
+              description: b.description,
+            }))
+          );
+        }
+      })
+      .catch(() => {}); // non-critical
+  }, []);
 
   const handleInputChange = (field: string, value: string | boolean) => {
     setFormData((prev) => {
@@ -179,6 +203,9 @@ export default function NewBlogPage() {
       if (tags.length > 0) {
         formDataToSend.append('tags', JSON.stringify(tags));
       }
+
+      // Add related blogs as JSON array of slugs
+      formDataToSend.append('relatedBlogs', JSON.stringify(relatedBlogs));
 
       if (markdownContent) {
         formDataToSend.append('markdown', markdownContent);
@@ -311,6 +338,49 @@ export default function NewBlogPage() {
                 maxLength={300}
               />
               <p className="text-xs text-gray-500">{formData.description.length}/300 characters</p>
+            </div>
+
+            {/* SEO Meta Overrides */}
+            <div className="space-y-4 border border-gray-200 rounded-lg p-4">
+              <h3 className="text-sm font-semibold text-gray-700">SEO Meta Overrides <span className="font-normal text-gray-500">(optional)</span></h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="metaTitle" className="text-sm font-medium text-gray-700">
+                    Meta Title
+                  </Label>
+                  <Input
+                    id="metaTitle"
+                    placeholder={formData.title ? `${formData.title} | Axion Lighting Solutions` : 'Custom SEO title...'}
+                    value={formData.metaTitle}
+                    onChange={(e) => {
+                      if (e.target.value.length <= 70) {
+                        handleInputChange('metaTitle', e.target.value);
+                      }
+                    }}
+                    className="w-full"
+                    maxLength={70}
+                  />
+                  <p className="text-xs text-gray-500">{formData.metaTitle.length}/70 — leave blank to use title + brand name</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="metaDescription" className="text-sm font-medium text-gray-700">
+                    Meta Description
+                  </Label>
+                  <Input
+                    id="metaDescription"
+                    placeholder="Custom meta description for search engines..."
+                    value={formData.metaDescription}
+                    onChange={(e) => {
+                      if (e.target.value.length <= 160) {
+                        handleInputChange('metaDescription', e.target.value);
+                      }
+                    }}
+                    className="w-full"
+                    maxLength={160}
+                  />
+                  <p className="text-xs text-gray-500">{formData.metaDescription.length}/160 — leave blank to use the description field</p>
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -473,6 +543,17 @@ export default function NewBlogPage() {
 
               <p className="text-xs text-gray-500">Recommended Size: 1200 × 600 Pixels</p>
             </div>
+          </div>
+
+          {/* Related Blogs */}
+          <div className="space-y-4">
+            <h2 className="text-xl font-semibold text-gray-900">Related Blogs <span className="text-sm font-normal text-gray-500">(optional — max 3)</span></h2>
+            <RelatedBlogSelector
+              allBlogs={allBlogs}
+              currentSlug={formData.slug || undefined}
+              selected={relatedBlogs}
+              onChange={setRelatedBlogs}
+            />
           </div>
 
           {/* Action Buttons */}
