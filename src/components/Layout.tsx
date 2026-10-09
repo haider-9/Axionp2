@@ -16,8 +16,8 @@ const Layout = ({ children }: LayoutProps) => {
   // Hide header on dashboard routes
   const hideHeader = pathname?.startsWith('/dashboard');
 
-  // Hide padding on home page
-  const hidePadding = pathname === '/';
+  // Hide padding on home page — fallback to '/' to avoid SSR null mismatch on Vercel
+  const hidePadding = (pathname ?? '/') === '/';
 
   return (
     <div className={`relative min-h-screen w-full ${hidePadding ? '' : 'lg:px-12'}`}>
