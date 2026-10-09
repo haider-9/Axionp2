@@ -69,14 +69,18 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const protocol = host.includes('localhost') ? 'http' : 'https';
   const baseUrl = `${protocol}://${host}`;
 
-  let title = 'Blog | Axion Lighting Solutions';
-  let description = 'Read the latest insights, updates, and stories from Axion Lighting Solutions. Expert tips on lighting design, installation, and trends.';
-  let keywords = 'lighting blog, LED tips, lighting design, home lighting, commercial lighting, axion blog';
+  let title = 'Lighting Blog Pakistan | Ideas & Buying Guides | Axion';
+  let description = 'Lighting tips, false ceiling ideas and buying guides for Pakistani homes. Learn how to choose a bedroom, living room and stretch ceiling lights with Axion.';
+  let keywords = 'lighting blog Pakistan, false ceiling lights ideas, bedroom ceiling lights Pakistan, living room lighting guide, Barrisol stretch ceiling, home lighting tips Pakistan';
+  let ogTitle = 'Axion Lighting Blog | Tips, Trends & Buying Guides';
+  let ogDescription = 'Practical lighting ideas and buying guides for Pakistani homes and offices.';
 
   if (tag) {
-    title = `Blogs tagged with "${tag}" | Axion Lighting Solutions`;
-    description = `Browse all blog posts tagged with #${tag}. Expert insights on ${tag.toLowerCase()} from Axion Lighting Solutions.`;
+    title = `Blogs tagged with "${tag}" | Axion Lights`;
+    description = `Browse all blog posts tagged with #${tag}. Expert insights on ${tag.toLowerCase()} from Axion Lights Pakistan.`;
     keywords = `${tag}, ${keywords}`;
+    ogTitle = `#${tag} | Axion Lighting Blog`;
+    ogDescription = `Browse all blog posts tagged with #${tag}.`;
   }
 
   const canonicalUrl = tag ? `${baseUrl}/blog?tag=${tag}` : `${baseUrl}/blog`;
@@ -89,24 +93,24 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       canonical: canonicalUrl,
     },
     openGraph: {
-      title,
-      description,
+      title: ogTitle,
+      description: ogDescription,
       type: 'website',
       url: canonicalUrl,
-      siteName: 'Axion Lighting Solutions',
+      siteName: 'Axion Lights Pakistan',
       images: [
         {
           url: `${baseUrl}/Logo.png`,
           width: 1200,
           height: 630,
-          alt: 'Axion Lighting Solutions',
+          alt: 'Axion Lights Pakistan',
         },
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title,
-      description,
+      title: ogTitle,
+      description: ogDescription,
       images: [`${baseUrl}/Logo.png`],
     },
     robots: {

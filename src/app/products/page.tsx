@@ -115,9 +115,11 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const subcategory = params.subcategory;
   const page = parseInt(params.page || '1', 10);
 
-  let title = 'All Products | Axion Lighting Solutions';
-  let description = 'Browse our complete collection of premium indoor and outdoor lighting products. Modern, energy-efficient LED lighting solutions.';
-  let keywords = 'lighting products, LED lights, indoor lighting, outdoor lighting, premium lights, axion lighting';
+  let title = 'Buy LED Lights Online in Pakistan | Axion Lights Shop';
+  let description = 'Browse LED strip lights, aluminium profiles, neon flex, solar bollards and fiber optic kits. Indoor, outdoor and office lighting at the best prices in Pakistan.';
+  let keywords = 'buy LED lights online Pakistan, LED strip light price in Pakistan, aluminium profile LED, LED neon flex, solar bollard light, fiber optic star light kit, outdoor LED lights Pakistan, office lighting Pakistan';
+  const ogTitle = 'Shop LED Lighting Online | Axion Lights Pakistan';
+  const ogDescription = 'Strip lights, profiles, solar, fiber optic and decorative lights, delivered across Pakistan.';
 
   if (category) {
     const categories = await getCategories();
@@ -159,24 +161,24 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       canonical: canonicalUrl,
     },
     openGraph: {
-      title,
-      description,
+      title: ogTitle || title,
+      description: ogDescription || description,
       type: 'website',
       url: canonicalUrl,
-      siteName: 'Axion Lighting Solutions',
+      siteName: 'Axion Lights Pakistan',
       images: [
         {
           url: `${baseUrl}/Logo.png`,
           width: 1200,
           height: 630,
-          alt: 'Axion Lighting Solutions',
+          alt: 'Axion Lights Pakistan',
         },
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title,
-      description,
+      title: ogTitle || title,
+      description: ogDescription || description,
       images: [`${baseUrl}/Logo.png`],
     },
     robots: {

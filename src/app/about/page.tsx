@@ -5,9 +5,24 @@ import { Leaf, Lightbulb, Zap, Star, TrendingUp, Eye } from 'lucide-react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'About Axion Lights Pakistan | Trusted LED Experts',
-  description: 'Learn about Axion Lights, a trusted LED lighting supplier in Pakistan offering innovative solutions for residential and commercial lighting needs.',
+  title: 'About Axion Lights | LED Lighting Experts in Pakistan',
+  description: 'Meet Axion Lights, the Islamabad-based brand bringing world-class LED, fiber optic and profile lighting to Pakistani homes, offices and commercial projects.',
+  keywords: 'about Axion Lights, LED lighting company Pakistan, lighting supplier Islamabad, lighting brand Pakistan, architectural lighting experts, fiber optic lighting Pakistan',
   alternates: { canonical: '/about' },
+  openGraph: {
+    title: 'About Axion Lights | Our Story & Mission',
+    description: 'Design-led lighting made accessible. Learn how Axion is changing the way Pakistan experiences light.',
+    type: 'website',
+    url: 'https://axionlights.com/about',
+    siteName: 'Axion Lights Pakistan',
+    images: [{ url: '/Logo.png', width: 1200, height: 630, alt: 'About Axion Lights' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'About Axion Lights | Our Story & Mission',
+    description: 'Design-led lighting made accessible. Learn how Axion is changing the way Pakistan experiences light.',
+    images: ['/Logo.png'],
+  },
 };
 
 export default function AboutPage() {

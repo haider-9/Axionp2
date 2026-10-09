@@ -2,7 +2,24 @@ import PageHeader from '@/components/PageHeader';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  title: 'Privacy Policy | Axion Lights Pakistan',
+  description: 'Read how Axion Lights collects, uses and protects your personal information when you shop, order or contact us online.',
+  keywords: 'Axion Lights privacy policy, data protection, customer information policy',
   alternates: { canonical: '/privacy-policy' },
+  openGraph: {
+    title: 'Privacy Policy | Axion Lights',
+    description: 'How we collect, use and protect your information.',
+    type: 'website',
+    url: 'https://axionlights.com/privacy-policy',
+    siteName: 'Axion Lights Pakistan',
+    images: [{ url: '/Logo.png', width: 1200, height: 630, alt: 'Axion Lights Privacy Policy' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Privacy Policy | Axion Lights',
+    description: 'How we collect, use and protect your information.',
+    images: ['/Logo.png'],
+  },
 };
 
 export default function PrivacyPolicyPage() {

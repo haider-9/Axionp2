@@ -58,9 +58,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const protocol = host.includes('localhost') ? 'http' : 'https';
   const baseUrl = `${protocol}://${host}`;
 
-  const title = 'Our Projects | Axion Lighting Solutions';
-  const description = 'Explore our portfolio of premium lighting installations. From residential to commercial projects, discover how Axion transforms spaces with innovative lighting design.';
-  const keywords = 'lighting projects, installation portfolio, residential lighting, commercial lighting, lighting design projects, axion portfolio';
+  const title = 'Lighting Projects in Pakistan | Axion Lights Portfolio';
+  const description = 'Explore Axion\'s lighting projects across Pakistan: homes, offices and commercial spaces with architectural, decorative and fiber optic lighting.';
+  const keywords = 'lighting projects Pakistan, commercial lighting projects, architectural lighting portfolio, home lighting design Pakistan, fiber optic ceiling projects, lighting installation Pakistan';
+  const ogTitle = 'Our Lighting Projects | Axion Lights';
+  const ogDescription = 'See how Axion lighting transforms homes, offices and commercial spaces.';
 
   return {
     title,
@@ -70,24 +72,24 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: `${baseUrl}/projects`,
     },
     openGraph: {
-      title,
-      description,
+      title: ogTitle,
+      description: ogDescription,
       type: 'website',
       url: `${baseUrl}/projects`,
-      siteName: 'Axion Lighting Solutions',
+      siteName: 'Axion Lights Pakistan',
       images: [
         {
           url: `${baseUrl}/Logo.png`,
           width: 1200,
           height: 630,
-          alt: 'Axion Lighting Solutions',
+          alt: 'Axion Lights Pakistan',
         },
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title,
-      description,
+      title: ogTitle,
+      description: ogDescription,
       images: [`${baseUrl}/Logo.png`],
     },
     robots: {

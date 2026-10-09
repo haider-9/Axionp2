@@ -3,7 +3,24 @@ import type { Metadata } from 'next';
 // Icons removed as the simplified policy page doesn't use them
 
 export const metadata: Metadata = {
+  title: 'Shipping Policy | Delivery Across Pakistan | Axion Lights',
+  description: 'Learn about Axion Lights shipping: delivery areas, dispatch times, charges and order tracking for LED lighting orders across Pakistan.',
+  keywords: 'Axion Lights shipping policy, LED lights delivery Pakistan, shipping charges, order tracking, nationwide delivery lights',
   alternates: { canonical: '/shipping-policy' },
+  openGraph: {
+    title: 'Shipping Policy | Axion Lights Pakistan',
+    description: 'Delivery times, charges and tracking for your lighting order.',
+    type: 'website',
+    url: 'https://axionlights.com/shipping-policy',
+    siteName: 'Axion Lights Pakistan',
+    images: [{ url: '/Logo.png', width: 1200, height: 630, alt: 'Axion Lights Shipping Policy' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Shipping Policy | Axion Lights Pakistan',
+    description: 'Delivery times, charges and tracking for your lighting order.',
+    images: ['/Logo.png'],
+  },
 };
 
 export default function ShippingPolicyPage() {

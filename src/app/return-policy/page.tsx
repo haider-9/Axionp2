@@ -3,7 +3,24 @@ import { Package, Clock, CreditCard, AlertCircle } from 'lucide-react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  title: 'Return Policy | Axion Lights Pakistan',
+  description: 'Understand Axion Lights\' return, replacement and claim process, including eligible items, conditions and how to request a return.',
+  keywords: 'Axion Lights return policy, product replacement, return LED lights, warranty claim Pakistan',
   alternates: { canonical: '/return-policy' },
+  openGraph: {
+    title: 'Return Policy | Axion Lights',
+    description: 'How to return or replace a product from Axion Lights.',
+    type: 'website',
+    url: 'https://axionlights.com/return-policy',
+    siteName: 'Axion Lights Pakistan',
+    images: [{ url: '/Logo.png', width: 1200, height: 630, alt: 'Axion Lights Return Policy' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Return Policy | Axion Lights',
+    description: 'How to return or replace a product from Axion Lights.',
+    images: ['/Logo.png'],
+  },
 };
 
 export default function ReturnPolicyPage() {

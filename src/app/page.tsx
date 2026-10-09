@@ -16,8 +16,36 @@ import {
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Axion Lights Pakistan | Premium LED Lighting Solutions',
-  description: 'Discover premium LED lighting solutions in Pakistan with Axion Lights. Explore indoor, outdoor, and architectural lighting designed for homes and projects.',
+  title: 'Axion Lights Pakistan | LED Lights for Home & Projects',
+  description: 'Shop premium LED lights in Pakistan: strip lights, fiber optic star ceilings, solar, outdoor and architectural lighting. Fast delivery across Pakistan.',
+  keywords: 'LED lights Pakistan, Axion Lights, lighting solutions Pakistan, indoor lighting Pakistan, outdoor lights Pakistan, LED strip lights Pakistan, fiber optic star ceiling Pakistan, solar lights Pakistan, buy LED lights online Pakistan',
+  openGraph: {
+    title: 'Axion Lights Pakistan | Premium LED Lighting',
+    description: 'Indoor, outdoor, solar and architectural LED lighting for modern homes, offices and projects across Pakistan.',
+    type: 'website',
+    locale: 'en_US',
+    url: 'https://axionlights.com',
+    siteName: 'Axion Lights Pakistan',
+    images: [
+      {
+        url: '/Logo.png',
+        width: 1200,
+        height: 630,
+        alt: 'Axion Lights Pakistan',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Axion Lights Pakistan | Premium LED Lighting',
+    description: 'Indoor, outdoor, solar and architectural LED lighting for modern homes, offices and projects across Pakistan.',
+    images: ['/Logo.png'],
+  },
+  icons: {
+    icon: '/Logo.png',
+    shortcut: '/Logo.png',
+    apple: '/Logo.png',
+  },
 };
 
 export default function App() {

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'LED Lighting Blog Pakistan | Tips by Axion Lights',
-  description: 'Read expert tips, buying guides, and lighting ideas from Axion Lights. Stay updated with the latest LED lighting trends and solutions in Pakistan.',
+  title: 'Lighting Blog Pakistan | Ideas & Buying Guides | Axion',
+  description: 'Lighting tips, false ceiling ideas and buying guides for Pakistani homes. Learn how to choose a bedroom, living room and stretch ceiling lights with Axion.',
 };
 
 export default function BlogLayout({

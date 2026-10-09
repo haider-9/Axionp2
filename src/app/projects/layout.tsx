@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Our Lighting Projects in Pakistan | Axion Lights',
-  description: 'Explore completed LED lighting projects by Axion Lights across Pakistan. See real installations for homes, offices, landscapes, and commercial spaces.',
+  title: 'Lighting Projects in Pakistan | Axion Lights Portfolio',
+  description: 'Explore Axion\'s lighting projects across Pakistan: homes, offices and commercial spaces with architectural, decorative and fiber optic lighting.',
 };
 
 export default function ProjectsLayout({

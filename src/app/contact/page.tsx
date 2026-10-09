@@ -11,9 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const protocol = host.includes('localhost') ? 'http' : 'https';
   const baseUrl = `${protocol}://${host}`;
 
-  const title = 'Contact Us | Axion Lighting Solutions';
-  const description = 'Get in touch with Axion Lighting Solutions for quotes, consultations, or inquiries. We respond within 24 hours. Call us or visit our office in Islamabad.';
-  const keywords = 'contact axion, lighting consultation, quote request, axion islamabad, lighting support, contact form';
+  const title = 'Contact Axion Lights | Islamabad Lighting Store & Quotes';
+  const description = 'Contact Axion Lights in I-9/4, Islamabad. Call or WhatsApp for LED lighting quotes, bulk orders, installation and expert consultation.';
+  const keywords = 'contact Axion Lights, lighting shop Islamabad, LED lights I-9 Islamabad, Bismillah Market lighting, bulk lighting order Pakistan, lighting consultation Islamabad';
+  const ogTitle = 'Contact Axion Lights | Get a Free Quote';
+  const ogDescription = 'Visit us in Islamabad or message us on WhatsApp for quotes, bulk orders and installation.';
 
   return {
     title,
@@ -23,24 +25,24 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: `${baseUrl}/contact`,
     },
     openGraph: {
-      title,
-      description,
+      title: ogTitle,
+      description: ogDescription,
       type: 'website',
       url: `${baseUrl}/contact`,
-      siteName: 'Axion Lighting Solutions',
+      siteName: 'Axion Lights Pakistan',
       images: [
         {
           url: `${baseUrl}/Logo.png`,
           width: 1200,
           height: 630,
-          alt: 'Axion Lighting Solutions',
+          alt: 'Axion Lights Pakistan',
         },
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title,
-      description,
+      title: ogTitle,
+      description: ogDescription,
       images: [`${baseUrl}/Logo.png`],
     },
     robots: {

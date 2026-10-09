@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'LED Lighting Products in Pakistan | Axion Lights Store',
-  description: 'Browse high-quality LED lighting products in Pakistan at Axion Lights. Find indoor, outdoor, decorative, and architectural lights for every space.',
+  title: 'Buy LED Lights Online in Pakistan | Axion Lights Shop',
+  description: 'Browse LED strip lights, aluminium profiles, neon flex, solar bollards and fiber optic kits. Indoor, outdoor and office lighting at the best prices in Pakistan.',
 };
 
 export default function ProductsLayout({
