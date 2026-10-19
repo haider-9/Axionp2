@@ -231,12 +231,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Check if requested quantity exceeds available stock
       if (newTotalQuantity > availableStock) {
-        console.log('Stock validation failed:', {
-          availableStock,
-          newTotalQuantity,
-          variants: item.variants,
-          productVariants: product.variants,
-        });
         toast.error(`Only ${availableStock} items available in stock for selected variant`);
         return;
       }

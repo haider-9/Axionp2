@@ -118,7 +118,6 @@ function SearchComponent(): ReactElement {
   // Real-time search with debouncing
   const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null);
   const [debouncedQuery, setDebouncedQuery] = useState<string>(initialQ);
-  console.log(setSearchTimeout);
   // Fetch initial data
   useEffect(() => {
     let cancelled = false;
@@ -158,19 +157,12 @@ function SearchComponent(): ReactElement {
             const saleProductIds = Array.isArray(saleData.productIds) ? saleData.productIds.map(String) : [];
             const saleCategorySlugs = Array.isArray(saleData.categorySlugs) ? saleData.categorySlugs : [];
 
-            console.log('Active sale found:', { salePercent, productCount: saleProductIds.length });
-
             productsData = productsData.map((p: Product) => {
               const productId = String(p._id);
               const inProductList = saleProductIds.includes(productId);
               const inCategory = !!(p.category && saleCategorySlugs.includes(p.category.slug));
 
               if (inProductList || inCategory) {
-                console.log('Applying sale to product:', {
-                  productId,
-                  name: p.name,
-                  discount: salePercent
-                });
                 return {
                   ...p,
                   discount: salePercent,

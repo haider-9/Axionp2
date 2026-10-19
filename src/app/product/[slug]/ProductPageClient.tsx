@@ -786,7 +786,6 @@ Please provide me with a detailed quote. Thank you!`,
                       });
 
                       // GA4: track add_to_cart event
-                      console.log('[GA4] calling trackAddToCart', { price: summaryForCart, qty: cappedQty, name: product.name });
                       trackAddToCart('PKR', summaryForCart * cappedQty, [{
                         item_id: product._id.toString(),
                         item_name: product.name,

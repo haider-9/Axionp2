@@ -27,9 +27,7 @@ const ProductsPage = () => {
         const response = await fetch('/api/categories');
         if (response.ok) {
           const result = await response.json();
-          console.log('API Response:', result); // Debug log
           if (result.success) {
-            console.log('Categories data:', result.data); // Debug log
             setCategories(result.data || []);
           }
         }

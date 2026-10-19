@@ -145,13 +145,6 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     const productObj = product.toObject();
-    
-    console.log('=== GET PRODUCT DEBUG ===');
-    console.log('Product meta fields:', {
-      metaTitle: productObj.metaTitle,
-      metaDescription: productObj.metaDescription,
-      metaKeywords: productObj.metaKeywords
-    });
 
     return NextResponse.json({
       success: true,
@@ -250,14 +243,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const metaTitleRaw = formData.get('metaTitle');
     const metaDescriptionRaw = formData.get('metaDescription');
     const metaKeywordsRaw = formData.get('metaKeywords');
-    
-    console.log('=== META FIELDS DEBUG ===');
-    console.log('Raw values from formData:', {
-      metaTitleRaw,
-      metaDescriptionRaw,
-      metaKeywordsRaw
-    });
-    
+
     const metaTitle = metaTitleRaw && typeof metaTitleRaw === 'string' && metaTitleRaw.trim() !== '' 
       ? metaTitleRaw.trim() 
       : undefined;
@@ -267,12 +253,6 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const metaKeywords = metaKeywordsRaw && typeof metaKeywordsRaw === 'string' && metaKeywordsRaw.trim() !== '' 
       ? metaKeywordsRaw.trim() 
       : undefined;
-    
-    console.log('Processed values:', {
-      metaTitle,
-      metaDescription,
-      metaKeywords
-    });
 
     // Get images only if provided (non-empty)
     const imagesArray = formData.getAll('images').filter((img): img is string => typeof img === 'string' && img.trim() !== '');
@@ -411,18 +391,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     const updatedProductObj = product.toObject();
-    console.log('=== AFTER UPDATE DEBUG ===');
-    console.log('Saved product meta fields:', {
-      metaTitle: updatedProductObj.metaTitle,
-      metaDescription: updatedProductObj.metaDescription,
-      metaKeywords: updatedProductObj.metaKeywords
-    });
 
     // Revalidate the product page cache immediately
     revalidatePath(`/product/${slug}`);
     revalidatePath('/products');
     revalidatePath('/');
-    console.log(`Cache revalidated for product: ${slug}`);
 
     return NextResponse.json({
       success: true,
