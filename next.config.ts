@@ -1,11 +1,6 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  // Target modern browsers only — removes unnecessary polyfills (~14KB saved)
-  // All features polyfilled (Array.at, Object.fromEntries, etc.) are Baseline/widely supported
-  experimental: {
-    browsersListQueries: ['chrome >= 80', 'firefox >= 80', 'safari >= 14', 'edge >= 80'],
-  },
   images: {
     remotePatterns: [
       {
