@@ -155,7 +155,7 @@ export function generateProductGroupSchema(
   // Strip HTML from description
   const cleanDescription = product.description
     ? stripHtml(product.description).substring(0, 500)
-    : `Premium lighting product from Axion Lighting Solutions.`;
+    : `Premium lighting product from Axion Lights.`;
 
   // Build individual Product schemas for each leaf combination
   const hasVariant: ProductSchema[] = leafCombinations.map((combination) => {
@@ -176,7 +176,7 @@ export function generateProductGroupSchema(
       description: cleanDescription,
       brand: {
         '@type': 'Brand',
-        name: 'Axion Lighting Solutions',
+        name: 'Axion Lights',
       },
       additionalProperty: additionalProperty,
       offers: {
@@ -187,7 +187,7 @@ export function generateProductGroupSchema(
         url: productUrl,
         seller: {
           '@type': 'Organization',
-          name: 'Axion Lighting Solutions',
+          name: 'Axion Lights',
         },
       },
     };
@@ -273,7 +273,7 @@ export function generateSingleProductSchema(
 
   const cleanDescription = product.description
     ? stripHtml(product.description).substring(0, 500)
-    : `Premium lighting product from Axion Lighting Solutions.`;
+    : `Premium lighting product from Axion Lights.`;
 
   const productUrl = `${baseUrl}/product/${product.slug}`;
 

@@ -1,4 +1,4 @@
-// Type definitions for Axion Lighting Solutions
+// Type definitions for Axion Lights
 
 export interface Product {
   _id: string;

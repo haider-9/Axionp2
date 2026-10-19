@@ -226,10 +226,9 @@ export default function ReturnPolicyPage() {
                 team is here to help:
               </p>
               <div className="bg-gray-50 p-4 rounded-lg">
-                <p className="text-gray-600 mb-2"><strong>Email:</strong> returns@axion.com</p>
-                <p className="text-gray-600 mb-2"><strong>Phone:</strong> 1-800-AXION-HELP</p>
-                <p className="text-gray-600 mb-2"><strong>Live Chat:</strong> Available 24/7 on our website</p>
-                <p className="text-gray-600"><strong>Hours:</strong> Monday-Friday 8AM-8PM, Saturday-Sunday 9AM-6PM EST</p>
+                <p className="text-gray-600 mb-2"><strong>Email:</strong> admin@axionlights.com</p>
+                <p className="text-gray-600 mb-2"><strong>Phone / WhatsApp:</strong> +92 317 4411140</p>
+                <p className="text-gray-600 mb-2"><strong>Address:</strong> Office 4-6 Basement, Bismillah Market, I-9/4, Islamabad</p>
               </div>
             </section>
 

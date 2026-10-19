@@ -23,30 +23,30 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/',
   },
-  title: 'Axion Lighting Solutions',
+  title: 'Axion Lights',
   description:
     'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
   keywords: 'lighting, indoor lighting, outdoor lighting, premium, modern, luxury, axion',
   openGraph: {
-    title: 'Axion Lighting Solutions',
+    title: 'Axion Lights',
     description:
       'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
     type: 'website',
     locale: 'en_US',
     url: 'https://axionlights.com',
-    siteName: 'Axion Lighting Solutions',
+    siteName: 'Axion Lights',
     images: [
       {
         url: '/Logo.png',
         width: 1200,
         height: 630,
-        alt: 'Axion Lighting Solutions',
+        alt: 'Axion Lights',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Axion Lighting Solutions',
+    title: 'Axion Lights',
     description: 'Premium indoor and outdoor lighting solutions.',
     images: ['/Logo.png'],
   },
@@ -66,7 +66,7 @@ export default function RootLayout({
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'Axion Lighting Solutions',
+    name: 'Axion Lights',
     url: 'https://axionlights.com',
     logo: 'https://axionlights.com/Logo.png',
     description: 'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',

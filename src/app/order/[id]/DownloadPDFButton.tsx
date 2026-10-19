@@ -159,7 +159,7 @@ export default function DownloadPDFButton({ order, orderId }: DownloadPDFButtonP
       doc.setFontSize(10);
       doc.setTextColor('#666');
       doc.text('Thank you for your business!', pageWidth / 2, finalY + 60, { align: 'center' });
-      doc.text('For queries, contact support@axion.com', pageWidth / 2, finalY + 75, {
+      doc.text('For queries, contact admin@axionlights.com', pageWidth / 2, finalY + 75, {
         align: 'center',
       });
       doc.text(`Generated on ${new Date().toLocaleDateString()}`, pageWidth / 2, finalY + 90, {
