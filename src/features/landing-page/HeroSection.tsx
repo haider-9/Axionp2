@@ -10,11 +10,11 @@ const HeroSection = () => {
       {/* Mobile Background */}
       <div className="absolute inset-0 w-screen h-full -z-10 block sm:hidden">
         <Image
-          src='/mobile hero.png'
+          src='/mobile hero.webp'
           alt="Hero Background"
           fill
           priority
-          quality={100}
+          quality={90}
           sizes="100vw"
           style={{ objectFit: 'cover', objectPosition: 'center center' }}
         />
@@ -23,12 +23,11 @@ const HeroSection = () => {
       {/* Desktop Background */}
       <div className="absolute inset-0 w-screen h-full -z-10 hidden sm:block">
         <Image
-          src='/desktop hero section new.jfif'
+          src='/desktop hero section new.webp'
           alt="Hero Background"
           fill
           priority
-          quality={100}
-          unoptimized
+          quality={90}
           sizes="100vw"
           style={{ objectFit: 'cover', objectPosition: 'center center' }}
         />
