@@ -525,6 +525,7 @@ Please provide me with a detailed quote. Thank you!`,
                       key={selectedImage}
                       src={selectedImage || galleryImages[0]}
                       alt={product.name || 'Product image'}
+                      fetchPriority="high"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
