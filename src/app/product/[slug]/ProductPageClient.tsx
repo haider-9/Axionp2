@@ -526,7 +526,7 @@ Please provide me with a detailed quote. Thank you!`,
                       src={selectedImage || galleryImages[0]}
                       alt={product.name || 'Product image'}
                       fetchPriority="high"
-                      initial={{ opacity: 0 }}
+                      initial={false}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.3 }}
@@ -875,10 +875,10 @@ Please provide me with a detailed quote. Thank you!`,
                 [&_ul_ul]:my-0.5 [&_ul_ul]:pl-4 [&_ul_ul]:text-xs
                 [&_ol_ol]:my-0.5 [&_ol_ol]:pl-4 [&_ol_ol]:text-xs
                 [&_ul_ul_li]:my-0 [&_ol_ol_li]:my-0
-                [&_h1]:mt-4 [&_h1]:mb-1 [&_h1]:text-xl [&_h1]:font-bold
-                [&_h2]:mt-4 [&_h2]:mb-1 [&_h2]:text-lg [&_h2]:font-semibold
-                [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-base [&_h3]:font-semibold
-                [&_h4]:mt-3 [&_h4]:mb-0.5 [&_h4]:text-sm [&_h4]:font-semibold
+                [&_h1]:mt-5 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-bold
+                [&_h2]:mt-5 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold
+                [&_h3]:mt-4 [&_h3]:mb-1.5 [&_h3]:text-base [&_h3]:font-semibold
+                [&_h4]:mt-4 [&_h4]:mb-1 [&_h4]:text-sm [&_h4]:font-semibold
                 [&_table]:w-full [&_table]:text-sm [&_table]:border-collapse [&_table]:my-3
                 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:bg-gray-50 [&_th]:px-3 [&_th]:py-2 [&_th]:border [&_th]:border-gray-200
                 [&_td]:text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:border [&_td]:border-gray-200

@@ -90,6 +90,21 @@ export default function RootLayout({
 
   return (
     <html lang="en">
+      <head>
+        {/* Preload hero images so browser fetches them immediately on HTML parse */}
+        <link
+          rel="preload"
+          as="image"
+          href="/desktop hero section new.webp"
+          media="(min-width: 640px)"
+        />
+        <link
+          rel="preload"
+          as="image"
+          href="/mobile hero.webp"
+          media="(max-width: 639px)"
+        />
+      </head>
       <body className={`${poppins.variable} font-poppins`}>
         {/* Meta Pixel */}
         <Script id="meta-pixel" strategy="afterInteractive">
