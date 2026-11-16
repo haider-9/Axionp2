@@ -8,49 +8,49 @@ const collections = [
     name: 'INDOOR LIGHTING',
     description: 'Modern indoor lighting solutions',
     image: '/collection-1.jpg',
-    href: '/products?category=indoor-lighting',
+    href: '/category/indoor-lighting',
     span: 'md:col-span-2 md:row-span-2', // Large featured
   },
   {
     name: 'OUTDOOR LIGHTING',
     description: 'Bold lighting for open spaces',
     image: '/collection-3.jpg',
-    href: '/products?category=outdoor-lighting',
+    href: '/category/outdoor-lighting',
     span: 'md:col-span-1 md:row-span-2', // Tall
   },
   {
     name: 'SOLAR LIGHTING',
     description: 'Eco-friendly solar powered lights',
     image: '/collection-2.jpg',
-    href: '/products?category=solar-lighting',
+    href: '/category/solar-lighting',
     span: 'md:col-span-1 md:row-span-1', // Small
   },
   {
     name: 'OFFICE LIGHTING',
     description: 'Professional workspace lighting',
     image: '/office.webp',
-    href: '/products?category=office-lighting',
+    href: '/category/office-lighting',
     span: 'md:col-span-1 md:row-span-1', // Small
   },
   {
     name: 'FANCY LIGHTS',
     description: 'Decorative and artistic lights',
     image: '/fancy.jpeg',
-    href: '/products?category=fancy-lights',
+    href: '/category/fancy-lights',
     span: 'md:col-span-2 md:row-span-1', // Wide
   },
   {
     name: 'SWIMMING POOL & FOUNTAINS',
     description: 'Waterproof pool illumination',
     image: '/poll.jpg',
-    href: '/products?category=swimming-pool-fountains',
+    href: '/category/swimming-pool-fountains',
     span: 'md:col-span-1 md:row-span-1', // Small
   },
   {
     name: 'SILICON PROFILE',
     description: 'Flexible silicon lighting',
     image: '/silicon.png',
-    href: '/products?category=aluminum-silicon-profile',
+    href: '/category/aluminum-silicon-profile',
     span: 'md:col-span-1 md:row-span-1', // Small
   },
 ];

@@ -1,6 +1,28 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      // /products?category=slug&subcategory=sub → /category/slug?subcategory=sub
+      {
+        source: '/products',
+        has: [
+          { type: 'query', key: 'category', value: '(?<slug>[^&]+)' },
+          { type: 'query', key: 'subcategory', value: '(?<sub>[^&]+)' },
+        ],
+        destination: '/category/:slug?subcategory=:sub',
+        permanent: true,
+      },
+      // /products?category=slug → /category/slug
+      {
+        source: '/products',
+        has: [{ type: 'query', key: 'category', value: '(?<slug>[^&]+)' }],
+        missing: [{ type: 'query', key: 'subcategory' }],
+        destination: '/category/:slug',
+        permanent: true,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

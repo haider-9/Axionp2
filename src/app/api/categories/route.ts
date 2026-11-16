@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Category from '@/models/Category';
 import Product from '@/models/Products';
+import { requireAdmin } from '@/lib/adminAuth';
 
 export async function GET() {
   try {
     await dbConnect();
     const categories = await Category.find({}).sort({ name: 1 });
 
-    // Aggregate product counts per category
     const counts = await Product.aggregate([
       { $group: { _id: '$category', count: { $sum: 1 } } },
     ]);
@@ -34,22 +35,38 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const authError = await requireAdmin(request);
+  if (authError) return authError;
+
   try {
     await dbConnect();
     const body = await request.json();
 
-    // Generate slug from name if not provided
-    const slug = body.slug || body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    if (!body.name?.trim()) {
+      return NextResponse.json(
+        { success: false, error: 'Category name is required' },
+        { status: 400 }
+      );
+    }
+
+    const slug = body.slug?.trim() ||
+      body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
     const categoryData = {
-      name: body.name,
-      slug: slug,
+      name: body.name.trim(),
+      slug,
       description: body.description || '',
       image: body.image || null,
       subcategories: Array.isArray(body.subcategories) ? body.subcategories.filter(Boolean) : [],
+      ...(body.metaTitle?.trim() && { metaTitle: body.metaTitle.trim() }),
+      ...(body.metaDescription?.trim() && { metaDescription: body.metaDescription.trim() }),
+      ...(body.metaKeywords?.trim() && { metaKeywords: body.metaKeywords.trim() }),
     };
 
     const category = await Category.create(categoryData);
+
+    revalidatePath('/category');
+    revalidatePath('/products');
 
     return NextResponse.json({
       success: true,

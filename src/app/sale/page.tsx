@@ -371,33 +371,7 @@ export default function SalePage() {
     <section className="max-w-[85rem] mx-auto px-8 sm:px-6 py-8">
       <PageHeader title="Sale" />
 
-      {/* Sale Banner */}
-      <div className="relative w-full mb-6 rounded-xl overflow-hidden">
-        {/* Desktop */}
-        <div className="hidden sm:block w-full">
-          <Image
-            src="/sale-banner-Desktop.webp"
-            alt="11.11 Mega Sale"
-            width={1920}
-            height={480}
-            className="w-full h-auto"
-            sizes="100vw"
-            priority
-          />
-        </div>
-        {/* Mobile */}
-        <div className="block sm:hidden w-full">
-          <Image
-            src="/sale-banner-mobile.webp"
-            alt="11.11 Mega Sale"
-            width={800}
-            height={1000}
-            className="w-full h-auto"
-            sizes="100vw"
-            priority
-          />
-        </div>
-      </div>
+
 
       <div className="flex items-center justify-between mb-6">
         {isAdmin && (

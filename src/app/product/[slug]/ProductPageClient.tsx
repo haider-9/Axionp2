@@ -864,7 +864,29 @@ Please provide me with a detailed quote. Thank you!`,
 
           <div className="mt-6">
             {activeTab === 'description' && (
-              <div className="text-gray-700 prose prose-sm sm:prose lg:prose-lg xl:prose-2xl max-w-none" dangerouslySetInnerHTML={{ __html: product.description || '' }} />
+              <div className="w-full sm:max-w-[70%]">
+              <div className="text-gray-700 prose prose-sm max-w-none font-poppins leading-relaxed
+                [&_*]:font-poppins [&_p]:leading-relaxed [&_li]:leading-relaxed
+                [&_p]:my-2 [&_p]:text-sm
+                [&_p:empty]:my-0 [&_p:empty]:h-3
+                [&_ul]:my-2 [&_ul]:space-y-0.5 [&_ul]:text-sm
+                [&_ol]:my-2 [&_ol]:space-y-0.5 [&_ol]:text-sm
+                [&_li]:my-0.5 [&_li]:text-sm
+                [&_ul_ul]:my-0.5 [&_ul_ul]:pl-4 [&_ul_ul]:text-xs
+                [&_ol_ol]:my-0.5 [&_ol_ol]:pl-4 [&_ol_ol]:text-xs
+                [&_ul_ul_li]:my-0 [&_ol_ol_li]:my-0
+                [&_h1]:mt-4 [&_h1]:mb-1 [&_h1]:text-xl [&_h1]:font-bold
+                [&_h2]:mt-4 [&_h2]:mb-1 [&_h2]:text-lg [&_h2]:font-semibold
+                [&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-base [&_h3]:font-semibold
+                [&_h4]:mt-3 [&_h4]:mb-0.5 [&_h4]:text-sm [&_h4]:font-semibold
+                [&_table]:w-full [&_table]:text-sm [&_table]:border-collapse [&_table]:my-3
+                [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:bg-gray-50 [&_th]:px-3 [&_th]:py-2 [&_th]:border [&_th]:border-gray-200
+                [&_td]:text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:border [&_td]:border-gray-200
+                [&_code]:text-xs [&_code]:bg-gray-100 [&_code]:px-1 [&_code]:rounded
+                [&_pre]:text-xs [&_pre]:bg-gray-900 [&_pre]:text-gray-100 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:my-3
+                [&_blockquote]:text-sm [&_blockquote]:border-l-4 [&_blockquote]:border-gray-300 [&_blockquote]:pl-4 [&_blockquote]:text-gray-600 [&_blockquote]:italic [&_blockquote]:my-2
+              " dangerouslySetInnerHTML={{ __html: product.description || '' }} />
+              </div>
             )}
 
             {activeTab === 'reviews' && (

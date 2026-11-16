@@ -34,6 +34,7 @@ interface ProductsClientProps {
     category?: string;
     subcategory?: string;
   };
+  pageTitle?: string; // optional override for the page header title
 }
 
 export default function ProductsClient({
@@ -43,6 +44,7 @@ export default function ProductsClient({
   initialTotalItems,
   initialPage,
   initialFilters,
+  pageTitle,
 }: ProductsClientProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -293,7 +295,14 @@ export default function ProductsClient({
   return (
     <div>
       <div className="min-h-screen">
-        <PageHeader title="All " titleHighlight="Products" />
+        <PageHeader
+          title={pageTitle
+            ? pageTitle.split(' ').slice(0, -1).join(' ') || pageTitle
+            : 'All '}
+          titleHighlight={pageTitle
+            ? (pageTitle.includes(' ') ? pageTitle.split(' ').at(-1) : '')
+            : 'Products'}
+        />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Filters Bar */}
@@ -305,7 +314,7 @@ export default function ProductsClient({
 
               <div className="flex flex-wrap items-center gap-4 md:gap-5 w-full md:w-auto">
                 {/* Category - Only show when there's NO category parameter in URL */}
-                {!searchParams.get('category') && (
+                {!searchParams.get('category') && !pageTitle && (
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-gray-700">Category:</span>
                     <Select

@@ -222,7 +222,7 @@ const Header = () => {
                                   .map((category) => (
                                   <div key={category._id} className="space-y-2">
                                     <Link
-                                      href={`/products?category=${category.slug}`}
+                                      href={`/category/${category.slug}`}
                                       className="font-semibold text-[var(--color-logo)] hover:text-[#0077B6] block transition-colors text-sm mb-3 pb-1 border-b border-gray-100"
                                     >
                                       {category.name}
@@ -232,7 +232,7 @@ const Header = () => {
                                         {category.subcategories.slice(0, 8).map((subcategory: string, idx: number) => (
                                           <li key={idx}>
                                             <Link
-                                              href={`/products?category=${category.slug}&subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`}
+                                              href={`/category/${category.slug}?subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`}
                                               className="text-xs text-slate-600 hover:text-[var(--color-logo)] hover:bg-gray-50 block transition-all duration-200 px-2 py-1.5 rounded-md"
                                             >
                                               {subcategory}
@@ -672,7 +672,7 @@ const Header = () => {
                           <button
                             className="w-full text-left p-2 rounded-lg hover:bg-[#2CA6A4]/10 font-semibold text-[var(--color-logo)]"
                             onClick={() => {
-                              router.push(`/products?category=${category.slug}`);
+                              router.push(`/category/${category.slug}`);
                               setSearchOpen(false);
                             }}
                           >
@@ -685,7 +685,7 @@ const Header = () => {
                                   key={idx}
                                   className="w-full text-left text-sm p-1.5 rounded hover:bg-[#2CA6A4]/5 text-slate-600 hover:text-[var(--color-logo)]"
                                   onClick={() => {
-                                    router.push(`/products?category=${category.slug}&subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`);
+                                    router.push(`/category/${category.slug}?subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`);
                                     setSearchOpen(false);
                                   }}
                                 >

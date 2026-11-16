@@ -2,7 +2,6 @@
 import BulkOrder from '@/components/BulkOrders';
 import ClientsMarquee from '@/components/ClientsMarquee';
 import SaleDialog from '@/components/SaleDialog';
-import SalePopup from '@/components/SalePopup';
 import {
   BlogSection,
   CollectionSection as Collections,
@@ -52,7 +51,6 @@ export const metadata: Metadata = {
 export default function App() {
   return (
     <>
-      <SalePopup />
       <HeroSection />
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
         <ExploreSection />

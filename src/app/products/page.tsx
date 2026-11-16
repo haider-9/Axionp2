@@ -144,13 +144,13 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   // Build canonical URL
   let canonicalUrl = `${baseUrl}/products`;
   if (category) {
-    canonicalUrl += `?category=${category}`;
+    // Canonical points to the clean category URL since we redirect there
+    canonicalUrl = `${baseUrl}/category/${category}`;
     if (subcategory) {
-      canonicalUrl += `&subcategory=${subcategory}`;
+      canonicalUrl += `?subcategory=${subcategory}`;
     }
-  }
-  if (page > 1) {
-    canonicalUrl += category ? `&page=${page}` : `?page=${page}`;
+  } else if (page > 1) {
+    canonicalUrl += `?page=${page}`;
   }
 
   return {
@@ -264,7 +264,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
         '@type': 'ListItem',
         position: 3,
         name: cat.name,
-        item: `${baseUrl}/products?category=${category}`,
+        item: `${baseUrl}/category/${category}`,
       });
     }
   }

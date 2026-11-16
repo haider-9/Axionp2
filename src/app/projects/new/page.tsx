@@ -102,11 +102,12 @@ export default function NewProjectPage() {
 
   // Check admin access after initial render
   useEffect(() => {
-    if (user?.role === 'user' ) {
-      router.replace('/');
-      setIsAuthorized(false);
-    } else {
+    if (loading) return;
+    if (user?.role === 'admin' || user?.role === 'dev admin') {
       setIsAuthorized(true);
+    } else {
+      setIsAuthorized(false);
+      router.replace('/');
     }
   }, [loading, user, router]);
 

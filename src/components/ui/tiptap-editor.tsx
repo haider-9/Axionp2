@@ -51,6 +51,8 @@ import {
   Underline as UnderlineIcon,
   Subscript as SubscriptIcon,
   Superscript as SuperscriptIcon,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import TurndownService from 'turndown';
 import { toast } from 'sonner';
@@ -68,6 +70,7 @@ const TiptapEditor = forwardRef(function TiptapEditor(
 ) {
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [localImages, setLocalImages] = useState<{ file: File; localUrl: string }[]>([]);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const lowlight = createLowlight();
   const turndownService = new TurndownService({
     headingStyle: 'atx',
@@ -286,7 +289,10 @@ const TiptapEditor = forwardRef(function TiptapEditor(
   ];
 
   return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden">
+    <div className={isFullscreen
+      ? 'fixed inset-0 z-[9999] bg-white flex flex-col border border-gray-200'
+      : 'border border-gray-200 rounded-lg overflow-hidden'
+    }>
       {/* Toolbar */}
       <div className="border-b border-gray-200 p-2 bg-gray-50 flex flex-wrap gap-1 items-center justify-between">
         <div className="flex flex-wrap gap-1">
@@ -548,10 +554,24 @@ const TiptapEditor = forwardRef(function TiptapEditor(
           >
             <Redo className="w-4 h-4" />
           </Button>
+
+          {/* Fullscreen toggle */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsFullscreen(f => !f)}
+            title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen editor'}
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </Button>
         </div>
       </div>
       {/* Editor Content */}
-      <EditorContent editor={editor} className="*:mx-4" />
+      <div className={isFullscreen ? 'flex-1 overflow-y-auto' : 'max-h-[400px] overflow-y-auto'}>
+        <EditorContent editor={editor} className="*:mx-4" />
+      </div>
+
       {/* ...other UI elements, dialogs, etc... */}
     </div>
   );

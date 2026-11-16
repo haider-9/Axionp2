@@ -24,13 +24,11 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    // Verify admin privileges from JWT token
-    const isAdmin = token.isAdmin || 
-                   token.role === 'admin' || 
+    const isAdmin = token.isAdmin ||
+                   token.role === 'admin' ||
                    token.role === 'dev admin';
     const isOrderAdmin = token.role === 'order admin';
 
-    // Block access to admin routes for non-admin users
     if (!isAdmin && !isOrderAdmin) {
       return NextResponse.redirect(new URL('/', request.url));
     }
@@ -41,8 +39,8 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/profile/:path*', 
-    '/checkout/:path*', 
+    '/profile/:path*',
+    '/checkout/:path*',
     '/orders/:path*',
     '/dashboard/:path*',
     '/admin/:path*',
