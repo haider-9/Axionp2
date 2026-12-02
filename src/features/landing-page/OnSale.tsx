@@ -171,10 +171,10 @@ const SaleSection = async () => {
           {/* Sale Banner */}
           <div className="w-full mb-8 overflow-hidden rounded-xl">
             <div className="hidden sm:block w-full">
-              <Image src="/desktop sale banner 12.12.webp" alt="12.12 Mega Sale" width={1920} height={480} className="w-full h-auto" sizes="100vw" priority />
+              <Image src="/desktop sale banner 12.12.webp" alt="12.12 Mega Sale" width={750} height={213} className="w-full h-auto" sizes="100vw" priority />
             </div>
             <div className="block sm:hidden w-full">
-              <Image src="/Mobile Sale Banner 12.12 Sale.webp" alt="12.12 Mega Sale" width={800} height={1000} className="w-full h-auto" sizes="100vw" priority />
+              <Image src="/Mobile Sale Banner 12.12 Sale.webp" alt="12.12 Mega Sale" width={1086} height={1448} className="w-full h-auto" sizes="100vw" priority />
             </div>
           </div>
           {saleName && (

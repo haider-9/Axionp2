@@ -377,8 +377,8 @@ export default function SalePage() {
           <Image
             src="/desktop sale banner 12.12.webp"
             alt="12.12 Mega Sale"
-            width={1920}
-            height={480}
+            width={750}
+            height={213}
             className="w-full h-auto"
             sizes="100vw"
             priority
@@ -388,8 +388,8 @@ export default function SalePage() {
           <Image
             src="/Mobile Sale Banner 12.12 Sale.webp"
             alt="12.12 Mega Sale"
-            width={800}
-            height={1000}
+            width={1086}
+            height={1448}
             className="w-full h-auto"
             sizes="100vw"
             priority

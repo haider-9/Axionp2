@@ -45,8 +45,8 @@ export default function SalePopup() {
         <Image
           src="/Mobile Sale Banner 12.12 Sale.webp"
           alt="12.12 Mega Sale"
-          width={500}
-          height={700}
+          width={1086}
+          height={1448}
           className="w-full h-auto"
           priority
         />
