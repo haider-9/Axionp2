@@ -14,8 +14,8 @@ const HeroSection = () => {
           alt="Hero Background"
           fill
           priority
-          quality={90}
-          sizes="100vw"
+          quality={85}
+          sizes="(max-width: 639px) 100vw, 1px"
           style={{ objectFit: 'cover', objectPosition: 'center center' }}
         />
       </div>
@@ -27,8 +27,8 @@ const HeroSection = () => {
           alt="Hero Background"
           fill
           priority
-          quality={90}
-          sizes="100vw"
+          quality={85}
+          sizes="(min-width: 640px) 100vw, 1px"
           style={{ objectFit: 'cover', objectPosition: 'center center' }}
         />
       </div>

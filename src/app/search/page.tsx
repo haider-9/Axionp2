@@ -241,25 +241,79 @@ function SearchComponent(): ReactElement {
   const filteredProducts = useMemo(() => {
     let filtered = products;
 
-    // Text search with improved matching
+    // ── Search with relevance scoring + fuzzy matching ───────────────────────
     if (debouncedQuery.trim()) {
       const q = debouncedQuery.trim().toLowerCase();
       const searchTerms = q.split(' ').filter((term) => term.length > 0);
 
-      filtered = filtered.filter((item) => {
-        const searchableText = [
-          item.name?.toLowerCase() || '',
-          item.slug?.toLowerCase() || '',
-          item.description?.toLowerCase() || '',
-          item.category?.name?.toLowerCase() || '',
-          ...(item.colors?.map((c) => c.toLowerCase()) || []),
-          ...(item.sizes?.map((s) => s.toLowerCase()) || []),
-          ...(item.subcategories?.map((s) => s.toLowerCase()) || []),
-        ].join(' ');
+      // Levenshtein distance — measures how many edits to turn one string into another
+      const levenshtein = (a: string, b: string): number => {
+        const m = a.length, n = b.length;
+        const dp: number[][] = Array.from({ length: m + 1 }, (_, i) =>
+          Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0))
+        );
+        for (let i = 1; i <= m; i++)
+          for (let j = 1; j <= n; j++)
+            dp[i][j] = a[i-1] === b[j-1]
+              ? dp[i-1][j-1]
+              : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+        return dp[m][n];
+      };
 
-        // Check if all search terms are found
-        return searchTerms.every((term) => searchableText.includes(term));
+      // Check if a term fuzzy-matches a word (allows 1 typo for words ≥5 chars, exact for shorter)
+      const fuzzyMatch = (term: string, text: string): boolean => {
+        if (text.includes(term)) return true;
+        const words = text.split(/\s+/);
+        return words.some(word => {
+          if (term.length < 4) return word === term;
+          const maxDist = term.length <= 5 ? 1 : 2;
+          return levenshtein(term, word) <= maxDist;
+        });
+      };
+
+      // Score a product for relevance
+      const scoreProduct = (item: Product): number => {
+        const name = item.name?.toLowerCase() || '';
+        const categoryName = item.category?.name?.toLowerCase() || '';
+        const subcats = (item.subcategories || []).join(' ').toLowerCase();
+        const slug = item.slug?.toLowerCase() || '';
+
+        let score = 0;
+
+        // Exact full name match
+        if (name === q) score += 100;
+        // Name starts with query
+        else if (name.startsWith(q)) score += 80;
+        // Name contains full query
+        else if (name.includes(q)) score += 60;
+
+        // Per-term scoring
+        searchTerms.forEach(term => {
+          if (name.includes(term)) score += 30;
+          else if (fuzzyMatch(term, name)) score += 20;
+          if (categoryName.includes(term)) score += 15;
+          if (subcats.includes(term)) score += 15;
+          if (slug.includes(term)) score += 5;
+        });
+
+        return score;
+      };
+
+      // Filter: keep products with at least some relevance (fuzzy match on any term)
+      filtered = filtered.filter((item) => {
+        const name = item.name?.toLowerCase() || '';
+        const categoryName = item.category?.name?.toLowerCase() || '';
+        const subcats = (item.subcategories || []).join(' ').toLowerCase();
+        const slug = item.slug?.toLowerCase() || '';
+        const colors = (item.colors || []).join(' ').toLowerCase();
+        const sizes = (item.sizes || []).join(' ').toLowerCase();
+        const searchable = `${name} ${categoryName} ${subcats} ${slug} ${colors} ${sizes}`;
+
+        return searchTerms.every(term => fuzzyMatch(term, searchable));
       });
+
+      // Sort by relevance score (highest first)
+      filtered = [...filtered].sort((a, b) => scoreProduct(b) - scoreProduct(a));
     }
 
     // Category filter
@@ -287,24 +341,42 @@ function SearchComponent(): ReactElement {
       filtered = filtered.filter((product) => product.featured === true);
     }
 
-    // Sort products
-    switch (sortBy) {
-      case 'price-low':
-        filtered.sort((a, b) => a.price - b.price);
-        break;
-      case 'price-high':
-        filtered.sort((a, b) => b.price - a.price);
-        break;
-      case 'name':
-        filtered.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case 'rating':
-        filtered.sort((a, b) => (b.rating || 0) - (a.rating || 0));
-        break;
-      case 'newest':
-      default:
-        // Keep default order (newest first from API)
-        break;
+    // Sort products — only apply manual sort when no search query
+    // (search query already sorted by relevance above)
+    if (!debouncedQuery.trim()) {
+      switch (sortBy) {
+        case 'price-low':
+          filtered.sort((a, b) => a.price - b.price);
+          break;
+        case 'price-high':
+          filtered.sort((a, b) => b.price - a.price);
+          break;
+        case 'name':
+          filtered.sort((a, b) => a.name.localeCompare(b.name));
+          break;
+        case 'rating':
+          filtered.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+          break;
+        case 'newest':
+        default:
+          break;
+      }
+    } else if (sortBy !== 'newest') {
+      // User explicitly picked a sort — apply on top of relevance
+      switch (sortBy) {
+        case 'price-low':
+          filtered.sort((a, b) => a.price - b.price);
+          break;
+        case 'price-high':
+          filtered.sort((a, b) => b.price - a.price);
+          break;
+        case 'name':
+          filtered.sort((a, b) => a.name.localeCompare(b.name));
+          break;
+        case 'rating':
+          filtered.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+          break;
+      }
     }
 
     return filtered;

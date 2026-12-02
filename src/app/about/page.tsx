@@ -183,6 +183,7 @@ export default function AboutPage() {
               alt="Lighting inspiration"
               fill
               className="object-cover brightness-90"
+              sizes="100vw"
               priority
             />
             {/* Dark overlay */}

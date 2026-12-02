@@ -133,6 +133,7 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
                     alt="Main Project Image"
                     fill
                     className="rounded-2xl object-cover"
+                    sizes="(max-width: 1024px) 100vw, 50vw"
                   />
                 </motion.div>
               </AnimatePresence>
@@ -149,7 +150,7 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
                       selectedImage === img ? 'border-[#0077B6]' : 'border-transparent'
                     }`}
                   >
-                    <Image src={img} alt={`Thumbnail ${i + 1}`} fill className="object-cover" />
+                    <Image src={img} alt={`Thumbnail ${i + 1}`} fill className="object-cover" sizes="(max-width: 640px) 20vw, 10vw" />
                   </button>
                 ))}
               </div>

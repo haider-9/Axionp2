@@ -538,7 +538,7 @@ export default function EditBlogPage() {
                     <Label htmlFor="metaTitle">Meta Title</Label>
                     <Input
                       id="metaTitle"
-                      placeholder={`${formData.title} | Axion Lighting Solutions`}
+                      placeholder={`${formData.title} | Axion Lights`}
                       value={formData.metaTitle}
                       onChange={(e) => handleInputChange('metaTitle', e.target.value)}
                       maxLength={70}

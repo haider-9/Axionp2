@@ -125,7 +125,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     const categories = await getCategories();
     const cat = categories.find(c => c.slug === category);
     if (cat) {
-      title = `${cat.name} | Axion Lighting Solutions`;
+      title = `${cat.name} | Axion Lights`;
       description = `Explore our ${cat.name.toLowerCase()} collection. Premium lighting solutions for your space. High-quality, energy-efficient products.`;
       keywords = `${cat.name.toLowerCase()}, ${cat.name.toLowerCase()} lighting, LED ${cat.name.toLowerCase()}, ${keywords}`;
     }
@@ -287,8 +287,8 @@ export default async function ProductsPage({ searchParams }: PageProps) {
       <div className="sr-only">
         <h1>
           {category 
-            ? `${categories.find(c => c.slug === category)?.name || 'Products'} - Axion Lighting Solutions`
-            : 'All Lighting Products - Axion Lighting Solutions'
+            ? `${categories.find(c => c.slug === category)?.name || 'Products'} - Axion Lights`
+            : 'All Lighting Products - Axion Lights'
           }
         </h1>
         <p>

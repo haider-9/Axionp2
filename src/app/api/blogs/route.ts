@@ -7,17 +7,23 @@ export async function GET(request: NextRequest) {
   try {
     await dbConnect();
     
-    // Get query parameters for pagination
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '1000');
-    const skip = (page - 1) * limit;
+    const limitParam = searchParams.get('limit');
+    const fields = searchParams.get('fields'); // 'card' = exclude content
 
-    // Get total count for pagination info
+    // Default limit 20 — callers that need everything pass limit=all
+    const limit = limitParam === 'all' ? 0 : parseInt(limitParam || '20');
+    const skip = (page - 1) * (limit || 1);
+
+    // Field projection — 'card' excludes heavy content field
+    const projection = fields === 'card'
+      ? { content: 0 }  // exclude content only
+      : {};              // return everything
+
     const total = await Blog.countDocuments({});
     
-    // Get blogs with pagination
-    const blogs = await Blog.find({})
+    const blogs = await Blog.find({}, projection)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit);
@@ -27,10 +33,10 @@ export async function GET(request: NextRequest) {
       data: blogs.map((blog) => blog.toObject()),
       pagination: {
         page,
-        limit,
+        limit: limit || total,
         total,
-        pages: Math.ceil(total / limit),
-        hasNext: page < Math.ceil(total / limit),
+        pages: limit ? Math.ceil(total / limit) : 1,
+        hasNext: limit ? page < Math.ceil(total / limit) : false,
         hasPrev: page > 1,
       },
     });

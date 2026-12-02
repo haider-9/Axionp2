@@ -20,15 +20,15 @@ const fallbackTestimonials: Testimonial[] = [
   {
     _id: '1',
     name: 'Ahmed Raza',
-    title: 'ahmed.raza92@gmail.com',
+    title: 'Verified Customer',
     rating: 4,
-    text: 'I bought a living room lamp from Axion Lighting and the experience was great. The light is soft, creates a nice ambience, and the delivery was right on time. Very satisfied!',
+    text: 'I bought a living room lamp from Axion Lights and the experience was great. The light is soft, creates a nice ambience, and the delivery was right on time. Very satisfied!',
     image: '/prodcut-1.jpg'
   },
   {
     _id: '2',
     name: 'Fatima Khan',
-    title: 'fatima.khan123@hotmail.com',
+    title: 'Verified Customer',
     rating: 5,
     text: 'Axion’s customer service is excellent. The lights I ordered for my bedroom turned out to be perfect in both design and quality. It makes me proud to see a Pakistani brand delivering at such a high standard.',
     image: '/prodcut-3.jpg'
@@ -36,7 +36,7 @@ const fallbackTestimonials: Testimonial[] = [
   {
     _id: '3',
     name: 'Bilal Ahmed',
-    title: 'bilalahmed.pk@gmail.com',
+    title: 'Verified Customer',
     rating: 5,
     text: 'I installed their solar garden lights and noticed a clear reduction in my electricity bill. The garden looks beautiful at night, and the build quality is impressive. I’ll definitely recommend Axion to my friends and family.',
     image: '/prodcut-2.jpg'

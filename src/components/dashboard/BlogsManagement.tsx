@@ -67,10 +67,7 @@ export default function BlogsManagement() {
   useEffect(() => {
     const fetchBlogs = async () => {
       try {
-        console.log('Fetching blogs from /api/blogs...');
-        const response = await fetch('/api/blogs');
-        console.log('Response status:', response.status);
-        console.log('Response headers:', response.headers);
+        const response = await fetch('/api/blogs?limit=all');
 
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
@@ -84,7 +81,6 @@ export default function BlogsManagement() {
         }
 
         const result = await response.json();
-        console.log('API response:', result);
 
         if (result.success) {
           setBlogs(result.data || []);

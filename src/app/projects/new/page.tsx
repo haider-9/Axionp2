@@ -675,7 +675,7 @@ export default function NewProjectPage() {
                   <Label htmlFor="metaTitle" className="py-2">Meta Title</Label>
                   <Input
                     id="metaTitle"
-                    placeholder={formData.title ? `${formData.title} | Axion Lighting Solutions` : 'Custom SEO title...'}
+                    placeholder={formData.title ? `${formData.title} | Axion Lights` : 'Custom SEO title...'}
                     value={formData.metaTitle}
                     onChange={(e) => {
                       if (e.target.value.length <= 70) {

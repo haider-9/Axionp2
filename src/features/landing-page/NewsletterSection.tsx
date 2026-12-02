@@ -14,6 +14,7 @@ const NewsletterSection = () => {
           alt="Newsletter background"
           fill
           className="object-cover brightness-40 group-hover:brightness-125 transition-all duration-700"
+          sizes="100vw"
         />
         {/* Dark overlay */}
         {/* <div className="absolute inset-0 bg-black/60"></div> */}

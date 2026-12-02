@@ -171,7 +171,7 @@ const Header = () => {
           <Link href={'/'}>
             <Image
               src="/Logo.svg"
-              alt="Axion Lighting Solutions Logo"
+              alt="Axion Lights Logo"
               width={80}
               height={40}
               className="object-contain object-left"
@@ -316,7 +316,7 @@ const Header = () => {
                   <div className="p-2  rounded-full">
                     <Image
                       src="/Logo.svg"
-                      alt="Axion Lighting Solutions Logo"
+                      alt="Axion Lights Logo"
                       width={50}
                       height={50}
                       className=""
@@ -608,7 +608,7 @@ const Header = () => {
 
               {/* Footer */}
               <div className="mt-8 pt-6 border-t px-4 mb-6">
-                <p className="text-slate-500 text-sm text-center">Axion Lighting Solutions</p>
+                <p className="text-slate-500 text-sm text-center">Axion Lights</p>
               </div>
             </SheetContent>
           </Sheet>

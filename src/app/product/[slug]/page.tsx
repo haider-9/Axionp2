@@ -105,8 +105,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!product) {
     return {
-      title: 'Product | Axion Lighting Solutions',
-      description: 'Discover premium lighting products from Axion Lighting Solutions.',
+      title: 'Product | Axion Lights',
+      description: 'Discover premium lighting products from Axion Lights.',
     };
   }
 
@@ -118,13 +118,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ? minPrice * (1 - product.saleInfo.discountPercent / 100)
     : minPrice;
 
-  // Use custom meta tags if provided, otherwise fallback to defaults
-  const metaTitle = product.metaTitle || `${product.name} | Axion Lighting Solutions`;
-  const metaDescription = product.metaDescription || 
+  const metaTitle = product.metaTitle || `${product.name} | Axion Lights`;
+  const metaDescription = product.metaDescription ||
     product.description?.replace(/<[^>]+>/g, '').substring(0, 160) ||
-    'Premium lighting product from Axion Lighting Solutions.';
-  const metaKeywords = product.metaKeywords || 
-    `${product.name}, lighting, LED, Axion Lighting Solutions`;
+    'Premium lighting product from Axion Lights.';
+  const metaKeywords = product.metaKeywords ||
+    `${product.name}, lighting, LED, Axion Lights`;
 
   return {
     title: metaTitle,

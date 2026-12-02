@@ -168,6 +168,15 @@ const SaleSection = async () => {
     return (
       <div className="px-4 sm:px-5 py-6 sm:py-8 bg-gray-50">
         <div className="max-w-[85rem] mx-auto px-4">
+          {/* Sale Banner */}
+          <div className="w-full mb-8 overflow-hidden rounded-xl">
+            <div className="hidden sm:block w-full">
+              <Image src="/desktop sale banner 12.12.webp" alt="12.12 Mega Sale" width={1920} height={480} className="w-full h-auto" sizes="100vw" priority />
+            </div>
+            <div className="block sm:hidden w-full">
+              <Image src="/Mobile Sale Banner 12.12 Sale.webp" alt="12.12 Mega Sale" width={800} height={1000} className="w-full h-auto" sizes="100vw" priority />
+            </div>
+          </div>
           {saleName && (
             <div className="text-center mb-8">
               <h2 className="text-2xl sm:text-3xl font-bold">{saleName}</h2>
@@ -181,6 +190,15 @@ const SaleSection = async () => {
   return (
     <div className="px-4 sm:px-5 py-6 sm:py-8 bg-gray-50">
       <div className="max-w-[85rem] mx-auto px-4">
+        {/* Sale Banner */}
+        <div className="w-full mb-8 overflow-hidden rounded-xl">
+          <div className="hidden sm:block w-full">
+            <Image src="/desktop sale banner 12.12.webp" alt="12.12 Mega Sale" width={1920} height={480} className="w-full h-auto" sizes="100vw" priority />
+          </div>
+          <div className="block sm:hidden w-full">
+            <Image src="/Mobile Sale Banner 12.12 Sale.webp" alt="12.12 Mega Sale" width={800} height={1000} className="w-full h-auto" sizes="100vw" priority />
+          </div>
+        </div>
         {saleName && (
           <div className="text-center mb-8">
             <h2 className="text-2xl sm:text-3xl font-bold">{saleName}</h2>

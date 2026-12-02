@@ -64,13 +64,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!project) {
     return {
-      title: 'Project Not Found | Axion Lighting Solutions',
+      title: 'Project Not Found | Axion Lights',
       description: 'The requested project could not be found.',
     };
   }
 
   return {
-    title: project.metaTitle || `${project.title} | Axion Lighting Solutions`,
+    title: project.metaTitle || `${project.title} | Axion Lights`,
     description: project.metaDescription || project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
     alternates: {
       canonical: `https://axionlights.com/projects/${slug}`,

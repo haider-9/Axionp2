@@ -235,6 +235,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
           alt={name}
           fill
           className="object-cover transition-all duration-300 ease-in-out group-hover:scale-105"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
         />
         {timeLeft && (
           <div className="mt-1 absolute right-2 top-1 z-10">

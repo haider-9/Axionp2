@@ -20,7 +20,7 @@ const BlogCard: React.FC<BlogCardProps> = ({ href, image, title, description, cl
       {/* Image */}
       <div className="relative h-80">
         {image ? (
-          <Image src={getImageUrl(image)} alt={title} fill className="object-cover rounded-lg" />
+          <Image src={getImageUrl(image)} alt={title} fill className="object-cover rounded-lg" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
         ) : (
           <div className="w-full h-full bg-gray-200" />
         )}

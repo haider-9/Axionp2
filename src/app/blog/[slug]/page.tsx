@@ -72,7 +72,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: 'Blog Not Found' };
   }
 
-  const metaTitle = post.metaTitle || `${post.title} | Axion Lighting Solutions`;
+  const metaTitle = post.metaTitle || `${post.title} | Axion Lights`;
   const metaDescription = post.metaDescription || post.description;
 
   return {

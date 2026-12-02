@@ -115,8 +115,8 @@ export default async function ContactPage() {
   const contactPageSchema = {
     '@context': 'https://schema.org',
     '@type': 'ContactPage',
-    name: 'Contact Axion Lighting Solutions',
-    description: 'Get in touch with Axion Lighting Solutions for quotes, consultations, or inquiries.',
+    name: 'Contact Axion Lights',
+    description: 'Get in touch with Axion Lights for quotes, consultations, or inquiries.',
     url: `${baseUrl}/contact`,
   };
 
@@ -125,7 +125,7 @@ export default async function ContactPage() {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
     '@id': `${baseUrl}#organization`,
-    name: 'Axion Lighting Solutions',
+    name: 'Axion Lights',
     image: `${baseUrl}/Logo.png`,
     url: baseUrl,
     telephone: phone?.startsWith('0') ? `+92${phone.slice(1)}` : `+${phone}`,
@@ -204,9 +204,9 @@ export default async function ContactPage() {
 
       {/* SEO-friendly hidden content */}
       <div className="sr-only">
-        <h1>Contact Axion Lighting Solutions - Get Expert Lighting Consultation</h1>
+        <h1>Contact Axion Lights - Get Expert Lighting Consultation</h1>
         <p>
-          Contact Axion Lighting Solutions for lighting quotes, consultations, or inquiries. 
+          Contact Axion Lights for lighting quotes, consultations, or inquiries. 
           We respond within 24 hours. Located in Islamabad, Pakistan.
         </p>
         <address>

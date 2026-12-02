@@ -361,6 +361,7 @@ export default function ContactClient() {
               alt="Contact Axion"
               fill
               className="object-cover brightness-90"
+              sizes="100vw"
               priority
             />
             <div className="absolute inset-0 bg-black/60"></div>

@@ -121,7 +121,7 @@ export default async function ProjectsPage() {
   const projectsListSchema = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'Axion Lighting Solutions Projects',
+    name: 'Axion Lights Projects',
     description: 'Portfolio of lighting installation projects',
     numberOfItems: projects.length,
     itemListElement: projects.slice(0, 10).map((project, index) => ({
@@ -166,7 +166,7 @@ export default async function ProjectsPage() {
   const collectionSchema = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: 'Axion Lighting Solutions Projects',
+    name: 'Axion Lights Projects',
     description: 'Explore our portfolio of premium lighting installations',
     url: `${baseUrl}/projects`,
     breadcrumb: {
@@ -209,7 +209,7 @@ export default async function ProjectsPage() {
 
       {/* SEO-friendly project links (hidden but crawlable) */}
       <div className="sr-only">
-        <h1>Lighting Projects Portfolio - Axion Lighting Solutions</h1>
+        <h1>Lighting Projects Portfolio - Axion Lights</h1>
         <p>
           Browse our portfolio of {projects.length} completed lighting installation projects. 
           From residential to commercial spaces, see how we transform environments with premium lighting design.

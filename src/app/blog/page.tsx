@@ -26,8 +26,9 @@ async function getBlogs(tagFilter?: string): Promise<ApiBlog[]> {
     const protocol = host.includes('localhost') ? 'http' : 'https';
     const baseUrl = `${protocol}://${host}`;
 
-    const res = await fetch(`${baseUrl}/api/blogs`, {
-      next: { revalidate: 3600 }, // Cache for 1 hour
+    // Use fields=card to exclude content, limit=all to get all for tag filtering
+    const res = await fetch(`${baseUrl}/api/blogs?fields=card&limit=all`, {
+      next: { revalidate: 3600 },
     });
 
     if (!res.ok) {
@@ -145,12 +146,12 @@ export default async function BlogPage({ searchParams }: PageProps) {
   const blogListSchema = {
     '@context': 'https://schema.org',
     '@type': 'Blog',
-    name: 'Axion Lighting Solutions Blog',
+    name: 'Axion Lights Blog',
     description: 'Expert insights on lighting design, installation, and trends',
     url: `${baseUrl}/blog`,
     publisher: {
       '@type': 'Organization',
-      name: 'Axion Lighting Solutions',
+      name: 'Axion Lights',
       logo: {
         '@type': 'ImageObject',
         url: `${baseUrl}/Logo.png`,
@@ -164,11 +165,11 @@ export default async function BlogPage({ searchParams }: PageProps) {
       datePublished: blog.createdAt,
       author: {
         '@type': 'Organization',
-        name: 'Axion Lighting Solutions',
+        name: 'Axion Lights',
       },
       publisher: {
         '@type': 'Organization',
-        name: 'Axion Lighting Solutions',
+        name: 'Axion Lights',
         logo: {
           '@type': 'ImageObject',
           url: `${baseUrl}/Logo.png`,
@@ -216,8 +217,8 @@ export default async function BlogPage({ searchParams }: PageProps) {
       <div className="sr-only">
         <h1>
           {tagFilter 
-            ? `Blog Posts Tagged with "${tagFilter}" - Axion Lighting Solutions`
-            : 'Axion Lighting Solutions Blog - Expert Lighting Insights'
+            ? `Blog Posts Tagged with "${tagFilter}" - Axion Lights`
+            : 'Axion Lights Blog - Expert Lighting Insights'
           }
         </h1>
         <p>

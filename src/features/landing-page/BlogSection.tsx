@@ -1,62 +1,10 @@
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import BlogCard from '@/components/BlogCard';
-
-interface BlogPost {
-  _id: string;
-  content: string;
-  title: string;
-  slug: string;
-  description?: string;
-  excerpt: string;
-  image: string;
-  author: string;
-  tags: string[];
-  published: boolean;
-  createdAt: string;
-}
-
-async function getBlogs() {
-  try {
-    // Use existing NEXT_PUBLIC_BASE_URL or NEXT_PUBLIC_SITE_URL from .env
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL 
-      || process.env.NEXT_PUBLIC_SITE_URL
-      || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null)
-      || 'http://localhost:3000';
-    
-    const response = await fetch(`${baseUrl}/api/blogs`, {
-      next: { revalidate: 3600 } // Cache for 1 hour
-    });
-    
-    if (!response.ok) {
-      console.error('[BlogSection SSR] Blogs API error:', response.status, response.statusText);
-      return [];
-    }
-
-    let result;
-    try {
-      result = await response.json();
-    } catch {
-      console.error('[BlogSection SSR] Failed to parse JSON response');
-      return [];
-    }
-
-    if (result.success && result.data) {
-      // Filter only published blogs and take first 3
-      const publishedBlogs = result.data
-        .filter((blog: BlogPost) => blog.published)
-        .slice(0, 3);
-      return publishedBlogs;
-    }
-    return [];
-  } catch (error) {
-    console.error('Error fetching blogs:', error);
-    return [];
-  }
-}
+import { getBlogCards } from '@/lib/getBlogCards';
 
 const BlogSection = async () => {
-  const blogPosts = await getBlogs();
+  const blogPosts = await getBlogCards(3);
 
   return (
     <section className="py-12 sm:py-16 lg:py-20">
@@ -85,11 +33,11 @@ const BlogSection = async () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 mb-8 sm:mb-12">
-            {blogPosts.map((post: BlogPost) => (
+            {blogPosts.map((post) => (
               <BlogCard
                 key={post._id}
                 href={`/blog/${post.slug}`}
-                description={post.content}
+                description={post.description}
                 image={post.image}
                 title={post.title}
               />

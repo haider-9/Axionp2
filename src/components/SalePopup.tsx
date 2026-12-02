@@ -10,13 +10,12 @@ export default function SalePopup() {
 
   useEffect(() => {
     // Only show once per browser session
-    const seen = sessionStorage.getItem('sale-popup-seen');
+    const seen = sessionStorage.getItem('sale-popup-1212');
     if (seen) return;
 
-    // Delay slightly so it doesn't interrupt initial paint
     const timer = setTimeout(() => {
       setOpen(true);
-      sessionStorage.setItem('sale-popup-seen', '1');
+      sessionStorage.setItem('sale-popup-1212', '1');
     }, 1500);
 
     return () => clearTimeout(timer);
@@ -44,8 +43,8 @@ export default function SalePopup() {
 
         {/* Banner image */}
         <Image
-          src="/sale-banner-mobile.webp"
-          alt="11.11 Mega Sale"
+          src="/Mobile Sale Banner 12.12 Sale.webp"
+          alt="12.12 Mega Sale"
           width={500}
           height={700}
           className="w-full h-auto"

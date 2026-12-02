@@ -95,13 +95,13 @@ export default function RootLayout({
         <link
           rel="preload"
           as="image"
-          href="/desktop hero section new.webp"
+          href="/_next/image?url=%2Fdesktop%20hero%20section%20new.webp&w=1920&q=85"
           media="(min-width: 640px)"
         />
         <link
           rel="preload"
           as="image"
-          href="/mobile hero.webp"
+          href="/_next/image?url=%2Fmobile%20hero.webp&w=828&q=85"
           media="(max-width: 639px)"
         />
       </head>

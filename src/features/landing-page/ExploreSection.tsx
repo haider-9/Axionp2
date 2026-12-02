@@ -17,6 +17,7 @@ const ExploreSection = () => {
               alt="Lighting innovation"
               fill
               className="object-cover"
+              sizes="(max-width: 640px) 100vw, 50vw"
               priority
             />
           </div>

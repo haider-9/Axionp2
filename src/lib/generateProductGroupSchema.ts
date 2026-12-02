@@ -22,6 +22,7 @@ interface ProductGroupSchema {
   productGroupID: string;
   name: string;
   description: string;
+  category?: string;
   brand: {
     '@type': string;
     name: string;
@@ -193,6 +194,11 @@ export function generateProductGroupSchema(
     };
   });
 
+  // Helper — extract category name safely from either string or object
+  const categoryName = typeof product.category === 'string'
+    ? product.category
+    : product.category?.name || '';
+
   // Build the main ProductGroup schema
   const productGroupSchema: ProductGroupSchema = {
     '@context': 'https://schema.org',
@@ -200,9 +206,10 @@ export function generateProductGroupSchema(
     productGroupID: product._id,
     name: product.name,
     description: cleanDescription,
+    ...(categoryName && { category: categoryName }),
     brand: {
       '@type': 'Brand',
-      name: 'Axion Lighting Solutions',
+      name: 'Axion Lights',
     },
     image: product.images || [],
     variesBy: variesBy,
@@ -238,7 +245,7 @@ export function generateProductGroupSchema(
     url: `${baseUrl}/product/${product.slug}`,
     seller: {
       '@type': 'Organization',
-      name: 'Axion Lighting Solutions',
+      name: 'Axion Lights',
     },
   };
 
@@ -283,9 +290,14 @@ export function generateSingleProductSchema(
     sku: finalSku,
     image: finalImage,
     description: cleanDescription,
+    ...(typeof product.category === 'string' && product.category
+      ? { category: product.category }
+      : (product.category as { name?: string })?.name
+        ? { category: (product.category as { name: string }).name }
+        : {}),
     brand: {
       '@type': 'Brand',
-      name: 'Axion Lighting Solutions',
+      name: 'Axion Lights',
     },
     additionalProperty: combination
       ? generateAdditionalProperties(combination.attributes)
@@ -298,7 +310,7 @@ export function generateSingleProductSchema(
       url: productUrl,
       seller: {
         '@type': 'Organization',
-        name: 'Axion Lighting Solutions',
+        name: 'Axion Lights',
       },
     },
   };

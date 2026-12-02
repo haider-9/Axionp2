@@ -225,7 +225,7 @@ class ApiClient {
 
   // Blogs API
   blogs = {
-    getAll: () => this.request<unknown[]>('/blogs'),
+    getAll: () => this.request<unknown[]>('/blogs?limit=all'),
 
     getById: (id: string) => this.request<unknown>(`/blogs/${id}`),
 
