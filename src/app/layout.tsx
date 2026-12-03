@@ -90,25 +90,6 @@ export default function RootLayout({
 
   return (
     <html lang="en">
-      <head>
-        {/* Preload hero images so browser fetches them immediately on HTML parse */}
-        <link
-          rel="preload"
-          as="image"
-          href="/_next/image?url=%2Fdesktop%20hero%20section%20new.webp&w=1920&q=85"
-          media="(min-width: 640px)"
-          // @ts-expect-error fetchpriority is valid HTML but not in React types yet
-          fetchpriority="high"
-        />
-        <link
-          rel="preload"
-          as="image"
-          href="/_next/image?url=%2Fmobile%20hero.webp&w=828&q=85"
-          media="(max-width: 639px)"
-          // @ts-expect-error fetchpriority is valid HTML but not in React types yet
-          fetchpriority="high"
-        />
-      </head>
       <body className={`${poppins.variable} font-poppins`}>
         {/* Meta Pixel */}
         <Script id="meta-pixel" strategy="afterInteractive">

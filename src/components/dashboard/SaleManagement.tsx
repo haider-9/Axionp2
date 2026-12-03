@@ -1,0 +1,343 @@
+'use client';
+
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import Image from 'next/image';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
+import { Search, Tag, Edit, Trash2, Plus, X, CheckSquare, Square } from 'lucide-react';
+import { toast } from 'sonner';
+import Loading from '@/loading';
+
+interface Product {
+  _id: string;
+  name: string;
+  slug: string;
+  price: number;
+  images: string[];
+  category?: { name: string; slug: string } | null;
+}
+
+interface SaleConfig {
+  _id: string;
+  name: string;
+  productIds?: string[];
+  categorySlugs?: string[];
+  endsAt: string;
+  active: boolean;
+  discountPercent?: number;
+}
+
+export default function SaleManagement() {
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const [sales, setSales] = useState<SaleConfig[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editingSaleId, setEditingSaleId] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const [discountPercent, setDiscountPercent] = useState<number | ''>(10);
+  const [endsAt, setEndsAt] = useState<Date | undefined>(undefined);
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [saleToDelete, setSaleToDelete] = useState<{ id: string; name: string } | null>(null);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [pr, sr] = await Promise.all([fetch('/api/products'), fetch('/api/sale?mode=all')]);
+      const [pj, sj] = await Promise.all([pr.json(), sr.json()]);
+      if (pj.success) setAllProducts(pj.data || []);
+      if (sj.success) setSales(sj.data || []);
+    } catch { toast.error('Failed to load data'); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
+
+  const categories = useMemo(() => {
+    const seen = new Set<string>();
+    return allProducts
+      .filter(p => p.category?.slug && !seen.has(p.category.slug) && seen.add(p.category.slug))
+      .map(p => ({ name: p.category!.name, slug: p.category!.slug }));
+  }, [allProducts]);
+
+  const filteredProducts = useMemo(() => {
+    let list = allProducts;
+    if (categoryFilter) list = list.filter(p => p.category?.slug === categoryFilter);
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter(p => p.name.toLowerCase().includes(q) || p.category?.name.toLowerCase().includes(q));
+    }
+    return list;
+  }, [allProducts, search, categoryFilter]);
+
+  const resetForm = () => {
+    setName(''); setDiscountPercent(10); setEndsAt(undefined);
+    setSelectedProductIds([]); setIsEditing(false); setEditingSaleId(null);
+    setSearch(''); setCategoryFilter('');
+  };
+
+  const openCreate = () => { resetForm(); setDialogOpen(true); };
+
+  const openEdit = (sale: SaleConfig) => {
+    setIsEditing(true); setEditingSaleId(sale._id); setName(sale.name);
+    setDiscountPercent(sale.discountPercent || 0);
+    setEndsAt(sale.endsAt ? new Date(sale.endsAt) : undefined);
+    setSelectedProductIds(sale.productIds || []);
+    setDialogOpen(true);
+  };
+
+  const selectAllProducts = () => setSelectedProductIds(allProducts.map(p => p._id));
+  const selectAllFiltered = () => {
+    const ids = filteredProducts.map(p => p._id);
+    setSelectedProductIds(prev => Array.from(new Set([...prev, ...ids])));
+  };
+  const deselectAll = () => setSelectedProductIds([]);
+  const toggleProduct = (id: string) =>
+    setSelectedProductIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+
+  const selectedCount = selectedProductIds.length;
+
+  const submitSale = async () => {
+    if (!name.trim()) { toast.error('Sale name is required'); return; }
+    if (!endsAt) { toast.error('End date is required'); return; }
+    if (selectedCount === 0) { toast.error('Select at least one product'); return; }
+    setSubmitting(true);
+    const promise = (async () => {
+      const body = isEditing
+        ? { _id: editingSaleId, name, productIds: selectedProductIds, endsAt: endsAt.toISOString(), discountPercent }
+        : { name, productIds: selectedProductIds, endsAt: endsAt.toISOString(), discountPercent };
+      const res = await fetch('/api/sale', {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || 'Failed');
+      await fetchData(); setDialogOpen(false); resetForm(); return json;
+    })();
+    toast.promise(promise, {
+      loading: isEditing ? 'Updating...' : 'Creating...',
+      success: isEditing ? 'Sale updated!' : 'Sale created!',
+      error: (err) => err?.message || 'Failed',
+    });
+    promise.finally(() => setSubmitting(false));
+  };
+
+  const confirmDelete = async () => {
+    if (!saleToDelete) return;
+    const promise = (async () => {
+      const res = await fetch('/api/sale', {
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ _id: saleToDelete.id }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || 'Failed');
+      await fetchData(); setDeleteDialogOpen(false); setSaleToDelete(null); return json;
+    })();
+    toast.promise(promise, { loading: 'Deleting...', success: 'Deleted!', error: (e) => e?.message || 'Failed' });
+  };
+
+  return (
+    <div className="space-y-6 p-4 md:p-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Sale Management</h2>
+          <p className="text-gray-600">Create and manage product sales and discounts</p>
+        </div>
+        <Button onClick={openCreate} className="bg-[#0077B6] hover:bg-[#0077B6]/90 w-full sm:w-auto">
+          <Plus className="w-4 h-4 mr-2" /> New Sale
+        </Button>
+      </div>
+
+      {/* Sales list */}
+      <Card>
+        <CardContent className="p-4 md:p-6">
+          <h3 className="text-lg font-semibold mb-4">Active Sales <span className="text-sm font-normal text-gray-500">({sales.length})</span></h3>
+          {loading ? <Loading /> : sales.length === 0 ? (
+            <div className="text-center py-12 text-gray-500">
+              <Tag className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+              <p className="font-medium">No active sales</p>
+              <p className="text-sm">Create your first sale to get started</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {sales.map(sale => (
+                <div key={sale._id} className="border rounded-xl p-4 bg-white shadow-sm">
+                  <div className="flex justify-between items-start mb-2">
+                    <div>
+                      <h4 className="font-semibold text-lg">{sale.name}</h4>
+                      <p className="text-2xl font-bold text-[#0077B6]">{sale.discountPercent}% OFF</p>
+                    </div>
+                    <Badge className={sale.active ? 'bg-green-500' : 'bg-gray-400'}>{sale.active ? 'Active' : 'Inactive'}</Badge>
+                  </div>
+                  <p className="text-xs text-gray-500 mb-1">Ends: {new Date(sale.endsAt).toLocaleString()}</p>
+                  <p className="text-xs text-gray-500 mb-3">{sale.productIds?.length || 0} products</p>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" className="flex-1" onClick={() => openEdit(sale)}>
+                      <Edit className="w-4 h-4 mr-1" /> Edit
+                    </Button>
+                    <Button variant="destructive" size="sm" className="flex-1" onClick={() => { setSaleToDelete({ id: sale._id, name: sale.name }); setDeleteDialogOpen(true); }}>
+                      <Trash2 className="w-4 h-4 mr-1" /> Delete
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Create/Edit Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="w-[99vw] max-w-[1400px] h-[90vh] flex flex-col p-0 overflow-hidden">
+          <DialogHeader className="px-6 pt-5 pb-4 border-b flex-shrink-0">
+            <DialogTitle className="text-xl">{isEditing ? 'Edit Sale' : 'Create New Sale'}</DialogTitle>
+          </DialogHeader>
+
+          <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
+            {/* Left — form */}
+            <div className="w-full lg:w-64 flex-shrink-0 flex flex-col gap-4 p-5 border-b lg:border-b-0 lg:border-r overflow-y-auto overflow-x-visible">
+              <div className="space-y-1.5">
+                <Label>Sale Name *</Label>
+                <Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. 12.12 Mega Sale" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Discount % *</Label>
+                <Input type="number" min={1} max={95} value={discountPercent}
+                  onChange={e => setDiscountPercent(e.target.value === '' ? '' : Math.min(95, Math.max(0, Number(e.target.value))))}
+                  placeholder="e.g. 15" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Ends At *</Label>
+                <div className="w-full">
+                  <DateTimePicker date={endsAt} onDateChange={setEndsAt} placeholder="Pick end date" />
+                </div>
+              </div>
+
+              {/* Selected tags */}
+              <div className="border rounded-lg p-3 bg-gray-50 overflow-hidden" style={{maxHeight: '160px'}}>
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-sm font-medium">{selectedCount === 0 ? 'No products selected' : `${selectedCount} selected`}</p>
+                  {selectedCount > 0 && <button onClick={deselectAll} className="text-xs text-red-500 hover:underline">Clear all</button>}
+                </div>
+                <div className="flex flex-wrap gap-1 overflow-y-auto" style={{maxHeight: '100px'}}>
+                  {selectedCount === 0 && <p className="text-xs text-gray-400 w-full text-center py-3">Select products →</p>}
+                  {selectedProductIds.slice(0, 30).map(id => {
+                    const p = allProducts.find(x => x._id === id);
+                    if (!p) return null;
+                    return (
+                      <span key={id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs">
+                        {p.name.length > 15 ? p.name.substring(0, 15) + '…' : p.name}
+                        <button onClick={() => toggleProduct(id)} className="hover:text-red-500"><X className="w-3 h-3" /></button>
+                      </span>
+                    );
+                  })}
+                  {selectedProductIds.length > 30 && <span className="text-xs text-gray-400">+{selectedProductIds.length - 30} more</span>}
+                </div>
+              </div>
+
+              <Button onClick={submitSale} disabled={submitting || !name.trim() || !endsAt || selectedCount === 0}
+                className="w-full bg-[#0077B6] hover:bg-[#0077B6]/90">
+                {submitting ? 'Saving...' : isEditing ? 'Update Sale' : 'Create Sale'}
+              </Button>
+            </div>
+
+            {/* Right — product picker */}
+            <div className="flex-1 flex flex-col p-5 overflow-hidden min-w-0">
+              {/* Action buttons */}
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span className="font-semibold text-sm">Select Products</span>
+                <div className="flex gap-1.5 flex-wrap">
+                  <Button type="button" size="sm" variant="outline" onClick={selectAllProducts} className="text-xs h-7 px-2 gap-1">
+                    <CheckSquare className="w-3 h-3" /> All ({allProducts.length})
+                  </Button>
+                  {categoryFilter && (
+                    <Button type="button" size="sm" variant="outline" onClick={selectAllFiltered} className="text-xs h-7 px-2 gap-1">
+                      <CheckSquare className="w-3 h-3" /> Category
+                    </Button>
+                  )}
+                  {selectedCount > 0 && (
+                    <Button type="button" size="sm" variant="outline" onClick={deselectAll} className="text-xs h-7 px-2 gap-1 text-red-500 border-red-200">
+                      <Square className="w-3 h-3" /> Clear
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {/* Search */}
+              <div className="relative w-full mb-2">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input placeholder="Search products..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 w-full" />
+              </div>
+
+              {/* Category filter */}
+              <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}
+                className="border rounded-lg px-3 py-2 text-sm bg-white w-full mb-2">
+                <option value="">All Categories</option>
+                {categories.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              </select>
+
+              <p className="text-xs text-gray-500 mb-2">{filteredProducts.length} products · {selectedCount} selected</p>
+
+              {/* Product grid — fills remaining height */}
+              <div className="flex-1 overflow-y-auto border rounded-lg p-2">
+                <div className="grid grid-cols-2 gap-2">
+                  {filteredProducts.map(p => {
+                    const checked = selectedProductIds.includes(p._id);
+                    return (
+                      <div key={p._id} onClick={() => toggleProduct(p._id)}
+                        className={`relative border rounded-lg overflow-hidden cursor-pointer transition-all hover:shadow-md ${
+                          checked ? 'ring-2 ring-[#0077B6] bg-blue-50 border-blue-300' : 'bg-white hover:border-gray-300'}`}>
+                        {checked && (
+                          <div className="absolute top-1.5 left-1.5 z-10 bg-[#0077B6] text-white rounded-full p-0.5">
+                            <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          </div>
+                        )}
+                        <div className="h-20 bg-gray-100 relative">
+                          {p.images?.[0]
+                            ? <Image src={p.images[0]} alt={p.name} fill className="object-cover" sizes="150px" />
+                            : <div className="w-full h-full flex items-center justify-center"><Tag className="w-6 h-6 text-gray-300" /></div>}
+                        </div>
+                        <div className="p-1.5">
+                          <p className="text-xs font-medium line-clamp-2 leading-tight">{p.name}</p>
+                          <p className="text-xs text-gray-500 mt-0.5">Rs. {p.price}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {filteredProducts.length === 0 && (
+                    <p className="col-span-4 text-center py-8 text-sm text-gray-400">No products found</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Delete Sale</DialogTitle></DialogHeader>
+          <p className="text-sm text-gray-600">Are you sure you want to delete <strong>{saleToDelete?.name}</strong>? This cannot be undone.</p>
+          <div className="flex justify-end gap-3 mt-4">
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={confirmDelete}>Delete Sale</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

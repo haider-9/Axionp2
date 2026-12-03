@@ -175,6 +175,8 @@ const Header = () => {
               width={80}
               height={40}
               className="object-contain object-left"
+              loading="eager"
+              priority
             />
           </Link>
         </div>

@@ -24,7 +24,7 @@ const Layout = ({ children }: LayoutProps) => {
       {/* Conditionally render Header */}
       {!hideHeader && <Header />}
       <motion.div
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}

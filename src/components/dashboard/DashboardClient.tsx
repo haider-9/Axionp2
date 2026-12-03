@@ -15,6 +15,7 @@ import {
   User,
   Ticket,
   Tag,
+  Percent,
 } from 'lucide-react';
 
 import DashboardOverview from '@/components/dashboard/DashboardOverview';
@@ -24,6 +25,7 @@ import BlogsManagement from '@/components/dashboard/BlogsManagement';
 import ProjectManagement from '@/components/dashboard/ProjectManagement';
 import CouponsManagement from '@/components/dashboard/CouponsManagement';
 import CategoryManagement from '@/components/dashboard/CategoryManagement';
+import SaleManagement from '@/components/dashboard/SaleManagement';
 import { DashboardData } from '@/lib/actions/dashboard';
 import Loading from '@/loading';
 
@@ -131,6 +133,7 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
     { icon: ShoppingCart, label: 'Order', key: 'orders' },
     { icon: Package, label: 'Product', key: 'products' },
     { icon: Tag, label: 'Categories', key: 'categories' },
+    { icon: Percent, label: 'Sales', key: 'sales' },
     { icon: Ticket, label: 'Coupons', key: 'coupons' },
     { icon: FileText, label: 'Blogs', key: 'blogs' },
     { icon: Briefcase, label: 'Projects', key: 'projects' },
@@ -287,6 +290,7 @@ export default function DashboardClient({ initialDashboardData }: DashboardClien
           {activeTab === 'orders' && <OrdersManagement isOrderAdmin={isOrderAdmin} />}
           {activeTab === 'products' && !isOrderAdmin && <ProductsManagement />}
           {activeTab === 'categories' && !isOrderAdmin && <CategoryManagement />}
+          {activeTab === 'sales' && !isOrderAdmin && <SaleManagement />}
           {activeTab === 'coupons' && !isOrderAdmin && <CouponsManagement />}
           {activeTab === 'blogs' && <BlogsManagement />}
           {activeTab === 'projects' && <ProjectManagement />}
