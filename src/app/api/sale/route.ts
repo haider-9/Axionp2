@@ -1,6 +1,5 @@
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Sale from '@/models/Sale';
 
@@ -73,6 +72,10 @@ export async function POST(request: NextRequest) {
     }
 
     const saved = await Sale.findById(created._id).lean();
+
+    revalidatePath('/');
+    revalidatePath('/sale');
+
     return NextResponse.json({ success: true, data: saved || created.toObject() });
   } catch (error) {
     console.error('Error creating sale:', error);
@@ -142,6 +145,9 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Sale not found' }, { status: 404 });
     }
 
+    revalidatePath('/');
+    revalidatePath('/sale');
+
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
     console.error('Error updating sale:', error);
@@ -171,6 +177,9 @@ export async function DELETE(request: NextRequest) {
     if (!deleted) {
       return NextResponse.json({ success: false, error: 'Sale not found' }, { status: 404 });
     }
+
+    revalidatePath('/');
+    revalidatePath('/sale');
 
     return NextResponse.json({ success: true, message: 'Sale deleted successfully' });
   } catch (error) {
