@@ -7,14 +7,6 @@ import ProductCard from '@/components/ProductCard';
 // Dynamic import for QuickView - only loads when user clicks Quick View button
 const QuickView = dynamic(() => import('@/components/QuickView'), {
   ssr: false,
-  loading: () => (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-        <p className="text-sm text-gray-600 mt-4">Loading...</p>
-      </div>
-    </div>
-  )
 });
 
 interface ProductVariant {
@@ -159,7 +151,7 @@ const OnSaleClient: React.FC<OnSaleClientProps> = ({ products, saleMap }) => {
       </div>
 
       {/* QuickView Modal */}
-      <QuickView product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
+      <QuickView key={quickViewProduct?._id} product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
     </>
   );
 };

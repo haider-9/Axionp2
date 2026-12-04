@@ -964,7 +964,7 @@ export default function SalePage() {
       </Dialog>
 
       {/* QuickView Modal */}
-      <QuickView product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
+      <QuickView key={quickViewProduct?._id} product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
     </section>
   );
 }

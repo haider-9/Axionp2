@@ -125,7 +125,9 @@ async function getSaleProducts() {
       });
     }
 
-    return { products: Array.from(productMap.values()), saleMap: tmpSaleMap, saleName: activeSales[0]?.name || '' };
+    const serializedProducts = JSON.parse(JSON.stringify(Array.from(productMap.values())));
+    const serializedSaleMap = JSON.parse(JSON.stringify(tmpSaleMap));
+    return { products: serializedProducts, saleMap: serializedSaleMap, saleName: activeSales[0]?.name || '' };
   } catch (error) {
     console.error('[OnSale] Error fetching sale products from DB:', error);
     return { products: [], saleMap: {}, saleName: '' };

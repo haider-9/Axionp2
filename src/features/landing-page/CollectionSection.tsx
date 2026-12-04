@@ -15,7 +15,7 @@ const collections = [
     name: 'OUTDOOR LIGHTING',
     description: 'Bold lighting for open spaces',
     image: '/collection-3.jpg',
-    href: '/category/outdoor-lighting',
+    href: '/category/outdoor-landscape-lighting',
     span: 'md:col-span-1 md:row-span-2', // Tall
   },
   {
@@ -26,10 +26,10 @@ const collections = [
     span: 'md:col-span-1 md:row-span-1', // Small
   },
   {
-    name: 'OFFICE LIGHTING',
-    description: 'Professional workspace lighting',
+    name: 'MAGNETIC TRACK LIGHTS',
+    description: 'Sleek magnetic track lighting systems',
     image: '/office.webp',
-    href: '/category/office-lighting',
+    href: '/category/magnetic-track-lights',
     span: 'md:col-span-1 md:row-span-1', // Small
   },
   {
@@ -47,10 +47,10 @@ const collections = [
     span: 'md:col-span-1 md:row-span-1', // Small
   },
   {
-    name: 'SILICON PROFILE',
-    description: 'Flexible silicon lighting',
+    name: 'ALUMINIUM AND SILICONE PROFILE',
+    description: 'LED channels and profiles',
     image: '/silicon.png',
-    href: '/category/aluminum-silicon-profile',
+    href: '/category/aluminum-and-silicone-profile',
     span: 'md:col-span-1 md:row-span-1', // Small
   },
 ];

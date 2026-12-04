@@ -452,6 +452,7 @@ export default function ProductsClient({
 
       {/* Quick View Component */}
       <QuickView
+        key={quickViewProduct?._id}
         product={quickViewProduct}
         onClose={() => setQuickViewProduct(null)}
       />

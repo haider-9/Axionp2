@@ -56,10 +56,61 @@ interface QuickViewProps {
   onClose: () => void;
 }
 
+// Build the default first-option selection for every variant level synchronously
+function buildDefaultSelections(variants?: ProductVariant[]): SelectedVariant[] {
+  if (!variants || variants.length === 0) return [];
+
+  return variants.map((variant) => {
+    const firstOption = variant.options?.[0];
+    if (!firstOption) return null;
+
+    const selection: SelectedVariant = {
+      variantName: variant.name,
+      optionValue: firstOption.value,
+    };
+
+    // Pre-select first sub-variant options
+    if (Array.isArray(firstOption.subVariants) && firstOption.subVariants.length > 0) {
+      selection.subVariants = firstOption.subVariants
+        .map((subVariant) => {
+          const firstSubOption = subVariant.options?.[0];
+          if (!firstSubOption) return null;
+
+          const subSelection: { subVariantName: string; optionValue: string; subSubVariants?: { subSubVariantName: string; optionValue: string }[] } = {
+            subVariantName: subVariant.name,
+            optionValue: firstSubOption.value,
+          };
+
+          // Pre-select first sub-sub-variant options
+          if (Array.isArray(firstSubOption.subSubVariants) && firstSubOption.subSubVariants.length > 0) {
+            subSelection.subSubVariants = firstSubOption.subSubVariants
+              .map((subSubVariant) => {
+                const firstSubSubOption = subSubVariant.options?.[0];
+                if (!firstSubSubOption) return null;
+                return {
+                  subSubVariantName: subSubVariant.name,
+                  optionValue: firstSubSubOption.value,
+                };
+              })
+              .filter((x): x is { subSubVariantName: string; optionValue: string } => x !== null);
+          }
+
+          return subSelection;
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+    }
+
+    return selection;
+  }).filter((x): x is SelectedVariant => x !== null);
+}
+
 const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
-  const [selectedVariants, setSelectedVariants] = useState<SelectedVariant[]>([]);
+  // Initialize with first options pre-selected so stock/price are correct on first render
+  const [selectedVariants, setSelectedVariants] = useState<SelectedVariant[]>(() =>
+    buildDefaultSelections(product?.variants),
+  );
 
   const handleVariantChange = (updated: SelectedVariant[]) => {
     if (!product?.variants) return;
@@ -145,94 +196,6 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
   }, [product, selectedVariants]);
 
   const isInStock = availableStock > 0;
-
-  // Auto-select variant options and their sub-variants
-  React.useEffect(() => {
-    if (!product?.variants) return;
-
-    const newSelectedVariants: SelectedVariant[] = [];
-
-    product.variants.forEach((variant: ProductVariant) => {
-      // If variant has exactly one option or no selection exists, select first option
-      if (
-        variant.options &&
-        (variant.options.length === 1 ||
-          !selectedVariants.some((v) => v.variantName === variant.name))
-      ) {
-        const selectedOption = variant.options[0];
-        const variantSelection: SelectedVariant = {
-          variantName: variant.name,
-          optionValue: selectedOption.value,
-        };
-
-        // Auto-select sub-variants if they exist
-        if (Array.isArray(selectedOption.subVariants) && selectedOption.subVariants.length > 0) {
-          variantSelection.subVariants = selectedOption.subVariants
-            .map(
-              (subVariant: {
-                name: string;
-                options: Array<{
-                  value: string;
-                  subSubVariants?: Array<{ name: string; options: Array<{ value: string }> }>;
-                }>;
-              }) => {
-                if (subVariant.options && subVariant.options.length > 0) {
-                  const selectedSubOption = subVariant.options[0];
-                  const subVariantSelection: {
-                    subVariantName: string;
-                    optionValue: string;
-                    subSubVariants?: Array<{
-                      subSubVariantName: string;
-                      optionValue: string;
-                    }>;
-                  } = {
-                    subVariantName: subVariant.name,
-                    optionValue: selectedSubOption.value,
-                  };
-
-                  // Auto-select sub-sub-variants if they exist
-                  if (
-                    Array.isArray(selectedSubOption.subSubVariants) &&
-                    selectedSubOption.subSubVariants.length > 0
-                  ) {
-                    subVariantSelection.subSubVariants = selectedSubOption.subSubVariants
-                      .map((subSubVariant: { name: string; options: Array<{ value: string }> }) => {
-                        if (subSubVariant.options && subSubVariant.options.length > 0) {
-                          return {
-                            subSubVariantName: subSubVariant.name,
-                            optionValue: subSubVariant.options[0].value,
-                          };
-                        }
-                        return null;
-                      })
-                      .filter(
-                        (item): item is { subSubVariantName: string; optionValue: string } =>
-                          item !== null,
-                      );
-                  }
-
-                  return subVariantSelection;
-                }
-                return null;
-              },
-            )
-            .filter((item): item is NonNullable<typeof item> => item !== null);
-        }
-
-        newSelectedVariants.push(variantSelection);
-      }
-    });
-
-    if (newSelectedVariants.length > 0) {
-      setSelectedVariants((prev) => {
-        // Keep any existing selections that don't conflict with new ones
-        const filtered = prev.filter(
-          (v) => !newSelectedVariants.some((nv) => nv.variantName === v.variantName),
-        );
-        return [...filtered, ...newSelectedVariants];
-      });
-    }
-  }, [product?._id, product?.variants]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { addToCart } = useCart();
   const { user } = useAuth();
