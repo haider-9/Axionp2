@@ -1,12 +1,17 @@
+import { auth } from '@/lib/auth';
+import { requireAdmin, unauthorized } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import { User } from '@/models/User';
 import Admin from '@/models/Admin';
 import bcrypt from 'bcryptjs';
 export async function GET() {
+  const authError = await requireAdmin();
+  if (authError) return authError;
+
   try {
     await dbConnect();
-    const users = await User.find({}).select('-password').sort({ createdAt: -1 });
+    const users = await User.find({}).select('name email phone address avatar role createdAt').sort({ createdAt: -1 });
 
     return NextResponse.json({
       success: true,
@@ -19,6 +24,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const authError = await requireAdmin();
+  if (authError) return authError;
+
   try {
     await dbConnect();
     const formData = await request.formData();
@@ -29,7 +37,8 @@ export async function POST(request: NextRequest) {
       name: formData.get('name'),
       email: formData.get('email'),
       password: hashedPassword,
-      isAdmin: formData.get('isAdmin') === 'true',
+      role: 'user',
+      isAdmin: false,
     };
 
     const user = await User.create(userData);
@@ -48,41 +57,18 @@ export async function POST(request: NextRequest) {
   }
 }
 
-interface UpdateUserBody {
-  userId: string;
-  name?: string;
-  email?: string;
-  password?: string;
-  isAdmin?: boolean;
-  phone?: string;
-  address?: string;
-  avatar?: string;
-}
-
 export async function PUT(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) return unauthorized();
+  const userId = session.user.id;
+
   try {
+    const { name, phone, address, avatar } = await request.json();
+    const updateData = { name, phone, address, avatar };
+    if (Object.values(updateData).some((value) => value !== undefined && typeof value !== 'string')) {
+      return NextResponse.json({ success: false, error: 'Invalid profile fields' }, { status: 400 });
+    }
     await dbConnect();
-
-    const body: UpdateUserBody = await request.json();
-    const { userId, name, email, password, isAdmin, phone, address, avatar } = body;
-
-    if (!userId) {
-      return NextResponse.json({ success: false, error: 'Missing userId' }, { status: 400 });
-    }
-
-    const updateData: Partial<UpdateUserBody> = {};
-
-    if (name) updateData.name = name;
-    if (email) updateData.email = email;
-    if (typeof isAdmin === 'boolean') updateData.isAdmin = isAdmin;
-    if (phone) updateData.phone = phone;
-    if (address) updateData.address = address;
-    if (avatar) updateData.avatar = avatar;
-
-    if (password) {
-      const hashedPassword = await bcrypt.hash(password, 12);
-      updateData.password = hashedPassword;
-    }
 
     // Try to find and update in User model first
     let user = await User.findByIdAndUpdate(userId, updateData, {
@@ -102,10 +88,10 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'User not found' }, { status: 404 });
     }
 
-    const userResponse = user.toObject();
-    delete userResponse.password;
-
-    return NextResponse.json({ success: true, data: userResponse });
+    return NextResponse.json({
+      success: true,
+      data: { id: user.id, name: user.name, email: user.email, avatar: user.avatar },
+    });
   } catch (error) {
     console.error('Error updating user:', error);
     return NextResponse.json({ success: false, error: 'Failed to update user' }, { status: 500 });

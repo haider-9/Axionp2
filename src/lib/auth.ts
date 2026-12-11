@@ -1,3 +1,4 @@
+import { isFullAdmin, isStaff } from '@/lib/roles';
 import NextAuth, { getServerSession, type AuthOptions, DefaultSession } from 'next-auth';
 import { signIn as nextSignIn, signOut as nextSignOut } from 'next-auth/react';
 import CredentialsProvider from 'next-auth/providers/credentials';
@@ -174,15 +175,21 @@ export const authOptions: AuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = user.role;
-        token.isAdmin = user.role === 'admin';
-        token.isOrderAdmin = user.role === 'order admin';
-        token.isDevAdmin = user.role === 'dev admin';
         // Include all user data in the token
         if (user.email) token.email = user.email;
         if (user.name) token.name = user.name;
         if (user.image) token.image = user.image;
         if (user.address) token.address = user.address;
       }
+      if (isStaff(token.role)) {
+        await dbConnect();
+        const admin = await Admin.findById(token.id).select('role').lean<{ role?: typeof token.role }>();
+        token.role = admin ? admin.role ?? token.role : 'user';
+      }
+
+      token.isAdmin = isFullAdmin(token.role);
+      token.isOrderAdmin = token.role === 'order admin';
+      token.isDevAdmin = token.role === 'dev admin';
       return token;
     },
     async session({

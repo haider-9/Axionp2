@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   try {
     const { token, password } = await request.json();
 
-    if (!token || !password) {
+    if (typeof token !== 'string' || !/^[a-f0-9]{40}$/.test(token) || typeof password !== 'string') {
       return NextResponse.json(
         { message: 'Token and new password are required' },
         { status: 400 }
@@ -45,28 +45,22 @@ export async function POST(request: Request) {
 
     await dbConnect();
 
-    // Find user by reset token and check if it's still valid
-    const user = await User.findOne({
-      resetPasswordToken: token,
-      resetPasswordExpire: { $gt: new Date() },
-    });
-
-    if (!user) {
-      return NextResponse.json(
-        { message: 'Invalid or expired reset token' },
-        { status: 400 }
-      );
+    const query = { resetPasswordToken: token, resetPasswordExpire: { $gt: new Date() } };
+    if (!await User.exists(query)) {
+      return NextResponse.json({ message: 'Invalid or expired reset token' }, { status: 400 });
     }
 
-    // Hash the new password
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
-    // Update user's password and clear reset token
-    user.password = hashedPassword;
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpire = undefined;
-    await user.save();
+    const hashedPassword = await bcrypt.hash(password, 12);
+    const result = await User.updateOne(
+      { ...query, resetPasswordExpire: { $gt: new Date() } },
+      {
+        $set: { password: hashedPassword },
+        $unset: { resetPasswordToken: '', resetPasswordExpire: '' },
+      },
+    );
+    if (result.modifiedCount !== 1) {
+      return NextResponse.json({ message: 'Invalid or expired reset token' }, { status: 400 });
+    }
 
     return NextResponse.json(
       { message: 'Password has been reset successfully' },

@@ -1,3 +1,4 @@
+import { isStaff } from './src/lib/roles';
 import { NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import type { NextRequest } from 'next/server';
@@ -24,12 +25,7 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(loginUrl);
     }
 
-    const isAdmin = token.isAdmin ||
-                   token.role === 'admin' ||
-                   token.role === 'dev admin';
-    const isOrderAdmin = token.role === 'order admin';
-
-    if (!isAdmin && !isOrderAdmin) {
+    if (!isStaff(token.role)) {
       return NextResponse.redirect(new URL('/', request.url));
     }
   }

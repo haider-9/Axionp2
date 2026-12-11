@@ -1,3 +1,4 @@
+import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import type { Metadata } from 'next';
 import { Poppins } from 'next/font/google';
 import { GoogleAnalytics } from '@next/third-parties/google';
@@ -118,7 +119,7 @@ export default function RootLayout({
         {/* Organization Schema */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationSchema) }}
         />
         
         <Providers>

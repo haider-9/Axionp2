@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import dbConnect from '@/lib/db';
 import Product from '@/models/Products';
 
@@ -39,11 +40,12 @@ async function fetchWithRetry(url: string, retries = 2): Promise<Response> {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
   const fullUrl = `${baseUrl}${url}`;
 
+  const cookie = url === '/api/orders' ? (await headers()).get('cookie') : null;
+
   for (let i = 0; i <= retries; i++) {
     try {
       const response = await fetch(fullUrl, {
-        headers: { 'Cache-Control': 'no-cache' },
-        next: { revalidate: 300 }, // Revalidate every 5 minutes
+        ...(cookie ? { headers: { cookie }, cache: 'no-store' as const } : { next: { revalidate: 300 } }),
       });
 
       return response;
@@ -67,10 +69,9 @@ export async function getDashboardData(): Promise<DashboardData> {
     }
 
     const user = session.user;
-    const isAdmin = user?.isAdmin || user?.role === 'admin' || user?.role === 'dev admin';
-    const isOrderAdmin = user?.role === 'order admin';
+    const isAdmin = user.role === 'admin' || user.role === 'dev admin';
 
-    if (!isAdmin && !isOrderAdmin) {
+    if (!isAdmin) {
       throw new Error('Unauthorized: Admin access required');
     }
     const [ordersResponse, productsResponse] = await Promise.allSettled([

@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose, { Types } from 'mongoose';
 import dbConnect from '@/lib/db';
@@ -589,6 +590,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const authError = await requireAdmin();
+  if (authError) return authError;
+
   try {
     await dbConnect();
     const formData = await request.formData();

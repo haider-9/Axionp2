@@ -211,18 +211,7 @@ export default function NewBlogPage() {
         formDataToSend.append('markdown', markdownContent);
       }
 
-      // Add author from localStorage
-      let authorName = '';
-      if (typeof window !== 'undefined') {
-        const userDataRaw = localStorage.getItem('userdata');
-        if (userDataRaw) {
-          try {
-            const userData = JSON.parse(userDataRaw);
-            authorName = userData?.name || '';
-          } catch { }
-        }
-      }
-      formDataToSend.append('author', authorName);
+      formDataToSend.append('author', user?.name || '');
 
       // Upload cover image if exists
       if (coverImageFile) {

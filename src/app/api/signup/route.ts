@@ -1,3 +1,5 @@
+import Admin from '@/models/Admin';
+import { consumeVerifiedOtp } from '@/models/Otp';
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import dbConnect from '@/lib/db';
@@ -28,17 +30,17 @@ export async function POST(request: NextRequest) {
       body = JSON.parse(rawText);
     } catch (parseError) {
       console.error('JSON parse error:', parseError);
-      console.error('Raw request body:', await request.text());
       return NextResponse.json(
         { success: false, error: 'Invalid JSON in request body' },
         { status: 400 }
       );
     }
 
-    const { name, email, password, avatar } = body;
+    const { name, email: submittedEmail, password, avatar, otp } = body;
+    const email = typeof submittedEmail === 'string' ? submittedEmail.trim().toLowerCase() : '';
 
     // Validate required fields
-    if (!name || !email || !password) {
+    if (typeof name !== 'string' || !name.trim() || !email || typeof password !== 'string') {
       return NextResponse.json(
         { success: false, error: 'Name, email, and password are required' },
         { status: 400 }
@@ -63,8 +65,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if user already exists
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
-    if (existingUser) {
+    const [existingUser, existingAdmin] = await Promise.all([User.exists({ email }), Admin.exists({ email })]);
+    if (existingUser || existingAdmin) {
       return NextResponse.json(
         { success: false, error: 'An account with this email already exists' },
         { status: 409 }
@@ -74,6 +76,11 @@ export async function POST(request: NextRequest) {
     // Hash password
     const saltRounds = 12;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
+
+    const otpRequired = process.env.NEXT_PUBLIC_OTP_ENABLED === 'true';
+    if (otpRequired && !await consumeVerifiedOtp(email, otp)) {
+      return NextResponse.json({ success: false, error: 'Verify your email with a valid OTP before signing up' }, { status: 400 });
+    }
 
     // Create user data object
     const userData = {

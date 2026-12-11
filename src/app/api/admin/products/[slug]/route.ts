@@ -131,7 +131,7 @@ interface ProductUpdateData {
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   // Check admin authorization
-  const authError = await requireAdmin(request);
+  const authError = await requireAdmin();
   if (authError) return authError;
 
   try {
@@ -158,7 +158,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   // Check admin authorization
-  const authError = await requireAdmin(request);
+  const authError = await requireAdmin();
   if (authError) return authError;
 
   try {
@@ -415,7 +415,7 @@ export async function DELETE(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   // Check admin authorization
-  const authError = await requireAdmin(request);
+  const authError = await requireAdmin();
   if (authError) return authError;
 
   try {

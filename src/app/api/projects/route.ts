@@ -1,3 +1,4 @@
+import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
@@ -22,6 +23,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const authError = await requireStaff();
+  if (authError) return authError;
+
   try {
     await dbConnect();
     const body = await request.json();

@@ -1,3 +1,4 @@
+import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
@@ -36,6 +37,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  const authError = await requireStaff();
+  if (authError) return authError;
+
   try {
     await dbConnect();
     const { slug } = await params;
@@ -117,6 +121,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  const authError = await requireStaff();
+  if (authError) return authError;
+
   try {
     await dbConnect();
     const { slug } = await params;

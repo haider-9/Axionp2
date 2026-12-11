@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
 import PageHeader from '@/components/PageHeader';
 import { UserPlus, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
@@ -17,8 +16,6 @@ interface UserData {
   name?: string;
   email?: string;
   role?: string;
-  isAdmin?: boolean;
-  isOrderAdmin?: boolean;
   image?: string;
   address?: string | null;
   phone?: string | null;
@@ -33,7 +30,6 @@ export default function RegisterPage() {
     email: '',
     password: '',
     confirmPassword: '',
-    isAdmin: false,
     avatar: null as File | null,
   });
   const [showPassword, setShowPassword] = useState(false);
@@ -44,7 +40,6 @@ export default function RegisterPage() {
   const [isOtpDialogOpen, setIsOtpDialogOpen] = useState(false);
   const [otpEmail, setOtpEmail] = useState('');
   const [otpVerified, setOtpVerified] = useState(false);
-  const [verifiedOtp, setVerifiedOtp] = useState('');
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
 
   // Load user data from localStorage
@@ -81,7 +76,6 @@ export default function RegisterPage() {
 
   const handleOtpSuccess = async (otp: string) => {
     // After OTP is verified, complete the registration
-    setVerifiedOtp(otp);
     setOtpVerified(true);
     setIsVerifyingOtp(true);
     try {
@@ -116,9 +110,7 @@ export default function RegisterPage() {
           name: formData.name,
           email: formData.email,
           password: formData.password,
-          isAdmin: formData.isAdmin,
-          otp: verifiedOtp,
-          otpVerified: true,
+          otp,
           ...(avatarUrl && { avatar: avatarUrl }),
         }),
       });
@@ -134,7 +126,7 @@ export default function RegisterPage() {
 
       // Redirect after successful registration
       setTimeout(() => {
-        router.push(formData.isAdmin ? '/login' : '/login');
+        router.push('/login');
       }, 1000);
 
       return true;
@@ -161,10 +153,6 @@ export default function RegisterPage() {
 
       if (!response.ok) {
         throw new Error(result.error || 'Failed to resend OTP');
-      }
-
-      if (process.env.NODE_ENV === 'development' && result.otp) {
-        console.log('OTP for development:', result.otp);
       }
 
       toast.success('New OTP sent to your email!');
@@ -208,10 +196,6 @@ export default function RegisterPage() {
 
       if (!response.ok) {
         throw new Error(result.error || 'Failed to send OTP');
-      }
-
-      if (process.env.NODE_ENV === 'development' && result.otp) {
-        console.log('OTP for development:', result.otp);
       }
 
       setIsOtpDialogOpen(true);
@@ -344,22 +328,6 @@ export default function RegisterPage() {
                 )}
               </div>
 
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="isAdmin"
-                  name="isAdmin"
-                  checked={formData.isAdmin}
-                  onCheckedChange={(checked) =>
-                    setFormData((prev) => ({ ...prev, isAdmin: Boolean(checked) }))
-                  }
-                />
-                <label
-                  htmlFor="isAdmin"
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                >
-                  Register as Admin (This will create an admin account with full access)
-                </label>
-              </div>
               <Button
                 type="submit"
                 className="w-full"

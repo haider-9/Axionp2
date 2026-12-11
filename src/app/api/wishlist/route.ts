@@ -1,3 +1,5 @@
+import { auth } from '@/lib/auth';
+import { unauthorized } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import { User } from '@/models/User';
@@ -5,19 +7,13 @@ import Product from '@/models/Products';
 
 // GET - Fetch user's wishlist
 export async function GET(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) return unauthorized();
+  const userId = session.user.id;
+
   try {
     await dbConnect();
     
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
-    
-    if (!userId) {
-      return NextResponse.json(
-        { success: false, message: 'User ID is required' },
-        { status: 400 }
-      );
-    }
-
     const user = await User.findById(userId).populate('wishlist');
     
     if (!user) {
@@ -42,14 +38,18 @@ export async function GET(request: NextRequest) {
 
 // POST - Add product to wishlist
 export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) return unauthorized();
+  const userId = session.user.id;
+
   try {
     await dbConnect();
     
-    const { userId, productId } = await request.json();
+    const { productId } = await request.json();
     
-    if (!userId || !productId) {
+    if (typeof productId !== 'string' || !productId) {
       return NextResponse.json(
-        { success: false, message: 'User ID and Product ID are required' },
+        { success: false, message: 'Product ID is required' },
         { status: 400 }
       );
     }
@@ -97,16 +97,19 @@ export async function POST(request: NextRequest) {
 
 // DELETE - Remove product from wishlist
 export async function DELETE(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) return unauthorized();
+  const userId = session.user.id;
+
   try {
     await dbConnect();
     
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
     const productId = searchParams.get('productId');
     
-    if (!userId || !productId) {
+    if (typeof productId !== 'string' || !productId) {
       return NextResponse.json(
-        { success: false, message: 'User ID and Product ID are required' },
+        { success: false, message: 'Product ID is required' },
         { status: 400 }
       );
     }

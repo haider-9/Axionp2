@@ -1,3 +1,5 @@
+import { auth } from '@/lib/auth';
+import { isStaff, unauthorized } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Order from '@/models/Order';
@@ -37,6 +39,9 @@ interface OrderQuery {
 }
 
 export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) return unauthorized();
+
   try {
     await dbConnect();
 
@@ -98,7 +103,7 @@ export async function POST(request: NextRequest) {
 
     // Create new order
     const order = new Order({
-      user: body.user || body.userId || null,
+      user: session.user.id,
       customerEmail: body.customerEmail || null,
       orderItems: processedOrderItems,
       shippingAddress: body.shippingAddress,
@@ -109,7 +114,7 @@ export async function POST(request: NextRequest) {
       totalPrice: body.totalPrice || 0,
       isPaid: false,
       isDelivered: false,
-      paymentResult: body.paymentResult || {},
+      paymentResult: {},
     });
 
     const createdOrder = await order.save();
@@ -198,6 +203,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) return unauthorized();
+
   try {
     // Enhanced connection with retry mechanism
     let retries = 3;
@@ -219,14 +227,14 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
+    const userId = isStaff(session.user.role) ? searchParams.get('userId') : session.user.id;
     const status = searchParams.get('status');
     const limit = searchParams.get('limit');
-    const page = Number(searchParams.get('page')) || 1;
+    const page = Math.max(1, Number.parseInt(searchParams.get('page') || '', 10) || 1);
 
     const query: OrderQuery = {};
 
-    const limitNum = Math.min(Number(limit) || 50, 100);
+    const limitNum = Math.min(100, Math.max(1, Number.parseInt(limit || '', 10) || 50));
     // Enhanced user filtering with proper ObjectId handling
     if (userId && userId !== 'undefined' && userId !== 'null' && userId.trim() !== '') {
       try {
@@ -381,29 +389,14 @@ export async function GET(request: NextRequest) {
         Order.countDocuments(query),
       ]);
 
-      // Filter out orders with null users if userId was specified
-      const filteredOrders = userId
-        ? orders.filter((order) => {
-            // More robust filtering for user-specific orders
-            if (!order.user) return false;
-            if (typeof order.user === 'string') return order.user !== 'Guest User';
-            return order.user.name !== 'Guest User' && order.user.email !== 'guest@example.com';
-          })
-        : orders;
-
-      // Log for debugging
-      if (userId) {
-        console.log(`Found ${filteredOrders.length} orders for user ${userId} out of ${orders.length} total orders`);
-      }
-
       return NextResponse.json({
         success: true,
-        data: filteredOrders,
+        data: orders,
         pagination: {
           page,
           limit: limitNum,
-          total: userId ? filteredOrders.length : total,
-          pages: Math.ceil((userId ? filteredOrders.length : total) / limitNum),
+          total,
+          pages: Math.ceil(total / limitNum),
         },
       });
     } catch (queryError) {

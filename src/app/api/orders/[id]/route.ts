@@ -1,3 +1,5 @@
+import { auth } from '@/lib/auth';
+import { isStaff, requireStaff, unauthorized } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Order from '@/models/Order';
@@ -54,6 +56,9 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const session = await auth();
+  if (!session?.user?.id) return unauthorized();
+
   try {
     // Ensure database connection
     const isConnected = await ensureDbConnection();
@@ -73,9 +78,13 @@ export async function GET(
       );
     }
 
+    const query = isStaff(session.user.role)
+      ? { _id: id }
+      : { _id: id, user: session.user.id };
+
     try {
       // Try to fetch order with full population
-      const order = await Order.findById(id)
+      const order = await Order.findOne(query)
         .populate({
           path: 'user',
           select: 'name email',
@@ -129,7 +138,7 @@ export async function GET(
       console.warn('Population failed, trying without:', populationError);
       
       // Fallback: fetch without population
-      const order = await Order.findById(id).lean() as unknown as PopulatedOrder;
+      const order = await Order.findOne(query).lean() as unknown as PopulatedOrder;
 
       if (!order) {
         return NextResponse.json(
@@ -183,6 +192,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const authError = await requireStaff();
+  if (authError) return authError;
+
   try {
     // Ensure database connection
     const isConnected = await ensureDbConnection();

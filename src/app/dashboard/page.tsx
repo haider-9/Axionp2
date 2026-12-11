@@ -1,3 +1,4 @@
+import { isFullAdmin, isStaff } from '@/lib/roles';
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
@@ -13,18 +14,12 @@ async function DashboardContent() {
     redirect('/login?callbackUrl=/dashboard');
   }
 
-  // Check if user has admin privileges
-  const user = session.user;
-  const isAdmin = user?.isAdmin || user?.role === 'admin' || user?.role === 'dev admin';
-  const isOrderAdmin = user?.role === 'order admin';
+  const { user } = session;
+  if (!isStaff(user.role)) redirect('/');
 
-  if (!isAdmin && !isOrderAdmin) {
-    redirect('/');
-  }
+  const dashboardData = isFullAdmin(user.role) ? await getDashboardData() : null;
 
-  const dashboardData = await getDashboardData();
-
-  return <DashboardClient initialDashboardData={dashboardData} />;
+  return <DashboardClient user={user} initialDashboardData={dashboardData} />;
 }
 
 export default function DashboardRoute() {

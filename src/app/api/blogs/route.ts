@@ -1,3 +1,4 @@
+import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
@@ -5,9 +6,15 @@ import Blog from '@/models/Blog';
 
 export async function GET(request: NextRequest) {
   try {
-    await dbConnect();
-    
     const { searchParams } = new URL(request.url);
+    const staffView = searchParams.get('scope') === 'staff';
+    if (staffView) {
+      const authError = await requireStaff();
+      if (authError) return authError;
+    }
+
+    await dbConnect();
+    const filter = staffView ? {} : { published: true };
     const page = parseInt(searchParams.get('page') || '1');
     const limitParam = searchParams.get('limit');
     const fields = searchParams.get('fields'); // 'card' = exclude content
@@ -22,12 +29,12 @@ export async function GET(request: NextRequest) {
       : {};              // return everything
 
     const [blogs, count] = await Promise.all([
-      Blog.find({}, projection)
+      Blog.find(filter, projection)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
-      limit || skip ? Blog.countDocuments({}) : undefined,
+      limit || skip ? Blog.countDocuments(filter) : undefined,
     ]);
     const total = count ?? blogs.length;
 
@@ -50,6 +57,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const authError = await requireStaff();
+  if (authError) return authError;
+
   try {
     await dbConnect();
     const formData = await request.formData();

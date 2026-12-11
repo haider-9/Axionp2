@@ -1,7 +1,7 @@
+import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Blog from '@/models/Blog';
-import { requireAdmin } from '@/lib/adminAuth';
 
 export async function GET(
   request: NextRequest,
@@ -10,7 +10,7 @@ export async function GET(
   try {
     await dbConnect();
     const { slug } = await params;
-    const blog = await Blog.findOne({ slug });
+    const blog = await Blog.findOne({ slug, published: true });
 
     if (!blog) {
       return NextResponse.json(
@@ -36,6 +36,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  const authError = await requireStaff();
+  if (authError) return authError;
+
   try {
     await dbConnect();
     const { slug } = await params;
@@ -81,6 +84,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  const authError = await requireStaff();
+  if (authError) return authError;
+
   try {
     await dbConnect();
     const { slug } = await params;

@@ -1,3 +1,4 @@
+import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import ProductPageClient, { Product } from './ProductPageClient';
 import { Metadata } from 'next';
 import { headers } from 'next/headers';
@@ -206,7 +207,7 @@ export default async function ProductPage({ params }: PageProps) {
       {/* JSON-LD Schema for SEO (ProductGroup or Product based on variants) */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(productSchema) }}
       />
       
       {/* Product Page Component */}

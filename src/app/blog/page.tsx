@@ -1,3 +1,4 @@
+import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
 import BlogClient from './BlogClient';
@@ -204,13 +205,13 @@ export default async function BlogPage({ searchParams }: PageProps) {
       {/* JSON-LD Schema for Blog */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(blogListSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(blogListSchema) }}
       />
 
       {/* JSON-LD Schema for Breadcrumbs */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
       />
 
       {/* SEO-friendly blog links (hidden but crawlable) */}

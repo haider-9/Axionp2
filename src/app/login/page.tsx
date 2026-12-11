@@ -27,7 +27,6 @@ export default function LoginPage() {
   const [otpEmail, setOtpEmail] = useState('');
   const [isOtpDialogOpen, setIsOtpDialogOpen] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
-  console.log('OTP State:', { otp, otpSent, otpVerified, otpLoading, otpError, otpEmail, isOtpDialogOpen, isVerifyingOtp });
   useEffect(() => {
     if (user) {
       router.replace('/'); // prevent going back to login page
@@ -132,7 +131,7 @@ export default function LoginPage() {
     }
   };
 
-  const handleOtpSuccess = async () => {
+  const handleOtpSuccess = async (verifiedCode: string) => {
     // After OTP is verified, complete the signup
     setIsVerifyingOtp(true);
     try {
@@ -146,6 +145,7 @@ export default function LoginPage() {
           name: signupData.name,
           email: signupData.email,
           password: signupData.password,
+          otp: verifiedCode,
           ...(signupData.avatar && { avatar: signupData.avatar }),
         }),
       });
@@ -192,10 +192,6 @@ export default function LoginPage() {
 
       if (!response.ok) {
         throw new Error(result.error || 'Failed to resend OTP');
-      }
-
-      if (process.env.NODE_ENV === 'development' && result.otp) {
-        console.log('OTP for development:', result.otp);
       }
 
       toast.success('New OTP sent to your email!');

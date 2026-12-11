@@ -3,9 +3,10 @@ import { verifyOtp } from '@/models/Otp';
 
 export async function POST(request: Request) {
   try {
-    const { email, otp } = await request.json();
+    const { email: submittedEmail, otp } = await request.json();
+    const email = typeof submittedEmail === 'string' ? submittedEmail.toLowerCase().trim() : '';
 
-    if (!email || !otp) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof otp !== 'string' || !/^\d{6}$/.test(otp)) {
       return NextResponse.json(
         { error: 'Email and OTP are required' },
         { status: 400 }

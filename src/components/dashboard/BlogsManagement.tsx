@@ -67,7 +67,7 @@ export default function BlogsManagement() {
   useEffect(() => {
     const fetchBlogs = async () => {
       try {
-        const response = await fetch('/api/blogs?limit=all');
+        const response = await fetch('/api/blogs?limit=all&scope=staff');
 
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);

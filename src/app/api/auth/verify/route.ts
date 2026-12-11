@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
       name: user.name,
       email: user.email,
       role: user.role || 'user',
-      isAdmin: user.isAdmin || user.role === 'admin' || user.role === 'dev admin',
+      isAdmin: user.role === 'admin' || user.role === 'dev admin',
       isOrderAdmin: user.role === 'order admin',
       image: user.image,
       address: user.address,

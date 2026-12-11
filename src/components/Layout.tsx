@@ -13,16 +13,16 @@ interface LayoutProps {
 const Layout = ({ children }: LayoutProps) => {
   const pathname = usePathname();
 
-  // Hide header on dashboard routes
-  const hideHeader = pathname?.startsWith('/dashboard');
+  const isAdminWorkspace = pathname === '/dashboard' || pathname?.startsWith('/admin/')
+    || pathname === '/projects/new' || /^\/projects\/[^/]+\/edit$/.test(pathname ?? '');
 
   // Hide padding on home page — fallback to '/' to avoid SSR null mismatch on Vercel
-  const hidePadding = (pathname ?? '/') === '/';
+  const hidePadding = (pathname ?? '/') === '/' || isAdminWorkspace;
 
   return (
     <div className={`relative min-h-screen w-full ${hidePadding ? '' : 'lg:px-12'}`}>
       {/* Conditionally render Header */}
-      {!hideHeader && <Header />}
+      {!isAdminWorkspace && <Header />}
       <motion.div
       initial={false}
       animate={{ opacity: 1 }}
@@ -34,7 +34,7 @@ const Layout = ({ children }: LayoutProps) => {
       {/* Main Content */}
       <main className="relative w-full overflow-x-hidden">{children}</main>
       </motion.div>
-      <Footer />
+      {!isAdminWorkspace && <Footer />}
     </div>
   );
 };

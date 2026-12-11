@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const isAdmin = session.user.isAdmin || session.user.role === 'admin' || session.user.role === 'dev admin';
+    const isAdmin = session.user.role === 'admin' || session.user.role === 'dev admin';
     if (!isAdmin) {
       return NextResponse.json({ success: false, error: 'Admin access required' }, { status: 403 });
     }
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const isAdmin = session.user.isAdmin || session.user.role === 'admin' || session.user.role === 'dev admin';
+    const isAdmin = session.user.role === 'admin' || session.user.role === 'dev admin';
     if (!isAdmin) {
       return NextResponse.json({ success: false, error: 'Admin access required' }, { status: 403 });
     }
@@ -122,7 +122,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const isAdmin = session.user.isAdmin || session.user.role === 'admin' || session.user.role === 'dev admin';
+    const isAdmin = session.user.role === 'admin' || session.user.role === 'dev admin';
     if (!isAdmin) {
       return NextResponse.json({ success: false, error: 'Admin access required' }, { status: 403 });
     }
@@ -158,7 +158,7 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
-    const isAdmin = session.user.isAdmin || session.user.role === 'admin' || session.user.role === 'dev admin';
+    const isAdmin = session.user.role === 'admin' || session.user.role === 'dev admin';
     if (!isAdmin) {
       return NextResponse.json({ success: false, error: 'Admin access required' }, { status: 403 });
     }

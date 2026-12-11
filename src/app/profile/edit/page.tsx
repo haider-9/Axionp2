@@ -134,7 +134,6 @@ export default function EditProfilePage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          userId: userData?.id,
           currentPassword: passwordData.currentPassword,
           newPassword: passwordData.newPassword,
         }),
@@ -172,9 +171,7 @@ export default function EditProfilePage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          userId: user?.id || user?.id,
           name: `${formData.firstName} ${formData.lastName}`.trim(),
-          email: formData.email,
           phone: formData.phone,
           address: formData.address,
           avatar: formData.avatar,
@@ -358,7 +355,7 @@ export default function EditProfilePage() {
                         id="email"
                         type="email"
                         value={formData.email}
-                        onChange={(e) => handleInputChange('email', e.target.value)}
+                        readOnly
                         required
                         disabled
                       />

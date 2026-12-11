@@ -33,7 +33,7 @@ interface ProductDocument {
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   // Admin auth
-  const authError = await requireAdmin(request);
+  const authError = await requireAdmin();
   if (authError) return authError;
 
   try {

@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Blog from '@/models/Blog';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireStaff } from '@/lib/adminAuth';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   // Check admin authorization
-  const authError = await requireAdmin(request);
+  const authError = await requireStaff();
   if (authError) return authError;
 
   try {
@@ -42,7 +42,7 @@ export async function PUT(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   // Check admin authorization
-  const authError = await requireAdmin(request);
+  const authError = await requireStaff();
   if (authError) return authError;
 
   try {
@@ -138,7 +138,7 @@ export async function DELETE(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   // Check admin authorization
-  const authError = await requireAdmin(request);
+  const authError = await requireStaff();
   if (authError) return authError;
 
   try {

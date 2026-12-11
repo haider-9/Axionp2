@@ -1,3 +1,4 @@
+import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
 import ProductsClient from './ProductsClient';
@@ -274,13 +275,13 @@ export default async function ProductsPage({ searchParams }: PageProps) {
       {/* JSON-LD Schema for Product List */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemListSchema) }}
       />
 
       {/* JSON-LD Schema for Breadcrumbs */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
       />
 
       {/* SEO-friendly product links (hidden but crawlable) */}

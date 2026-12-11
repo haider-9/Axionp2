@@ -1,3 +1,4 @@
+import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
 import ProjectsClient from './ProjectsClient';
@@ -192,19 +193,19 @@ export default async function ProjectsPage() {
       {/* JSON-LD Schema for Projects List */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(projectsListSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(projectsListSchema) }}
       />
 
       {/* JSON-LD Schema for Collection Page */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(collectionSchema) }}
       />
 
       {/* JSON-LD Schema for Breadcrumbs */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
       />
 
       {/* SEO-friendly project links (hidden but crawlable) */}

@@ -1,3 +1,5 @@
+import { auth } from '@/lib/auth';
+import { unauthorized } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import dbConnect from '@/lib/db';
@@ -5,14 +7,18 @@ import { User } from '@/models/User';
 import Admin from '@/models/Admin';
 
 export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id) return unauthorized();
+  const userId = session.user.id;
+
   try {
     const body = await request.json();
-    const { userId, currentPassword, newPassword } = body;
+    const { currentPassword, newPassword } = body;
 
     // Validate required fields
-    if (!userId || !currentPassword || !newPassword) {
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword || !newPassword) {
       return NextResponse.json(
-        { success: false, error: 'User ID, current password, and new password are required' },
+        { success: false, error: 'Current password and new password are required' },
         { status: 400 }
       );
     }

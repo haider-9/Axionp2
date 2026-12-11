@@ -6,7 +6,8 @@ import { sendPasswordResetEmail } from '@/lib/email';
 
 export async function POST(request: Request) {
   try {
-    const { email } = await request.json();
+    const { email: submittedEmail } = await request.json();
+    const email = typeof submittedEmail === 'string' ? submittedEmail.trim().toLowerCase() : '';
 
     if (!email) {
       return NextResponse.json(
