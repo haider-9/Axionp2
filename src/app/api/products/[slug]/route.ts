@@ -1,3 +1,4 @@
+import { sanitizeRichText, sanitizeRichTextField } from '@/lib/sanitizeRichText';
 import { requireAdmin } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
@@ -60,6 +61,7 @@ export async function GET(
       }
 
       const productData = product.toObject();
+      productData.description = sanitizeRichText(productData.description ?? '');
       
       // Calculate combined reviews (initial + database) for this product
       // Get review counts from database for this product
@@ -167,6 +169,7 @@ export async function GET(
       }
 
       const productData = product.toObject();
+      productData.description = sanitizeRichText(productData.description ?? '');
       
       // Calculate combined reviews (initial + database) for this product (fallback)
       // Get review counts from database for this product
@@ -264,9 +267,7 @@ export async function PUT(
     if (formData.has('name')) updateData.name = formData.get('name') as string;
     if (formData.has('price')) updateData.price = Number(formData.get('price'));
     if (formData.has('description')) {
-      const description = formData.get('description') as string;
-      // Ensure the HTML content is properly sanitized (you may want to add a sanitization library)
-      updateData.description = description;
+      updateData.description = sanitizeRichTextField(formData.get('description'));
     }
     if (formData.has('stock')) updateData.stock = Number(formData.get('stock'));
     if (formData.has('featured')) updateData.featured = formData.get('featured') === 'true';

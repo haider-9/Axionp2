@@ -259,7 +259,7 @@ export default function ProductsClient({
 
               <div className="flex flex-wrap items-center gap-4 md:gap-5 w-full md:w-auto">
                 {/* Category - Only show when there's NO category parameter in URL */}
-                {!searchParams.get('category') && !pageTitle && (
+                {!initialFilters.category && !pageTitle && (
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-gray-700">Category:</span>
                     <Select

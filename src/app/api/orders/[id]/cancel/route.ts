@@ -2,14 +2,8 @@ import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Order from '@/models/Order';
-import { restoreStockForCancelledOrder } from '@/lib/stockManager';
+import { updateOrder } from '@/lib/updateOrder';
 import { OrderItem } from '@/types';
-
-interface StockUpdateResult {
-  success: boolean;
-  productId: string;
-  error?: string;
-}
 
 interface OrderDocument {
   _id: string;
@@ -83,26 +77,6 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     const now = new Date();
 
-    // Restore stock before updating order status
-    let stockRestorationResults: StockUpdateResult[] = [];
-    try {
-      console.log(`Restoring stock for cancelled order ${id}`);
-      stockRestorationResults = await restoreStockForCancelledOrder(currentOrder.orderItems);
-
-      const failedRestorations = stockRestorationResults.filter((result) => !result.success);
-      if (failedRestorations.length > 0) {
-        console.warn(`Some stock restorations failed for order ${id}:`, failedRestorations);
-      }
-
-      const successfulRestorations = stockRestorationResults.filter((result) => result.success);
-      console.log(
-        `Successfully restored stock for ${successfulRestorations.length} products in order ${id}`,
-      );
-    } catch (error) {
-      console.error(`Error restoring stock for cancelled order ${id}:`, error);
-      // Continue with cancellation even if stock restoration fails
-    }
-
     // Update order status to cancelled
     const updateData = {
       isCancelled: true,
@@ -117,10 +91,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       deliveredAt: null,
     };
 
-    const updatedOrder = await Order.findByIdAndUpdate(id, updateData, {
-      new: true,
-      runValidators: true,
-    })
+    const updated = await updateOrder(id, updateData);
+    if (!updated) {
+      return NextResponse.json({ success: false, error: 'Order is already cancelled' }, { status: 409 });
+    }
+    const updatedOrder = await Order.findById(updated._id)
       .populate({
         path: 'user',
         select: 'name email',
@@ -145,12 +120,6 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       success: true,
       data: updatedOrder,
       message: 'Order cancelled successfully',
-      stockRestoration: {
-        attempted: stockRestorationResults.length,
-        successful: stockRestorationResults.filter((r) => r.success).length,
-        failed: stockRestorationResults.filter((r) => !r.success).length,
-        details: stockRestorationResults,
-      },
     };
 
     return NextResponse.json(response);

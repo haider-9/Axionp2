@@ -5,7 +5,7 @@ import dbConnect from '@/lib/db';
 import Order from '@/models/Order';
 import { OrderData } from '@/types';
 import { Types } from 'mongoose';
-import { restoreStockForCancelledOrder } from '@/lib/stockManager';
+import { updateOrder } from '@/lib/updateOrder';
 import type { SelectedVariant } from '@/lib/productVariants';
 
 type PopulatedOrder = Omit<OrderData, 'user' | 'orderItems'> & {
@@ -136,7 +136,7 @@ export async function GET(
       });
     } catch (populationError) {
       console.warn('Population failed, trying without:', populationError);
-      
+
       // Fallback: fetch without population
       const order = await Order.findOne(query).lean() as unknown as PopulatedOrder;
 
@@ -278,53 +278,14 @@ export async function PUT(
       );
     }
 
-    // Update order
-    const updated = await Order.findByIdAndUpdate(
-      id,
-      updateData,
-      { new: true, runValidators: true }
-    )
+    const order = await updateOrder(id, updateData);
+    if (!order) {
+      return NextResponse.json({ success: false, error: 'Order is already cancelled' }, { status: 409 });
+    }
+    const updated = await Order.findById(order._id)
       .populate({ path: 'user', select: 'name email', options: { strictPopulate: false } })
       .populate({ path: 'orderItems.product', select: 'name slug images', options: { strictPopulate: false } })
-      .lean() as unknown as PopulatedOrder | null;
-
-    if (!updated) {
-      return NextResponse.json(
-        { success: false, error: 'Order not found' },
-        { status: 404 }
-      );
-    }
-
-    // If just cancelled, restore stock (best-effort)
-    if (isCancellingNow && !isAlreadyCancelled) {
-      try {
-        const itemsForStock: Parameters<typeof restoreStockForCancelledOrder>[0] = updated.orderItems
-          .map((item) => {
-            // Derive string product id from possible shapes
-            let productId: string | undefined;
-            const prod = (item).product;
-            if (prod && typeof prod === 'object' && !(prod instanceof Types.ObjectId)) {
-              productId = prod._id?.toString?.();
-            } else if (prod) {
-              productId = prod.toString?.() ?? String(prod);
-            }
-
-            const quantity = item.quantity ?? item.qty ?? 0;
-
-            return {
-              product: (productId || ''),
-              quantity,
-              variants: item.variants,
-            };
-          })
-          // filter out any invalid items that failed to resolve product id
-          .filter((i) => typeof i.product === 'string' && i.product.length > 0);
-
-        await restoreStockForCancelledOrder(itemsForStock);
-      } catch (e) {
-        console.error('Stock restoration failed on cancellation:', e);
-      }
-    }
+      .lean() as unknown as PopulatedOrder;
 
     // Normalize response similar to GET
     const orderResponse = {

@@ -1,3 +1,4 @@
+import { sanitizeRichTextField } from '@/lib/sanitizeRichText';
 import { requireAdmin } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose, { Types } from 'mongoose';
@@ -738,7 +739,7 @@ export async function POST(request: NextRequest) {
       name: formData.get('name'),
       slug: formData.get('slug'),
       price: Number(formData.get('price')),
-      description: formData.get('description'),
+      description: sanitizeRichTextField(formData.get('description')),
       category: categoryId,
       // Removed stock field - now handled at variant level
       featured: formData.get('featured') === 'true',

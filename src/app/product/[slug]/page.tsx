@@ -1,3 +1,4 @@
+import { sanitizeRichText } from '@/lib/sanitizeRichText';
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import ProductPageClient, { Product } from './ProductPageClient';
 import { Metadata } from 'next';
@@ -35,7 +36,7 @@ async function getProduct(slug: string): Promise<Product | null> {
       _id: String(d._id),
       slug: d.slug,
       name: d.name,
-      description: d.description || '',
+      description: sanitizeRichText(d.description || ''),
       price: d.price,
       oldPrice: d.oldPrice,
       discount: d.discount,

@@ -1,3 +1,4 @@
+import { sanitizeRichText } from '@/lib/sanitizeRichText';
 import { Suspense } from 'react';
 import { Metadata } from 'next';
 import Image from 'next/image';
@@ -124,7 +125,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         {/* SEO-visible content */}
         <div
           className="prose max-w-none mt-10"
-          dangerouslySetInnerHTML={{ __html: post.content }}
+          dangerouslySetInnerHTML={{ __html: sanitizeRichText(post.content ?? '') }}
         />
       </article>
 

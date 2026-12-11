@@ -1,3 +1,4 @@
+import { sanitizeRichTextField } from '@/lib/sanitizeRichText';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
@@ -270,7 +271,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       name: formData.get('name'),
       slug: formData.get('slug'),
       price: Number(formData.get('price')),
-      description: formData.get('description'),
+      description: sanitizeRichTextField(formData.get('description')),
       category: categoryId,
       // Removed stock field - now handled at variant level
       featured: formData.get('featured') === 'true',

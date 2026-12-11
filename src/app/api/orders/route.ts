@@ -4,8 +4,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Order from '@/models/Order';
 import { Types } from 'mongoose';
-import { OrderData, OrderItem, Product } from '@/types';
-import { reduceStockForOrder } from '@/lib/stockManager';
+import { OrderData } from '@/types';
+import { CheckoutError, priceCheckout, reserveCheckout } from '@/lib/checkout';
 
 // Extend the Order document with additional properties
 type PopulatedOrder = Omit<OrderData, 'user' | 'orderItems'> & {
@@ -39,167 +39,106 @@ interface OrderQuery {
 }
 
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) return unauthorized();
+  const identity = await auth();
+  if (!identity?.user?.id) return unauthorized();
+  const userId = identity.user.id;
 
+  let checkoutKey: string | undefined;
   try {
-    await dbConnect();
-
     const body = await request.json();
+    const mongo = await dbConnect();
 
-    // Validate required fields
-    if (!body.orderItems || !Array.isArray(body.orderItems) || body.orderItems.length === 0) {
-      return NextResponse.json(
-        { success: false, error: 'At least one order item is required' },
-        { status: 400 },
-      );
+    if (body.quoteOnly === true) {
+      const { summary } = await priceCheckout(body.orderItems, body.couponCode);
+      return NextResponse.json({ success: true, quote: summary });
     }
 
-    if (!body.shippingAddress) {
-      return NextResponse.json(
-        { success: false, error: 'Shipping address is required' },
-        { status: 400 },
-      );
+    if (typeof body.checkoutKey !== 'string' || !/^[a-f0-9-]{36}$/i.test(body.checkoutKey)) {
+      throw new CheckoutError('A checkout request ID is required');
+    }
+    checkoutKey = body.checkoutKey;
+    const paymentMethod = body.paymentMethod;
+    if (paymentMethod !== 'easypaisa' && paymentMethod !== 'Bank Transfer') {
+      throw new CheckoutError('Select a valid payment method');
     }
 
-    if (!body.paymentMethod) {
-      return NextResponse.json(
-        { success: false, error: 'Payment method is required' },
-        { status: 400 },
-      );
+    const address = body.shippingAddress;
+    if (!address || !['fullName', 'address', 'city', 'postalCode', 'phone'].every(
+      (field) => typeof address[field] === 'string' && address[field].trim() && address[field].length <= 500,
+    )) {
+      throw new CheckoutError('Enter your complete shipping address');
     }
 
-    // Process order items to include sale info and preserve full nested variant paths
-    const processedOrderItems = body.orderItems.map((item: OrderItem) => ({
-      ...item,
-      saleName: item.saleName || null,
-      salePercent: item.salePercent || null,
-      // Preserve nested variants so stock updates target exact nodes
-      variants: Array.isArray(item.variants)
-        ? item.variants.map((variant) => ({
-            variantName: variant.variantName,
-            optionValue: variant.optionValue,
-            optionLabel: variant.optionLabel ?? variant.optionValue,
-            optionDetails: variant.optionDetails,
-            subVariants: Array.isArray(variant.subVariants)
-              ? variant.subVariants.map((sv) => ({
-                  subVariantName: sv.subVariantName,
-                  optionValue: sv.optionValue,
-                  optionLabel: sv.optionLabel ?? sv.optionValue,
-                  optionDetails: sv.optionDetails,
-                  subSubVariants: Array.isArray(sv.subSubVariants)
-                    ? sv.subSubVariants.map((ssv) => ({
-                        subSubVariantName: ssv.subSubVariantName,
-                        optionValue: ssv.optionValue,
-                        optionLabel: ssv.optionLabel ?? ssv.optionValue,
-                        optionDetails: ssv.optionDetails,
-                      }))
-                    : [],
-                }))
-              : [],
-          }))
-        : [],
-    }));
+    const key = { user: userId, checkoutKey };
+    const existing = await Order.findOne(key);
+    if (existing) return createdOrderResponse(existing);
 
-    // Create new order
-    const order = new Order({
-      user: session.user.id,
-      customerEmail: body.customerEmail || null,
-      orderItems: processedOrderItems,
-      shippingAddress: body.shippingAddress,
-      paymentMethod: body.paymentMethod,
-      itemsPrice: body.itemsPrice || 0,
-      shippingPrice: body.shippingPrice || 0,
-      taxPrice: body.taxPrice || 0,
-      totalPrice: body.totalPrice || 0,
-      isPaid: false,
-      isDelivered: false,
-      paymentResult: {},
-    });
-
-    const createdOrder = await order.save();
-
-    // Ensure orderId is included in the response
-    const orderResponse = createdOrder.toObject();
-    orderResponse.orderId = createdOrder.orderId;
-
-    // Debug: Log the created order with orderId
-    console.log('Created order with ID:', createdOrder.orderId);
-
-    // Reduce stock for each item in the order
+    const session = await mongo.startSession();
     try {
-      const stockResults = await reduceStockForOrder(createdOrder.orderItems);
-      const successfulReductions = stockResults.filter((result) => result.success);
-      console.log(
-        `Successfully reduced stock for ${successfulReductions.length} products in order ${createdOrder.orderId}`,
-      );
+      const order = await session.withTransaction(async () => {
+        const replay = await Order.findOne(key).session(session);
+        if (replay) return { order: replay };
 
-      if (successfulReductions.length < stockResults.length) {
-        console.warn(`Some products' stock could not be updated for order ${createdOrder.orderId}`);
+        const quote = await priceCheckout(body.orderItems, body.couponCode, session);
+        const { itemsPrice, discountAmount, totalPrice } = quote.summary;
+        if (body.quoteVersion !== quote.summary.version) {
+          return { quote: quote.summary };
+        }
+
+        await reserveCheckout(quote, session);
+        const [created] = await Order.create([{
+          ...key,
+          customerEmail: identity.user.email,
+          orderItems: quote.pricedItems,
+          shippingAddress: {
+            fullName: address.fullName.trim(),
+            address: address.address.trim(),
+            city: address.city.trim(),
+            postalCode: address.postalCode.trim(),
+            phone: address.phone.trim(),
+          },
+          paymentMethod,
+          itemsPrice,
+          discountAmount,
+          couponCode: quote.coupon?.code,
+          couponId: quote.coupon?._id,
+          shippingPrice: 0,
+          taxPrice: 0,
+          totalPrice,
+          inventoryReserved: true,
+          isPaid: false,
+        }], { session });
+        return { order: created };
+      });
+      if (order.quote) {
+        return NextResponse.json(
+          { success: false, error: 'Prices changed. Review the updated total.', quote: order.quote },
+          { status: 409 },
+        );
       }
-    } catch (error) {
-      console.error(`Error reducing stock for order ${createdOrder.orderId}:`, error);
-      // Don't fail the order creation if stock reduction fails
-      // The order is still created, but stock might not be updated
+      return createdOrderResponse(order.order);
+    } finally {
+      await session.endSession();
     }
-
-    // Prepare the response with proper type safety
-    const responseData = {
-      ...orderResponse,
-      _id: orderResponse._id.toString(),
-      orderId: orderResponse.orderId,
-      user: orderResponse.user
-        ? {
-            _id: orderResponse.user._id?.toString(),
-            name: orderResponse.user.name || 'Guest User',
-            email: orderResponse.user.email || 'guest@example.com',
-          }
-        : null,
-      orderItems: orderResponse.orderItems.map(
-        (item: {
-          _id: Types.ObjectId;
-          product: Product;
-          name: string;
-          qty: number;
-          quantity: number;
-          image: string;
-          price: number;
-          color: string;
-          size?: string;
-        }) => {
-          // Handle the product field based on its type
-          let productData = null;
-          const product = item.product;
-
-          if (product) {
-            if (product instanceof Types.ObjectId) {
-              productData = product.toString();
-            } else if (typeof product === 'object' && product !== null) {
-              // It's a Product object
-              productData = {
-                _id: product._id ? String(product._id) : '',
-                name: product.name ? String(product.name) : '',
-                slug: product.slug ? String(product.slug) : '',
-              };
-            } else if (typeof product === 'string') {
-              productData = product;
-            }
-          }
-
-          return {
-            ...item,
-            _id: item._id.toString(),
-            product: productData,
-          };
-        },
-      ),
-    };
-
-    return NextResponse.json({ success: true, data: responseData }, { status: 201 });
   } catch (error) {
+    if (error instanceof CheckoutError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: error.status });
+    }
+    if (checkoutKey && error && typeof error === 'object' && 'code' in error && error.code === 11000) {
+      const existing = await Order.findOne({ user: userId, checkoutKey });
+      if (existing) return createdOrderResponse(existing);
+    }
     console.error('Error creating order:', error);
     return NextResponse.json({ success: false, error: 'Failed to create order' }, { status: 500 });
   }
+}
+
+function createdOrderResponse(order: { _id: unknown; orderId: string; totalPrice: number; paymentMethod: string }) {
+  const { _id, orderId, totalPrice, paymentMethod } = order;
+  return NextResponse.json({
+    success: true,
+    data: { _id: String(_id), orderId, totalPrice, paymentMethod },
+  }, { status: 201 });
 }
 
 export async function GET(request: NextRequest) {

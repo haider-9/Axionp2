@@ -1,3 +1,4 @@
+import { sanitizeRichText, sanitizeRichTextField } from '@/lib/sanitizeRichText';
 import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
@@ -21,7 +22,7 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
-      data: blog.toObject(),
+      data: { ...blog.toObject(), content: sanitizeRichText(blog.content ?? '') },
     });
   } catch (error) {
     console.error('Error fetching blog:', error);
@@ -46,7 +47,7 @@ export async function PUT(
 
     const updateData = {
       title: formData.get('title'),
-      content: formData.get('content'),
+      content: sanitizeRichTextField(formData.get('content')),
       excerpt: formData.get('excerpt'),
       author: formData.get('author'),
       tags: formData.getAll('tags'),

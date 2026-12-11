@@ -1,3 +1,4 @@
+import { sanitizeRichTextField } from '@/lib/sanitizeRichText';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
@@ -76,7 +77,7 @@ export async function PUT(
       title: formData.get('title'),
       // Only update slug if a non-empty value was submitted
       ...(newSlug && { slug: newSlug }),
-      content: formData.get('content'),
+      content: sanitizeRichTextField(formData.get('content')),
       description: formData.get('description'),
       excerpt: formData.get('excerpt'),
       author: formData.get('author'),

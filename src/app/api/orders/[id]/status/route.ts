@@ -2,14 +2,8 @@ import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Order from '@/models/Order';
-import { restoreStockForCancelledOrder } from '@/lib/stockManager';
+import { updateOrder } from '@/lib/updateOrder';
 import { OrderItem } from '@/types';
-
-interface StockUpdateResult {
-  success: boolean;
-  productId: string;
-  error?: string;
-}
 
 interface OrderDocument {
   _id: string;
@@ -87,7 +81,6 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     // Check if order is being cancelled and wasn't cancelled before
-    const isBeingCancelled = status === 'cancelled' && !currentOrder.isCancelled;
 
     // Prepare update data based on status
     const updateData: Record<string, unknown> = {};
@@ -130,32 +123,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       // 'ordered' status keeps all fields as false (already set above)
     }
 
-    // Restore stock if order is being cancelled
-    if (isBeingCancelled) {
-      try {
-        console.log(`Restoring stock for cancelled order ${id}`);
-        const stockResults: StockUpdateResult[] = await restoreStockForCancelledOrder(
-          currentOrder.orderItems,
-        );
-
-        const failedRestorations = stockResults.filter((result) => !result.success);
-        if (failedRestorations.length > 0) {
-          console.warn(`Some stock restorations failed for order ${id}:`, failedRestorations);
-        }
-
-        const successfulRestorations = stockResults.filter((result) => result.success);
-        console.log(
-          `Successfully restored stock for ${successfulRestorations.length} products in order ${id}`,
-        );
-      } catch (error) {
-        console.error(`Error restoring stock for cancelled order ${id}:`, error);
-        // Don't fail the order cancellation if stock restoration fails
-        // Log the error and continue with the status update
-      }
+    const updated = await updateOrder(id, updateData);
+    if (!updated) {
+      return NextResponse.json({ success: false, error: 'Order is already cancelled' }, { status: 409 });
     }
-
-    // Update the order
-    const order = await Order.findByIdAndUpdate(id, updateData, { new: true, runValidators: true })
+    const order = await Order.findById(updated._id)
       .populate({
         path: 'user',
         select: 'name email',

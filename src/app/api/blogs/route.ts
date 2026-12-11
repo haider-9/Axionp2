@@ -1,3 +1,4 @@
+import { sanitizeRichTextField } from '@/lib/sanitizeRichText';
 import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
     const blogData = {
       title: formData.get('title'),
       slug: formData.get('slug'),
-      content: formData.get('content'),
+      content: sanitizeRichTextField(formData.get('content')),
       description: formData.get('description'),
       excerpt: formData.get('excerpt'),
       author: formData.get('author'),
