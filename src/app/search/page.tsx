@@ -434,7 +434,7 @@ function SearchComponent(): ReactElement {
 
   return (
     <div className="min-h-screen bg-white">
-      <section className="max-w-[85rem] mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <section className="catalog-container py-8">
         {/* Search Bar */}
         <div className="flex items-center gap-3 mb-6">
           <div className="relative flex-1">
@@ -587,7 +587,7 @@ function SearchComponent(): ReactElement {
 
         {/* Products Grid */}
         {loading ? (
-          <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3">
+          <div className="catalog-grid">
             {[...Array(12)].map((_, i) => (
               <div key={i} className="bg-gray-200 rounded-xl h-80 animate-pulse"></div>
             ))}
@@ -626,7 +626,7 @@ function SearchComponent(): ReactElement {
           </div>
         ) : (
           <>
-            <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3">
+            <div className="catalog-grid">
               {paginatedProducts.map((product) => (
                 <ProductCard
                   key={product._id}

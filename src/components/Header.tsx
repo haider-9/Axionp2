@@ -150,7 +150,7 @@ const Header = () => {
     { name: 'About', href: '/about' },
     { name: 'Blog', href: '/blog' },
     { name: 'Contact', href: '/contact' },
-    { name: 'Sale', href: '/sale', className: 'text-[#6A1B9A] font-semibold' },
+    { name: 'Sale', href: '/sale', className: 'text-[var(--color-sale-label)] font-semibold' },
   ];
 
   const adminLinks = [{ name: 'Dashboard', href: '/dashboard' }, ...navLinks];
@@ -225,7 +225,7 @@ const Header = () => {
                                   <div key={category._id} className="space-y-2">
                                     <Link
                                       href={`/category/${category.slug}`}
-                                      className="font-semibold text-[var(--color-logo)] hover:text-[#0077B6] block transition-colors text-sm mb-3 pb-1 border-b border-gray-100"
+                                      className="font-semibold text-[var(--color-logo)] hover:text-[var(--color-logo)] block transition-colors text-sm mb-3 pb-1 border-b border-gray-100"
                                     >
                                       {category.name}
                                     </Link>
@@ -257,7 +257,7 @@ const Header = () => {
                           <div className="p-4 pt-0 border-t border-gray-200 bg-gray-50">
                             <Link
                               href="/products"
-                              className="text-sm font-medium text-[#0077B6] hover:text-[var(--color-logo)] flex items-center justify-center gap-1 transition-colors py-2 hover:bg-white rounded-md"
+                              className="text-sm font-medium text-[var(--color-logo)] hover:text-[var(--color-logo)] flex items-center justify-center gap-1 transition-colors py-2 hover:bg-white rounded-md"
                             >
                               View All Products
                               <ChevronRight size={14} />
@@ -308,7 +308,7 @@ const Header = () => {
         <nav className="md:hidden">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
-              <button className="p-2 sm:p-3 rounded-md transition-all duration-300 hover:bg-slate-100">
+              <button type="button" aria-label="Open navigation menu" className="p-2 sm:p-3 rounded-md transition-all duration-300 hover:bg-slate-100">
                 <Menu className="w-6 h-6 sm:w-5 sm:h-5 text-slate-700" />
               </button>
             </SheetTrigger>
@@ -401,7 +401,7 @@ const Header = () => {
                             cartItems.map((item, index) => (
                               <div
                                 key={`${item._id}-${item.color}-${item.size}-${index}`}
-                                className="flex items-center gap-2 p-2 rounded-lg hover:bg-[#2CA6A4]/10 w-full overflow-hidden"
+                                className="flex items-center gap-2 p-2 rounded-lg hover:bg-[var(--color-focus-accent)]/10 w-full overflow-hidden"
                               >
                                 <Image
                                   src={getImageUrl(item.image)}
@@ -412,8 +412,7 @@ const Header = () => {
                                 />
                                 <div className="flex-1 min-w-0">
                                   <h4
-                                    className="font-medium text-sm truncate"
-                                    style={{ color: '#0C1E33' }}
+                                    className="font-medium text-sm truncate text-[var(--color-main-text)]"
                                   >
                                     {item.name}
                                   </h4>
@@ -436,7 +435,7 @@ const Header = () => {
                           <>
                             <div className="border-t pt-3 mt-3">
                               <div className="flex justify-between items-center mb-3">
-                                <span className="font-semibold" style={{ color: '#0C1E33' }}>
+                                <span className="font-semibold text-[var(--color-main-text)]">
                                   Total:
                                 </span>
                                 <span className="font-bold text-lg text-[var(--color-logo)]">
@@ -453,11 +452,7 @@ const Header = () => {
                                   setMobileMenuOpen(false);
                                   router.push('/order/generate');
                                 }}
-                                className="w-full py-2 px-4 rounded-lg text-center transition-colors duration-200"
-                                style={{
-                                  backgroundColor: '#0077B6',
-                                  color: 'white',
-                                }}
+                                className="w-full py-2 px-4 rounded-lg text-center transition-colors duration-200 bg-[var(--color-logo)] text-primary-foreground hover:bg-[var(--color-brand-hover)]"
                               >
                                 Pay Now
                               </button>
@@ -621,16 +616,16 @@ const Header = () => {
           {/* Search Dialog */}
           <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
             <DialogTrigger asChild>
-              <button className="group relative p-2 rounded-md transition-all duration-300 hover:bg-slate-100">
+              <button type="button" aria-label="Search products" className="group relative p-2 rounded-md transition-all duration-300 hover:bg-slate-100">
                 <Search
                   size={20}
-                  className="text-slate-700 group-hover:text-[#2CA6A4] transition-colors duration-300"
+                  className="text-slate-700 group-hover:text-[var(--color-focus-accent)] transition-colors duration-300"
                 />
               </button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl">
               <DialogHeader>
-                <DialogTitle className="text-[#0C1E33]">Search Products</DialogTitle>
+                <DialogTitle className="text-[var(--color-main-text)]">Search Products</DialogTitle>
               </DialogHeader>
               <ScrollArea className="h-[70vh] pr-2">
                 <div className="space-y-6">
@@ -649,7 +644,7 @@ const Header = () => {
                     <input
                       type="text"
                       placeholder="Search for products..."
-                      className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2CA6A4]"
+                      className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-accent)]"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -661,7 +656,7 @@ const Header = () => {
                     </button>
                   </form>
                   <div>
-                    <h3 className="flex items-center gap-2 font-medium mb-3 text-[#0C1E33]">
+                    <h3 className="flex items-center gap-2 font-medium mb-3 text-[var(--color-main-text)]">
                       <Star size={16} className="text-[var(--color-logo)]" />
                       Browse by Category
                     </h3>
@@ -672,7 +667,7 @@ const Header = () => {
                         .map((category) => (
                         <div key={category._id} className="space-y-2">
                           <button
-                            className="w-full text-left p-2 rounded-lg hover:bg-[#2CA6A4]/10 font-semibold text-[var(--color-logo)]"
+                            className="w-full text-left p-2 rounded-lg hover:bg-[var(--color-focus-accent)]/10 font-semibold text-[var(--color-logo)]"
                             onClick={() => {
                               router.push(`/category/${category.slug}`);
                               setSearchOpen(false);
@@ -685,7 +680,7 @@ const Header = () => {
                               {category.subcategories.slice(0, 4).map((subcategory: string, idx: number) => (
                                 <button
                                   key={idx}
-                                  className="w-full text-left text-sm p-1.5 rounded hover:bg-[#2CA6A4]/5 text-slate-600 hover:text-[var(--color-logo)]"
+                                  className="w-full text-left text-sm p-1.5 rounded hover:bg-[var(--color-focus-accent)]/5 text-slate-600 hover:text-[var(--color-logo)]"
                                   onClick={() => {
                                     router.push(`/category/${category.slug}?subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`);
                                     setSearchOpen(false);
@@ -702,7 +697,7 @@ const Header = () => {
                   </div>
                   
                   <div>
-                    <h3 className="flex items-center gap-2 font-medium mb-3 text-[#0C1E33]">
+                    <h3 className="flex items-center gap-2 font-medium mb-3 text-[var(--color-main-text)]">
                       <Star size={16} className="text-[var(--color-logo)]" />
                       Popular Products
                     </h3>
@@ -710,14 +705,14 @@ const Header = () => {
                       {popularProducts.map((product, index) => (
                         <button
                           key={index}
-                          className="w-full text-left p-3 rounded-lg hover:bg-[#2CA6A4]/10"
+                          className="w-full text-left p-3 rounded-lg hover:bg-[var(--color-focus-accent)]/10"
                           onClick={() => {
                             router.push(`/search?q=${encodeURIComponent(product.name)}`);
                             setSearchOpen(false);
                           }}
                         >
-                          <div className="font-medium text-[#0C1E33]">{product.name}</div>
-                          <div className="text-sm text-[#2CA6A4]">{product.category}</div>
+                          <div className="font-medium text-[var(--color-main-text)]">{product.name}</div>
+                          <div className="text-sm text-[var(--color-focus-accent)]">{product.category}</div>
                         </button>
                       ))}
                     </div>
@@ -731,7 +726,7 @@ const Header = () => {
           {!(verifiedAdmin || isOrderAdmin) && (
             <DropdownMenu open={cartOpen} onOpenChange={setCartOpen}>
               <DropdownMenuTrigger asChild>
-                <button className="group relative p-2 rounded-md transition-all duration-300 hover:bg-slate-100">
+                <button type="button" aria-label="Shopping cart" className="group relative p-2 rounded-md transition-all duration-300 hover:bg-slate-100">
                   <Handbag
                     size={20}
                     className="text-slate-700 group-hover:text-[var(--color-logo)] transition-colors duration-300"
@@ -744,7 +739,7 @@ const Header = () => {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-80 p-3 bg-white shadow-xl border border-gray-200 rounded-lg" align="end" sideOffset={8}>
-                <DropdownMenuLabel className="text-[#0C1E33] font-semibold text-base pb-2">Shopping Cart</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-[var(--color-main-text)] font-semibold text-base pb-2">Shopping Cart</DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-gray-200 mb-3" />
 
                 <div className="space-y-2 max-h-64 overflow-y-auto">
@@ -764,7 +759,7 @@ const Header = () => {
                           className="rounded object-cover"
                         />
                         <div className="flex-1">
-                          <h4 className="font-medium text-sm text-[#0C1E33] line-clamp-1">
+                          <h4 className="font-medium text-sm text-[var(--color-main-text)] line-clamp-1">
                             {item.name}
                           </h4>
                           <p className="text-xs text-[var(--color-logo)] font-medium">
@@ -787,7 +782,7 @@ const Header = () => {
                     <DropdownMenuSeparator className="bg-gray-200 my-3" />
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
-                        <span className="font-semibold text-[#0C1E33]">
+                        <span className="font-semibold text-[var(--color-main-text)]">
                           Total:
                         </span>
                         <span className="font-bold text-lg text-[var(--color-logo)]">
@@ -802,7 +797,7 @@ const Header = () => {
                           }
                           router.push('/order/generate');
                         }}
-                        className="w-full py-2.5 px-4 rounded-lg text-center transition-all duration-200 font-medium bg-[#0077B6] hover:bg-[#005a8a] text-white"
+                        className="w-full py-2.5 px-4 rounded-lg text-center transition-all duration-200 font-medium bg-[var(--color-logo)] hover:bg-[var(--color-brand-hover)] text-white"
                       >
                         Pay Now
                       </button>
@@ -849,13 +844,11 @@ const ProfileDropdown = ({
 }: ProfileDropdownProps) => {
   if (!userData) {
     return (
-      <Link href="/login">
-        <button className="group relative p-2 rounded-md transition-all duration-300 hover:bg-slate-100">
-          <UserRound
-            size={20}
-            className="text-slate-700 group-hover:text-[#0C1E33] transition-colors duration-300"
-          />
-        </button>
+      <Link href="/login" aria-label="Sign in" className="group relative p-2 rounded-md transition-all duration-300 hover:bg-slate-100">
+        <UserRound
+          size={20}
+          className="text-slate-700 group-hover:text-[var(--color-main-text)] transition-colors duration-300"
+        />
       </Link>
     );
   }
@@ -889,7 +882,7 @@ const ProfileDropdown = ({
 
   return (
     <DropdownMenu open={desktopProfileOpen} onOpenChange={setDesktopProfileOpen}>
-      <DropdownMenuTrigger>
+      <DropdownMenuTrigger aria-label="Account menu">
         <Avatar className="size-7">
           <AvatarImage
             src={userData?.image || ' '}
@@ -905,7 +898,7 @@ const ProfileDropdown = ({
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64 p-3 bg-white shadow-xl border border-gray-200 rounded-lg" align="end" sideOffset={8}>
         <div className="px-2 py-2">
-          <p className="text-sm font-semibold text-[#0C1E33]">Welcome {userData?.name}</p>
+          <p className="text-sm font-semibold text-[var(--color-main-text)]">Welcome {userData?.name}</p>
           <p className="text-xs text-gray-500 truncate">{userData?.email}</p>
         </div>
 
@@ -923,7 +916,7 @@ const ProfileDropdown = ({
                   {item.icon}
                 </div>
               </div>
-              <span className="text-xs text-center font-medium text-gray-700 group-hover:text-[#0C1E33] transition-colors duration-200">{item.name}</span>
+              <span className="text-xs text-center font-medium text-gray-700 group-hover:text-[var(--color-main-text)] transition-colors duration-200">{item.name}</span>
             </Link>
           ))}
         </div>

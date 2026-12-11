@@ -33,7 +33,6 @@ export interface DashboardData {
     image?: string;
     slug: string;
   }>;
-  ordersPerDay: number[];
 }
 
 async function fetchWithRetry(url: string, retries = 2): Promise<Response> {
@@ -102,12 +101,12 @@ export async function getDashboardData(): Promise<DashboardData> {
     const recentOrders = orders.slice(0, 5).map((order, index: number) => ({
       id: order._id?.slice(-8) || `#27${641 + index}`,
       customer: order.user?.name || `Customer ${index + 1}`,
-      total: order.totalPrice || Math.floor(Math.random() * 50000) + 10000,
+      total: order.totalPrice ?? 0,
     }));
 
     const topProducts = products.slice(0, 3).map((product) => ({
       name: product.name || 'Unknown Product',
-      value: product.stock || Math.floor(Math.random() * 30) + 10,
+      value: product.stock ?? 0,
       image: product.images?.[0] || '/prodcut-1.jpg',
     }));
 
@@ -218,7 +217,6 @@ export async function getDashboardData(): Promise<DashboardData> {
       recentOrders,
       topProducts,
       lowStockProducts,
-      ordersPerDay: Array.from({ length: 30 }, () => Math.floor(Math.random() * 20) + 5),
     };
   } catch (error) {
     console.error('Error fetching dashboard data:', error);
@@ -230,7 +228,6 @@ export async function getDashboardData(): Promise<DashboardData> {
       recentOrders: [],
       topProducts: [],
       lowStockProducts: [],
-      ordersPerDay: [],
     };
   }
 }

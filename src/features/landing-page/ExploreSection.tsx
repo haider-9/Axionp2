@@ -23,7 +23,7 @@ const ExploreSection = () => {
           </div>
 
           {/* Right: Gradient panel */}
-          <div className="p-6 sm:p-10 md:p-12 bg-gradient-to-br from-[#1161C2] via-[#1062b0] to-[#7A1FA2] text-white flex items-center">
+          <div className="p-6 sm:p-10 md:p-12 bg-gradient-to-br from-[var(--color-collection-gradient-start)] via-[var(--color-collection-gradient-mid)] to-[var(--color-collection-gradient-end)] text-white flex items-center">
             <div className="space-y-5 sm:space-y-6 max-w-xl">
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight">
                 Innovative Lighting for
@@ -41,7 +41,7 @@ const ExploreSection = () => {
                   <span>Precision Crafted Designs</span>
                 </li>
                 <li className="flex items-center gap-3">
-                  <Leaf className="w-5 h-5 text-[#6EE7B7]" />
+                  <Leaf className="w-5 h-5 text-[var(--color-collection-icon)]" />
                   <span>Eco-Friendly Materials</span>
                 </li>
               </ul>

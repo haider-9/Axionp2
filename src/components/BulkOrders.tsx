@@ -149,8 +149,8 @@ export default function ServicesSection() {
               </Button>
               <Button
                 onClick={() => setIsDialogOpen(true)}
+                variant="brand"
                 className="px-6 sm:px-8 py-3"
-                style={{ backgroundColor: 'var(--color-logo)' }}
               >
                 Bulk Order
               </Button>

@@ -369,7 +369,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
 
   // Helper function to normalize color value for display
   const normalizeColorValue = (value: string): string => {
-    if (!value) return '#000000';
+    if (!value) return 'var(--color-black)';
 
     // Trim whitespace
     const trimmedValue = value.trim();
@@ -505,7 +505,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
       ];
 
       if (namedColors.includes(color.toLowerCase())) {
-        return `radial-gradient(circle at 30% 30%, rgba(255,255,255,0.3) 0%, ${color} 70%)`;
+        return `radial-gradient(circle at 30% 30%, var(--swatch-highlight) 0%, ${color} 70%)`;
       }
     } catch (error) {
       console.warn('Error creating gradient for color:', color, error);
@@ -520,8 +520,8 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
     if (label && label.toLowerCase() === 'rgb') {
       return {
         background:
-          'linear-gradient(45deg, rgba(255, 80, 80, 0.8) 0%, rgba(255, 120, 0, 0.8) 20%, rgba(80, 255, 120, 0.8) 50%, rgba(80, 120, 255, 0.8) 80%, rgba(150, 80, 255, 0.8) 100%)',
-        border: '2px solid #d1d5db',
+          'var(--swatch-multicolor)',
+        border: '2px solid var(--color-gray-300)',
       };
     }
 
@@ -542,10 +542,10 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
         normalizedValue === 'rgb(255, 255, 255)' ||
         normalizedValue === 'rgba(255, 255, 255, 1)'
       ) {
-        style.border = '2px solid #e5e7eb';
+        style.border = '2px solid var(--color-border)';
       } else {
         // Add subtle border for all colors for better definition
-        style.border = '1px solid rgba(0,0,0,0.1)';
+        style.border = '1px solid var(--swatch-outline)';
       }
 
       return style;
@@ -593,7 +593,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                           ? 'border-blue-500 ring-2  ring-blue-200 scale-105'
                           : 'border-gray-300 hover:border-gray-400 hover:scale-105'
                       } ${isOutOfStock ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-                      style={hasValidColor ? colorStyle : { backgroundColor: '#f3f4f6' }}
+                      style={hasValidColor ? colorStyle : { backgroundColor: 'var(--color-gray-100)' }}
                       title={`${option.label || option.value}${isOutOfStock ? ' (Out of Stock)' : hasSubVariants ? '' : ` - ${option.stock} left`}`}
                     >
                       {!hasValidColor && (
@@ -722,8 +722,8 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                           hasValidColor
                                             ? colorStyle
                                             : {
-                                                backgroundColor: '#f3f4f6',
-                                                border: '2px solid #e5e7eb',
+                                                backgroundColor: 'var(--color-gray-100)',
+                                                border: '2px solid var(--color-border)',
                                               }
                                         }
                                         title={`${subOption.label || subOption.value}${isSubOutOfStock ? ' (Out of Stock)' : hasSubSubVariants ? '' : ` - ${subOption.stock} left`}`}
@@ -849,8 +849,8 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                                         hasValidColor
                                                           ? colorStyle
                                                           : {
-                                                              backgroundColor: '#f3f4f6',
-                                                              border: '2px solid #e5e7eb',
+                                                              backgroundColor: 'var(--color-gray-100)',
+                                                              border: '2px solid var(--color-border)',
                                                             }
                                                       }
                                                       title={`${subSubOption.label || subSubOption.value}${isSubSubOutOfStock ? ' (Out of Stock)' : ` - ${subSubOption.stock} left`}`}

@@ -161,7 +161,7 @@ export default function LineChartComponent({ data }: LineChartComponentProps) {
               data={chartData}
               height={250}
               showTooltip={true}
-              color="#121212"
+              color="var(--color-text)"
               title="Daily Revenue (Rs.)"
             />
           </div>

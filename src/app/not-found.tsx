@@ -17,7 +17,7 @@ const NotFound = () => {
       <p className="text-gray-600 mt-2">
         The page you are looking for doesn&apos;t exist or has been moved.
       </p>
-      <Link href="/" className="mt-6 px-6 py-3 text-white rounded-lg bg-[#0077B6] transition">
+      <Link href="/" className="mt-6 px-6 py-3 text-white rounded-lg bg-[var(--color-logo)] transition">
         Go Home
       </Link>
     </div>

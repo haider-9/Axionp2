@@ -139,7 +139,7 @@ export default function ContactClient() {
                     onChange={handleInputChange}
                     placeholder="Full Name"
                     required
-                    className="h-12 transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg"
+                    className="h-12 transition-all duration-200 focus:ring-2 focus:ring-ring border border-gray-200 bg-white rounded-lg"
                   />
                   <Input
                     id="email"
@@ -149,7 +149,7 @@ export default function ContactClient() {
                     onChange={handleInputChange}
                     placeholder="Email Address"
                     required
-                    className="h-12 transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg"
+                    className="h-12 transition-all duration-200 focus:ring-2 focus:ring-ring border border-gray-200 bg-white rounded-lg"
                   />
                   <Input
                     id="company"
@@ -157,7 +157,7 @@ export default function ContactClient() {
                     value={formData.company}
                     onChange={handleInputChange}
                     placeholder="Company Name (Optional)"
-                    className="h-12 transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg"
+                    className="h-12 transition-all duration-200 focus:ring-2 focus:ring-ring border border-gray-200 bg-white rounded-lg"
                   />
                 </div>
 
@@ -170,7 +170,7 @@ export default function ContactClient() {
                   >
                     <SelectTrigger
                       id="inquiry-type"
-                      className="w-full h-12 transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg"
+                      className="w-full h-12 transition-all duration-200 focus:ring-2 focus:ring-ring border border-gray-200 bg-white rounded-lg"
                     >
                       <SelectValue placeholder="Select Inquiry Type" />
                     </SelectTrigger>
@@ -188,7 +188,7 @@ export default function ContactClient() {
                   >
                     <SelectTrigger
                       id="budget-range"
-                      className="w-full h-12 transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg"
+                      className="w-full h-12 transition-all duration-200 focus:ring-2 focus:ring-ring border border-gray-200 bg-white rounded-lg"
                     >
                       <SelectValue placeholder="Select Budget Range" />
                     </SelectTrigger>
@@ -205,7 +205,7 @@ export default function ContactClient() {
                   >
                     <SelectTrigger
                       id="city-country"
-                      className="w-full h-12 transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg"
+                      className="w-full h-12 transition-all duration-200 focus:ring-2 focus:ring-ring border border-gray-200 bg-white rounded-lg"
                     >
                       <SelectValue placeholder="Select City/Country" />
                     </SelectTrigger>
@@ -228,7 +228,7 @@ export default function ContactClient() {
                     value={formData.message}
                     onChange={handleInputChange}
                     placeholder="Tell us about your project requirements, timeline, and any specific needs..."
-                    className="min-h-[140px] transition-all duration-200 focus:ring-2 focus:ring-blue-500 border border-gray-200 bg-white rounded-lg resize-none"
+                    className="min-h-[140px] transition-all duration-200 focus:ring-2 focus:ring-ring border border-gray-200 bg-white rounded-lg resize-none"
                     required
                   />
                 </div>
@@ -241,7 +241,8 @@ export default function ContactClient() {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full h-12 bg-[var(--color-logo)] hover:bg-[var(--color-logo)] text-white font-semibold rounded-lg transition-colors duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                  variant="brand"
+                  className="w-full h-12"
                 >
                   {isSubmitting ? 'Sending...' : 'Send via WhatsApp'}
                 </Button>
@@ -375,7 +376,7 @@ export default function ContactClient() {
             </p>
             <Link
               href="/contact"
-              className="bg-[#0a2b57] text-white px-8 py-4 rounded-lg font-semibold text-lg shadow-lg hover:bg-[#0c3566] transition"
+              className="bg-[var(--color-logo)] text-white px-8 py-4 rounded-lg font-semibold text-lg shadow-lg hover:bg-[var(--color-brand-hover)] transition"
             >
               Start Your Project
             </Link>

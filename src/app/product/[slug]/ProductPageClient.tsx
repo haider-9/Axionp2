@@ -544,7 +544,9 @@ Please provide me with a detailed quote. Thank you!`,
                     className={`relative rounded-lg object-cover object-center cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${
                       selectedImage === item.url ? 'border-blue-600 ring-2 ring-blue-300' : 'border-gray-300'
                     }`}
-                    style={{ boxShadow: selectedImage === item.url ? '0 0 0 2px #2563eb' : undefined, width: '70px', height: '70px' }}
+                    style={{ width: '70px', height: '70px' }}
+                    data-selected={selectedImage === item.url}
+                    data-product-thumbnail
                   >
                     {item.type === 'video' ? (
                       <>
@@ -623,10 +625,10 @@ Please provide me with a detailed quote. Thank you!`,
                       {product.colors.map((c, idx) => (
                         <button
                           key={`color-${c}-${idx}`}
-                          className={`w-10 h-10 rounded-full border-2 shadow-md hover:scale-110 transition-all duration-200 ${
+                          className={`w-10 h-10 rounded-full border-2 shadow-md bg-[var(--swatch-color)] hover:scale-110 transition-all duration-200 ${
                             selectedColor === c ? 'ring-2 ring-blue-600 ring-offset-2 border-blue-600' : 'border-gray-300 hover:border-gray-400'
                           }`}
-                          style={{ backgroundColor: c, boxShadow: c === '#ffffff' || c === 'white' ? 'inset 0 0 0 1px #e5e7eb' : undefined }}
+                          style={{ '--swatch-color': c } as React.CSSProperties}
                           onClick={() => setSelectedColor(c)}
                           title={`Color: ${c}`}
                         />

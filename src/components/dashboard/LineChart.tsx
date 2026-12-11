@@ -36,7 +36,7 @@ export default function LineChart({
   title,
   height = 400,
   showTooltip = true,
-  color = "#000000", // Default to black like reference image
+  color = "var(--color-black)", // Default to black like reference image
   className = "",
 }: LineChartProps) {
   const processedData = React.useMemo(() => {
@@ -72,17 +72,17 @@ export default function LineChart({
             bottom: 10,
           }}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.2} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.2} />
 
           <XAxis
             dataKey="label"
-            stroke="hsl(var(--muted-foreground))"
+            stroke="var(--muted-foreground)"
             fontSize={12}
             tickLine={false}
             axisLine={false}
             tickMargin={10}
           />
-          <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12}  tickLine={false} axisLine={false} tickMargin={20} />
+          <YAxis stroke="var(--muted-foreground)" fontSize={12}  tickLine={false} axisLine={false} tickMargin={20} />
 
           {showTooltip && (
             <Tooltip

@@ -16,7 +16,7 @@ const Loading = () => {
   height: 20px;
   position: absolute;
   border-radius: 50%;
-  background-color: #0077B6;
+  background-color: var(--color-logo);
   left: 15%;
   transform-origin: 50%;
   animation: circle7124 .5s alternate infinite ease;
@@ -56,7 +56,7 @@ const Loading = () => {
   width: 20px;
   height: 4px;
   border-radius: 50%;
-  background-color: rgba(0,0,0,0.9);
+  background-color: var(--loading-shadow);
   position: absolute;
   top: 62px;
   transform-origin: 50%;

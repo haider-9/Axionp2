@@ -26,7 +26,7 @@ export const sendPasswordResetEmail = async (email: string, token: string) => {
         <h2>Password Reset Request</h2>
         <p>You requested a password reset for your account.</p>
         <p>Click the button below to reset your password:</p>
-        <a href="${resetUrl}" style="display: inline-block; padding: 10px 20px; background-color: #4CAF50; color: white; text-decoration: none; border-radius: 4px; margin: 20px 0;">
+        <a href="${resetUrl}" style="display: inline-block; padding: 10px 20px; border-radius: 4px; margin: 20px 0;">
           Reset Password
         </a>
         <p>Or copy and paste this link into your browser:</p>
@@ -55,7 +55,7 @@ export const sendVerificationEmail = async (email: string, otp: string) => {
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <h2>Email Verification</h2>
         <p>Thank you for registering with Axion. Please use the following OTP to verify your email address:</p>
-        <div style="font-size: 24px; font-weight: bold; letter-spacing: 2px; margin: 20px 0; padding: 10px; background: #f5f5f5; display: inline-block; border-radius: 4px;">
+        <div style="font-size: 24px; font-weight: bold; letter-spacing: 2px; margin: 20px 0; padding: 10px; display: inline-block; border-radius: 4px;">
           ${otp}
         </div>
         <p>This OTP will expire in 10 minutes.</p>

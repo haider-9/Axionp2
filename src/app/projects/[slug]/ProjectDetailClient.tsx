@@ -81,13 +81,13 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
                         .filter(Boolean)
                         .map((feature: string, index: number) => (
                           <div key={index} className="flex items-start gap-3">
-                            <div className="w-2 h-2 bg-[#0077B6] rounded-full mt-2 flex-shrink-0"></div>
+                            <div className="w-2 h-2 bg-[var(--color-logo)] rounded-full mt-2 flex-shrink-0"></div>
                             <p className="text-gray-700">{feature.trim()}</p>
                           </div>
                         ))
                     : project.features?.map((feature: string, index: number) => (
                         <div key={index} className="flex items-start gap-3">
-                          <div className="w-2 h-2 bg-[#0077B6] rounded-full mt-2 flex-shrink-0"></div>
+                          <div className="w-2 h-2 bg-[var(--color-logo)] rounded-full mt-2 flex-shrink-0"></div>
                           <p className="text-gray-700">{feature}</p>
                         </div>
                       ))}
@@ -103,7 +103,7 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
                   {/* Technical specs rendering logic */}
                   {project.technicalSpecs && Object.entries(project.technicalSpecs).map(([key, value]) => (
                     <div key={key} className="flex items-start gap-3">
-                      <div className="w-2 h-2 bg-[#0077B6] rounded-full mt-2 flex-shrink-0"></div>
+                      <div className="w-2 h-2 bg-[var(--color-logo)] rounded-full mt-2 flex-shrink-0"></div>
                       <p className="text-gray-700">
                         <span className="font-medium capitalize">{key.replace(/([A-Z])/g, ' $1').trim()}:</span> {value}
                       </p>
@@ -147,7 +147,7 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
                     key={i}
                     onClick={() => setSelectedImage(img)}
                     className={`relative aspect-square rounded-lg overflow-hidden border-2 transition ${
-                      selectedImage === img ? 'border-[#0077B6]' : 'border-transparent'
+                      selectedImage === img ? 'border-[var(--color-logo)]' : 'border-transparent'
                     }`}
                   >
                     <Image src={img} alt={`Thumbnail ${i + 1}`} fill className="object-cover" sizes="(max-width: 640px) 20vw, 10vw" />
@@ -188,7 +188,7 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
               Ready to transform your home or commercial space with premium lighting solutions?
             </p>
             <Button
-              className="bg-[#0d3361] text-white px-6 py-3 rounded-lg shadow-md transition"
+              className="bg-[var(--color-logo)] text-white px-6 py-3 rounded-lg shadow-md transition"
               onClick={() => router.push('/contact')}
             >
               Start Your Project <ArrowRight />

@@ -330,7 +330,7 @@ export default function CategoryManagement() {
           <p className="text-gray-600">Manage categories, subcategories and SEO settings</p>
         </div>
         {user?.isAdmin && (
-          <Button onClick={openCreate} className="bg-[#0077B6] hover:bg-[#0077B6]/90 w-full sm:w-auto">
+          <Button onClick={openCreate} className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 w-full sm:w-auto">
             <Plus className="w-4 h-4 mr-2" />
             Add Category
           </Button>
@@ -625,7 +625,7 @@ export default function CategoryManagement() {
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleSave} disabled={saving || !formData.name.trim()} className="bg-[#0077B6] hover:bg-[#0077B6]/90">
+            <Button onClick={handleSave} disabled={saving || !formData.name.trim()} className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90">
               {saving ? 'Saving...' : editingCategory ? 'Save Changes' : 'Create Category'}
             </Button>
           </DialogFooter>

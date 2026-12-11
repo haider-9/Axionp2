@@ -147,7 +147,7 @@ const TestimonialsSection = () => {
   };
 
   return (
-    <section className="py-12 md:py-20 bg-[#ECEBE7]">
+    <section className="py-12 md:py-20 bg-[var(--color-testimonial-surface)]">
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="text-center mb-8 md:mb-16">
@@ -163,7 +163,7 @@ const TestimonialsSection = () => {
           <div className={`rounded-2xl overflow-hidden shadow-xl ${slideClass()}`}>
             <div className="grid grid-cols-1 md:grid-cols-2 md:h-full">
               {/* Left: Gradient content */}
-              <div className="order-2 md:order-1 p-6 md:py-14 lg:py-24 lg:px-8 bg-gradient-to-br from-[#1E8263] to-[#3C6CCB] text-white flex flex-col justify-between h-full md:h-auto">
+              <div className="order-2 md:order-1 p-6 md:py-14 lg:py-24 lg:px-8 bg-gradient-to-br from-[var(--color-testimonial-gradient-start)] to-[var(--color-testimonial-gradient-end)] text-white flex flex-col justify-between h-full md:h-auto">
                 <div className="flex-1 flex flex-col">
                   <div className="text-base md:text-lg font-semibold mb-3">Client Feedback</div>
                   <blockquote className="text-sm md:text-lg text-pretty text-white/90 leading-relaxed italic flex-1 flex items-center">
@@ -182,7 +182,7 @@ const TestimonialsSection = () => {
                   </div>
                   <div className="flex gap-1">
                     {[...Array(currentTestimonial.rating)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 md:w-5 md:h-5 fill-[#E1B857] text-[#E1B857]" />
+                      <Star key={i} className="w-4 h-4 md:w-5 md:h-5 fill-[var(--color-golden)] text-[var(--color-golden)]" />
                     ))}
                   </div>
                 </div>
@@ -205,14 +205,14 @@ const TestimonialsSection = () => {
           <button
             aria-label="Previous"
             onClick={prevTestimonial}
-            className="hidden sm:flex absolute left-8 md:left-[-1.25rem]  top-1/2 -translate-y-1/2  -translate-x-10 w-8 h-8 md:w-9 md:h-9 rounded-full bg-[var(--color-logo)] text-white items-center justify-center shadow-md hover:bg-[#102743]"
+            className="hidden sm:flex absolute left-8 md:left-[-1.25rem]  top-1/2 -translate-y-1/2  -translate-x-10 w-8 h-8 md:w-9 md:h-9 rounded-full bg-[var(--color-logo)] text-white items-center justify-center shadow-md hover:bg-[var(--color-brand-hover)]"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <button
             aria-label="Next"
             onClick={nextTestimonial}
-            className="hidden sm:flex absolute right-8 md:right-[-1.25rem] top-1/2 -translate-y-1/2 translate-x-10 w-8 h-8 md:w-9 md:h-9 rounded-full bg-[var(--color-logo)] text-white items-center justify-center shadow-md hover:bg-[#102743]"
+            className="hidden sm:flex absolute right-8 md:right-[-1.25rem] top-1/2 -translate-y-1/2 translate-x-10 w-8 h-8 md:w-9 md:h-9 rounded-full bg-[var(--color-logo)] text-white items-center justify-center shadow-md hover:bg-[var(--color-brand-hover)]"
           >
             <ArrowRight className="w-4 h-4" />
           </button>

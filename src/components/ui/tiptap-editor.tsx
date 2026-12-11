@@ -494,8 +494,8 @@ const TiptapEditor = forwardRef(function TiptapEditor(
                     <button
                       key={color}
                       type="button"
-                      className="w-6 h-6 rounded border border-gray-300 hover:scale-110 transition-transform"
-                      style={{ backgroundColor: color }}
+                      className="w-6 h-6 rounded border border-gray-300 hover:scale-110 transition-transform bg-[var(--swatch-color)]"
+                      style={{ '--swatch-color': color } as React.CSSProperties}
                       onClick={() => {
                         editor.chain().focus().setColor(color).run();
                         setShowColorPicker(false);

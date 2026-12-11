@@ -154,7 +154,7 @@ export default function SaleManagement() {
           <h2 className="text-2xl font-bold text-gray-900">Sale Management</h2>
           <p className="text-gray-600">Create and manage product sales and discounts</p>
         </div>
-        <Button onClick={openCreate} className="bg-[#0077B6] hover:bg-[#0077B6]/90 w-full sm:w-auto">
+        <Button onClick={openCreate} className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 w-full sm:w-auto">
           <Plus className="w-4 h-4 mr-2" /> New Sale
         </Button>
       </div>
@@ -176,7 +176,7 @@ export default function SaleManagement() {
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <h4 className="font-semibold text-lg">{sale.name}</h4>
-                      <p className="text-2xl font-bold text-[#0077B6]">{sale.discountPercent}% OFF</p>
+                      <p className="text-2xl font-bold text-[var(--color-logo)]">{sale.discountPercent}% OFF</p>
                     </div>
                     <Badge className={sale.active ? 'bg-green-500' : 'bg-gray-400'}>{sale.active ? 'Active' : 'Inactive'}</Badge>
                   </div>
@@ -247,7 +247,7 @@ export default function SaleManagement() {
               </div>
 
               <Button onClick={submitSale} disabled={submitting || !name.trim() || !endsAt || selectedCount === 0}
-                className="w-full bg-[#0077B6] hover:bg-[#0077B6]/90">
+                className="w-full bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90">
                 {submitting ? 'Saving...' : isEditing ? 'Update Sale' : 'Create Sale'}
               </Button>
             </div>
@@ -297,9 +297,9 @@ export default function SaleManagement() {
                     return (
                       <div key={p._id} onClick={() => toggleProduct(p._id)}
                         className={`relative border rounded-lg overflow-hidden cursor-pointer transition-all hover:shadow-md ${
-                          checked ? 'ring-2 ring-[#0077B6] bg-blue-50 border-blue-300' : 'bg-white hover:border-gray-300'}`}>
+                          checked ? 'ring-2 ring-[var(--color-logo)] bg-blue-50 border-blue-300' : 'bg-white hover:border-gray-300'}`}>
                         {checked && (
-                          <div className="absolute top-1.5 left-1.5 z-10 bg-[#0077B6] text-white rounded-full p-0.5">
+                          <div className="absolute top-1.5 left-1.5 z-10 bg-[var(--color-logo)] text-white rounded-full p-0.5">
                             <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                               <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                             </svg>

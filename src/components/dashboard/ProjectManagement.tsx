@@ -118,7 +118,7 @@ const ProjectManagement: React.FC = () => {
           <p className="text-gray-600">Create and manage your projects</p>
         </div>
         <Button
-          className="bg-[#0077B6] hover:bg-[#0077B6]/90 w-full sm:w-auto"
+          className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 w-full sm:w-auto"
           onClick={() => router.push('/projects/new')}
         >
           <Plus className="mr-2 h-4 w-4" />

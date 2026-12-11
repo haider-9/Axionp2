@@ -43,15 +43,15 @@
 }
 
 .ProseMirror blockquote {
-  border-left: 4px solid #e5e7eb;
+  border-left: 4px solid var(--color-border);
   padding-left: 1rem;
   margin: 1rem 0;
   font-style: italic;
-  color: #6b7280;
+  color: var(--color-text-muted);
 }
 
 .ProseMirror code {
-  background-color: #f3f4f6;
+  background-color: var(--color-gray-100);
   padding: 0.125rem 0.25rem;
   border-radius: 0.25rem;
   font-family: 'Courier New', monospace;
@@ -59,8 +59,8 @@
 }
 
 .ProseMirror pre {
-  background-color: #f9fafb;
-  border: 1px solid #e5e7eb;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 0.5rem;
   padding: 1rem;
   margin: 1rem 0;
@@ -82,13 +82,13 @@
 
 .ProseMirror table td,
 .ProseMirror table th {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--color-border);
   padding: 0.5rem;
   text-align: left;
 }
 
 .ProseMirror table th {
-  background-color: #f9fafb;
+  background-color: var(--color-surface);
   font-weight: bold;
 }
 
@@ -100,17 +100,17 @@
 }
 
 .ProseMirror a {
-  color: #3b82f6;
+  color: var(--color-accent);
   text-decoration: underline;
 }
 
 .ProseMirror a:hover {
-  color: #1d4ed8;
+  color: var(--color-blue-700);
 }
 
 .ProseMirror hr {
   border: none;
-  border-top: 2px solid #e5e7eb;
+  border-top: 2px solid var(--color-border);
   margin: 2rem 0;
 }
 
@@ -118,7 +118,7 @@
 .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: #9ca3af;
+  color: var(--color-secondary-text);
   pointer-events: none;
   height: 0;
 }
@@ -130,7 +130,7 @@
 
 /* Selection styles */
 .ProseMirror ::selection {
-  background-color: #dbeafe;
+  background-color: var(--color-blue-100);
 }
 
 /* Table selection */
@@ -139,13 +139,13 @@
   position: absolute;
   content: "";
   left: 0; right: 0; top: 0; bottom: 0;
-  background: rgba(200, 200, 255, 0.4);
+  background: var(--editor-selection);
   pointer-events: none;
 }
 
 /* Resize handle for tables */
 .column-resize-handle {
-  background-color: #adf;
+  background-color: var(--color-editor-table-handle);
   bottom: -2px;
   position: absolute;
   right: -2px;

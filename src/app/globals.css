@@ -41,13 +41,12 @@
   --color-primary-accent: #E1B857;
   /* Golden accent */
   --color-main-text: #0C1E33;
+  --invoice-foreground: #000000;
+  --invoice-secondary: #444444;
+  --invoice-muted: #666666;
   /* Headings and main text */
   --color-golden: #E1B857;
   /* Golden glow */
-
-  /* Font Variables */
-  --font-poppins: var(--font-poppins);
-  --font-inter: var(--font-inter);
 
   --background: var(--color-background);
   --foreground: var(--color-text);
@@ -83,6 +82,30 @@
   --sidebar-border: var(--color-border);
   --sidebar-ring: var(--color-accent);
 
+  --color-brand-hover: #005a8a;
+  --color-collection-gradient-end: #7a1fa2;
+  --color-collection-gradient-mid: #1062b0;
+  --color-collection-gradient-start: #1161c2;
+  --color-collection-icon: #6ee7b7;
+  --color-editor-table-handle: #adf;
+  --color-focus-accent: #2ca6a4;
+  --color-google-blue: #4285f4;
+  --color-google-green: #34a853;
+  --color-google-red: #ea4335;
+  --color-google-yellow: #fbbc05;
+  --color-sale-label: #6a1b9a;
+  --color-testimonial-gradient-end: #3c6ccb;
+  --color-testimonial-gradient-start: #1e8263;
+  --color-testimonial-surface: #ecebe7;
+  --hero-gradient-scrim: color-mix(in srgb, var(--color-black) 12%, transparent);
+  --hero-copy-scrim: color-mix(in srgb, var(--color-black) 15%, transparent);
+  --loading-shadow: color-mix(in srgb, var(--color-black) 90%, transparent);
+  --swatch-highlight: color-mix(in srgb, var(--color-white) 30%, transparent);
+  --swatch-outline: color-mix(in srgb, var(--color-black) 10%, transparent);
+  --swatch-multicolor: linear-gradient(45deg, rgba(255, 80, 80, 0.8) 0%, rgba(255, 120, 0, 0.8) 20%, rgba(80, 255, 120, 0.8) 50%, rgba(80, 120, 255, 0.8) 80%, rgba(150, 80, 255, 0.8) 100%);
+  --editor-selection: rgb(200 200 255 / 40%);
+
+  --catalog-width: 85rem;
   --radius: 0.625rem;
 }
 
@@ -126,6 +149,40 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+.hero-scrim {
+  background: linear-gradient(to right, var(--hero-gradient-scrim) 40%, transparent 70%);
+}
+
+[data-product-thumbnail][data-selected='true'] {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+@utility catalog-container {
+  width: 100%;
+  max-width: var(--catalog-width);
+  margin-inline: auto;
+  padding-inline: --spacing(4);
+
+  @variant sm {
+    padding-inline: --spacing(6);
+  }
+}
+
+@utility catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: --spacing(4);
+
+  @variant sm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: --spacing(6);
+  }
+
+  @variant lg {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 body {
   font-family: var(--font-inter), Arial, Helvetica, sans-serif;
 }
@@ -152,13 +209,13 @@ h6 {
 /* Custom Text Selection */
 ::selection {
   background-color: var(--color-accent);
-  color: #ffffff;
+  color: var(--color-white);
   text-shadow: none;
 }
 
 ::-moz-selection {
   background-color: var(--color-accent);
-  color: #ffffff;
+  color: var(--color-white);
   text-shadow: none;
 }
 

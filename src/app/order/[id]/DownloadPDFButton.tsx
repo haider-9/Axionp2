@@ -23,19 +23,25 @@ declare module 'jspdf' {
 export default function DownloadPDFButton({ order, orderId }: DownloadPDFButtonProps) {
   const handleDownloadPDF = () => {
     try {
+      const theme = getComputedStyle(document.documentElement);
+      const brand = theme.getPropertyValue('--color-logo').trim();
+      const foreground = theme.getPropertyValue('--invoice-foreground').trim();
+      const secondary = theme.getPropertyValue('--invoice-secondary').trim();
+      const muted = theme.getPropertyValue('--invoice-muted').trim();
+      const onBrand = theme.getPropertyValue('--primary-foreground').trim();
       const doc = new jsPDF('p', 'pt', 'a4');
       const pageWidth = doc.internal.pageSize.getWidth();
 
       // HEADER
       doc.setFontSize(20);
-      doc.setTextColor('#0077B6');
+      doc.setTextColor(brand);
       doc.text('AXION', pageWidth / 2, 40, { align: 'center' });
       doc.setFontSize(10);
-      doc.setTextColor('#444');
+      doc.setTextColor(secondary);
       doc.text('Your Trusted E-commerce Partner', pageWidth / 2, 55, { align: 'center' });
 
       doc.setFontSize(16);
-      doc.setTextColor('#0077B6');
+      doc.setTextColor(brand);
       doc.text(`Order Invoice`, pageWidth / 2, 80, { align: 'center' });
 
       // Order info
@@ -52,7 +58,7 @@ export default function DownloadPDFButton({ order, orderId }: DownloadPDFButtonP
       };
 
       doc.setFontSize(12);
-      doc.setTextColor('#000');
+      doc.setTextColor(foreground);
 
       doc.text(`Order ID: #${orderId}`, 40, 110);
       doc.text(`Order Date: ${orderDate}`, 40, 130);
@@ -124,7 +130,7 @@ export default function DownloadPDFButton({ order, orderId }: DownloadPDFButtonP
         head: [['Product Name', 'Quantity', 'Unit Price','Shipping Price', 'Total']],
         body: tableData,
         theme: 'grid',
-        headStyles: { fillColor: '#0077B6', textColor: '#fff' },
+        headStyles: { fillColor: brand, textColor: onBrand },
         didParseCell: (data) => {
           if (data.section === 'body') {
             // Alternate row colors
@@ -147,7 +153,7 @@ export default function DownloadPDFButton({ order, orderId }: DownloadPDFButtonP
       // Total Amount
       const finalY = doc.lastAutoTable?.finalY || 300;
       doc.setFontSize(14);
-      doc.setTextColor('#0077B6');
+      doc.setTextColor(brand);
       doc.text(
         `Total Amount: Rs. ${order.totalPrice?.toLocaleString()}`,
         pageWidth - 40,
@@ -157,7 +163,7 @@ export default function DownloadPDFButton({ order, orderId }: DownloadPDFButtonP
 
       // Footer
       doc.setFontSize(10);
-      doc.setTextColor('#666');
+      doc.setTextColor(muted);
       doc.text('Thank you for your business!', pageWidth / 2, finalY + 60, { align: 'center' });
       doc.text('For queries, contact admin@axionlights.com', pageWidth / 2, finalY + 75, {
         align: 'center',

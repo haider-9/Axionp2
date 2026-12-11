@@ -164,12 +164,12 @@ export default function ProductsManagement() {
           {user?.isAdmin && (
             <>
               <Link href="/admin/products/new" className="w-full sm:w-auto">
-                <Button className="bg-[#0077B6] hover:bg-[#0077B6]/90 w-full sm:w-auto">
+                <Button className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 w-full sm:w-auto">
                   Add Product
                 </Button>
               </Link>
               <Link href="/sale" className="w-full sm:w-auto">
-                <Button className="bg-[#0077B6] hover:bg-[#0077B6]/90 w-full sm:w-auto">
+                <Button className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 w-full sm:w-auto">
                   Add Sale
                 </Button>
               </Link>

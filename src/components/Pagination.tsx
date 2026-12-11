@@ -33,8 +33,8 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
             onClick={() => onPageChange(page)}
             className={`px-3 py-1 border rounded ${
               page === currentPage
-                ? 'bg-[#0077B6] text-white hover:bg-[#0077B6]'
-                : 'bg-white text-black hover:bg-[#0077B6] hover:text-white'
+                ? 'bg-[var(--color-logo)] text-white hover:bg-[var(--color-logo)]'
+                : 'bg-white text-black hover:bg-[var(--color-logo)] hover:text-white'
             }`}
             aria-current={page === currentPage ? 'page' : undefined}
           >
