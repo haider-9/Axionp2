@@ -21,16 +21,19 @@ export async function GET(request: NextRequest) {
       ? { content: 0 }  // exclude content only
       : {};              // return everything
 
-    const total = await Blog.countDocuments({});
-    
-    const blogs = await Blog.find({}, projection)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
+    const [blogs, count] = await Promise.all([
+      Blog.find({}, projection)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      limit || skip ? Blog.countDocuments({}) : undefined,
+    ]);
+    const total = count ?? blogs.length;
 
     return NextResponse.json({
       success: true,
-      data: blogs.map((blog) => blog.toObject()),
+      data: blogs,
       pagination: {
         page,
         limit: limit || total,

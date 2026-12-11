@@ -111,21 +111,7 @@ async function withCombinedReviews<T extends { _id: unknown; rating?: number; nu
 
 export async function GET(request: NextRequest) {
   try {
-    // Enhanced connection with retry mechanism
-    let retries = 3;
-    while (retries > 0) {
-      try {
-        await Promise.race([
-          dbConnect(),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('DB timeout')), 8000)),
-        ]);
-        break;
-      } catch (error) {
-        retries--;
-        if (retries === 0) throw error;
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-      }
-    }
+    await dbConnect();
 
     const { searchParams } = new URL(request.url);
     const featured = searchParams.get('featured');
@@ -252,20 +238,29 @@ export async function GET(request: NextRequest) {
       query.subcategories = { $regex: new RegExp(`^${subcategoryPattern}$`, 'i') };
     }
 
-    console.log('Final query:', JSON.stringify(query, null, 2));
+    const pageNumber = Number(page);
+    const pageSize = Number(limit);
+    const pageInDatabase =
+      Number.isSafeInteger(pageNumber) && pageNumber > 0 &&
+      Number.isSafeInteger(pageSize) && pageSize > 0 &&
+      Number.isSafeInteger((pageNumber - 1) * pageSize) &&
+      !minPrice && !maxPrice && (!sortBy || sortBy === 'default');
+
+    const createCatalogQuery = () => {
+      const catalog = Product.find(query)
+        .select('name slug price images featured inStock stock rating numReviews category description variants subcategories')
+        .sort({ createdAt: -1 });
+
+      if (pageInDatabase) catalog.skip((pageNumber - 1) * pageSize).limit(pageSize);
+      return catalog;
+    };
 
     try {
-      // Step 1: Get ALL products first (without pagination) to properly filter and sort
-      const allProducts = await Product.find(query)
-        .select(
-          'name slug price images featured inStock stock rating numReviews category description variants subcategories',
-        )
-        .populate({
-          path: 'category',
-          select: 'name slug',
-          options: { strictPopulate: false },
-        })
-        .sort({ createdAt: -1 });
+      const allProducts = await createCatalogQuery().populate({
+        path: 'category',
+        select: 'name slug',
+        options: { strictPopulate: false },
+      });
 
       // Log first few products to debug subcategories
       if (subcategory && allProducts.length > 0) {
@@ -405,7 +400,7 @@ export async function GET(request: NextRequest) {
 
       // Apply pagination to filtered products
       let paginatedProducts = filteredProducts;
-      if (page && limit) {
+      if (page && limit && !pageInDatabase) {
         const pageNum = Math.max(1, Number(page));
         const limitNum = Math.max(1, Number(limit));
         const skip = (pageNum - 1) * limitNum;
@@ -430,12 +425,7 @@ export async function GET(request: NextRequest) {
     } catch (queryError) {
       console.warn('Query with population failed, trying without:', queryError);
 
-      // Fallback: try without population - use same structure as main logic
-      const allProducts = await Product.find(query)
-        .select(
-          'name slug price images featured inStock stock rating numReviews category description variants subcategories',
-        )
-        .sort({ createdAt: -1 });
+      const allProducts = await createCatalogQuery();
 
       // Process products to calculate actual prices from variants (same logic as above)
       const processedProducts = allProducts.map((product) => {
@@ -554,7 +544,7 @@ export async function GET(request: NextRequest) {
       }
 
       let paginatedProducts = filteredProducts;
-      if (page && limit) {
+      if (page && limit && !pageInDatabase) {
         const pageNum = Math.max(1, Number(page));
         const limitNum = Math.max(1, Number(limit));
         const skip = (pageNum - 1) * limitNum;
@@ -581,7 +571,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error('Error fetching products:', error);
 
-    if (error instanceof Error && error.message === 'DB timeout') {
+    if (error instanceof Error && error.name === 'MongooseServerSelectionError') {
       return NextResponse.json(
         { success: false, error: 'Database connection timeout. Please try again.' },
         { status: 504 },

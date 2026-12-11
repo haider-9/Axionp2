@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
 import Pagination from '@/components/Pagination';
 import ProductCard from '@/components/ProductCard';
@@ -28,7 +28,6 @@ interface ProductsClientProps {
   initialProducts: Product[];
   initialCategories: Category[];
   initialTotalPages: number;
-  initialTotalItems: number;
   initialPage: number;
   initialFilters: {
     category?: string;
@@ -41,12 +40,10 @@ export default function ProductsClient({
   initialProducts,
   initialCategories,
   initialTotalPages,
-  initialTotalItems,
   initialPage,
   initialFilters,
   pageTitle,
 }: ProductsClientProps) {
-  const searchParams = useSearchParams();
   const router = useRouter();
 
   // State
@@ -55,7 +52,6 @@ export default function ProductsClient({
   const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(initialPage);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
-  const [totalItems] = useState(initialTotalItems);
 
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
@@ -66,31 +62,6 @@ export default function ProductsClient({
     priceBucket: 'all',
     sortBy: 'default',
   });
-
-  // Update filters when URL parameters change
-  useEffect(() => {
-    const categoryParam = searchParams.get('category');
-    const subcategoryParam = searchParams.get('subcategory');
-    
-    if (categoryParam && categoryParam !== filters.selectedCategory) {
-      setFilters(prev => ({
-        ...prev,
-        selectedCategory: categoryParam
-      }));
-    }
-    
-    if (subcategoryParam && subcategoryParam !== filters.selectedSubcategory) {
-      setFilters(prev => ({
-        ...prev,
-        selectedSubcategory: subcategoryParam
-      }));
-    } else if (!subcategoryParam && filters.selectedSubcategory !== 'all') {
-      setFilters(prev => ({
-        ...prev,
-        selectedSubcategory: 'all'
-      }));
-    }
-  }, [searchParams, filters.selectedCategory, filters.selectedSubcategory]);
 
   // Price buckets
   const priceOptions = useMemo(
@@ -106,120 +77,94 @@ export default function ProductsClient({
 
   const itemsPerPage = 12;
 
-  // Fetch sale data
-  const fetchSale = async (): Promise<SaleData[]> => {
-    try {
-      const response = await fetch('/api/sale?mode=all');
-      if (response.ok) {
-        const result = await response.json();
-        if (result.success && Array.isArray(result.data)) {
-          return result.data.filter((sale: SaleData) => sale.active);
-        }
-      }
-      return [];
-    } catch (error) {
-      console.error('Error fetching sale:', error);
-      return [];
-    }
-  };
-
-  // Fetch products when filters change
+  const [sales, setSales] = useState<SaleData[]>([]);
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        // Build API URL with filters and pagination
-        const params = new URLSearchParams();
-        params.append('page', currentPage.toString());
-        params.append('limit', itemsPerPage.toString());
-
-        if (filters.selectedCategory !== 'all') {
-          params.append('category', filters.selectedCategory);
+    const controller = new AbortController();
+    fetch('/api/sale?mode=all', { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const result = await response.json();
+        if (!controller.signal.aborted && result.success && Array.isArray(result.data)) {
+          setSales(result.data.filter((sale: SaleData) => sale.active));
         }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) console.error('Error fetching sale:', error);
+      });
+    return () => controller.abort();
+  }, []);
 
-        if (filters.selectedSubcategory !== 'all') {
-          params.append('subcategory', filters.selectedSubcategory);
+  const useInitialProducts =
+    currentPage === initialPage &&
+    filters.selectedCategory === (initialFilters.category || 'all') &&
+    filters.selectedSubcategory === (initialFilters.subcategory || 'all') &&
+    filters.priceBucket === 'all' &&
+    filters.sortBy === 'default';
+
+  useEffect(() => {
+    if (useInitialProducts) {
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      page: String(currentPage),
+      limit: String(itemsPerPage),
+    });
+
+    if (filters.selectedCategory !== 'all') params.set('category', filters.selectedCategory);
+    if (filters.selectedSubcategory !== 'all') params.set('subcategory', filters.selectedSubcategory);
+    if (filters.sortBy !== 'default') params.set('sortBy', filters.sortBy);
+
+    const bucket = priceOptions.find((option) => option.value === filters.priceBucket);
+    if (bucket && bucket.value !== 'all') {
+      params.set('minPrice', String(bucket.min));
+      if (Number.isFinite(bucket.max)) params.set('maxPrice', String(bucket.max));
+    }
+
+    setLoading(true);
+    fetch(`/api/products?${params}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const result = await response.json();
+        if (!controller.signal.aborted && result.success && Array.isArray(result.data)) {
+          setProducts(result.data);
+          setTotalPages(result.pagination?.totalPages ?? 1);
         }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) console.error('Error fetching products:', error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
-        // Add price filter if not 'all'
-        if (filters.priceBucket !== 'all') {
-          const bucket = priceOptions.find((o) => o.value === filters.priceBucket);
-          if (bucket) {
-            params.append('minPrice', bucket.min.toString());
-            if (bucket.max !== Infinity) {
-              params.append('maxPrice', bucket.max.toString());
-            }
-          }
-        }
-
-        // Add sorting parameter
-        if (filters.sortBy !== 'default') {
-          params.append('sortBy', filters.sortBy);
-        }
-
-        // Fetch products and sale data in parallel
-        const apiUrl = `/api/products?${params.toString()}`;
-
-        const [productsResponse, saleData] = await Promise.all([
-          fetch(apiUrl).then(async (res) => {
-            const data = await res.json();
-            return { response: res, data };
-          }),
-          fetchSale(),
-        ]);
-
-        if (productsResponse.response.ok) {
-          const result = productsResponse.data;
-          if (result.success && Array.isArray(result.data)) {
-            // Set pagination info
-            if (result.pagination) {
-              setTotalPages(result.pagination.totalPages);
-            }
-
-            // Apply sale data to products if there are active sales
-            if (saleData && saleData.length > 0) {
-              const productsWithSale = result.data.map((product: Product) => {
-                const applicableSales = saleData.filter(sale =>
-                  sale.productIds.includes(product._id.toString()) ||
-                  (sale.categorySlugs && sale.categorySlugs.includes(product.category?.slug || ''))
-                );
-
-                if (applicableSales.length > 0) {
-                  const bestSale = applicableSales.reduce((best, current) =>
-                    (current.discountPercent > best.discountPercent) ? current : best
-                  );
-
-                  return {
-                    ...product,
-                    saleInfo: {
-                      discountPercent: bestSale.discountPercent,
-                      endsAt: bestSale.endsAt,
-                      saleName: bestSale.name,
-                    },
-                  };
-                }
-                return product;
-              });
-              setProducts(productsWithSale);
-            } else {
-              setProducts(result.data);
-            }
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching data:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-
-    fetchData();
-  }, [currentPage, filters, itemsPerPage, priceOptions, initialPage]);
+    return () => controller.abort();
+  }, [currentPage, filters, itemsPerPage, priceOptions, useInitialProducts]);
 
   // Apply client-side sorting
   const sortedProducts = useMemo(() => {
-    const sorted = [...products];
+    const visibleProducts = useInitialProducts ? initialProducts : products;
+    const sorted = visibleProducts.map((product) => {
+      const best = sales.reduce<SaleData | undefined>((current, sale) => {
+        const applies = sale.productIds?.includes(String(product._id)) ||
+          sale.categorySlugs?.includes(product.category?.slug || '');
+        return applies && (!current || sale.discountPercent > current.discountPercent)
+          ? sale
+          : current;
+      }, undefined);
+
+      if (!best) return product;
+      return {
+        ...product,
+        saleInfo: {
+          discountPercent: best.discountPercent,
+          endsAt: best.endsAt,
+          saleName: best.name,
+        },
+      };
+    });
 
     switch (filters.sortBy) {
       case 'price-asc':
@@ -251,7 +196,7 @@ export default function ProductsClient({
     }
 
     return sorted;
-  }, [products, filters.sortBy]);
+  }, [products, initialProducts, useInitialProducts, sales, filters.sortBy]);
 
   const currentProducts = useMemo(() => sortedProducts, [sortedProducts]);
 
@@ -377,7 +322,7 @@ export default function ProductsClient({
 
           {/* Products Grid */}
           <div>
-            {loading ? (
+            {loading && !useInitialProducts ? (
               <div className="flex justify-center items-center h-64">
                 <Loading />
               </div>
@@ -443,7 +388,7 @@ export default function ProductsClient({
             {/* Pagination */}
             <Pagination
               currentPage={currentPage}
-              totalPages={totalPages}
+              totalPages={useInitialProducts ? initialTotalPages : totalPages}
               onPageChange={setCurrentPage}
             />
           </div>

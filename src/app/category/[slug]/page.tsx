@@ -253,10 +253,10 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       {/* Reuse existing ProductsClient — same UI, pre-filtered by this category */}
       <Suspense fallback={<Loading />}>
         <ProductsClient
+          key={JSON.stringify([slug, subcategory, page])}
           initialProducts={productsData.products}
           initialCategories={allCategories}
           initialTotalPages={productsData.totalPages}
-          initialTotalItems={productsData.totalItems}
           initialPage={page}
           initialFilters={{
             category: slug,

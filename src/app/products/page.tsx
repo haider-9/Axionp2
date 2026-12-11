@@ -310,10 +310,10 @@ export default async function ProductsPage({ searchParams }: PageProps) {
 
       <Suspense fallback={<Loading />}>
         <ProductsClient
+          key={JSON.stringify([category, subcategory, page])}
           initialProducts={productsData.products}
           initialCategories={categories}
           initialTotalPages={productsData.totalPages}
-          initialTotalItems={productsData.totalItems}
           initialPage={page}
           initialFilters={{
             category,

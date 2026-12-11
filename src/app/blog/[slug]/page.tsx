@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
@@ -96,9 +97,6 @@ export default async function BlogPostPage({ params }: PageProps) {
   const post = await getPost(slug);
   if (!post) notFound();
 
-  // Fetch related blogs server-side — zero client JS cost
-  const relatedBlogs = await getRelatedBlogs(post.relatedBlogs ?? []);
-
   return (
     <>
       <article className="max-w-4xl mx-auto px-6 py-10">
@@ -130,55 +128,65 @@ export default async function BlogPostPage({ params }: PageProps) {
         />
       </article>
 
-      {/* Related Blogs — only rendered when there are entries */}
-      {relatedBlogs.length > 0 && (
-        <section className="max-w-4xl mx-auto px-6 pb-16">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6">Related Articles</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-            {relatedBlogs.map((blog) => (
-              <Link
-                key={blog.slug}
-                href={`/blog/${blog.slug}`}
-                className="group bg-white rounded-2xl overflow-hidden border border-gray-100 hover:shadow-md transition-shadow"
-              >
-                {/* Thumbnail */}
-                <div className="relative h-44 bg-gray-100">
-                  {blog.image ? (
-                    <Image
-                      src={getImageUrl(blog.image)}
-                      alt={blog.title}
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 640px) 100vw, 33vw"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-gray-200" />
-                  )}
-                </div>
-
-                {/* Text */}
-                <div className="p-4">
-                  <p className="text-xs text-gray-400 mb-1">
-                    {new Date(blog.createdAt).toLocaleDateString()}
-                  </p>
-                  <h3 className="font-semibold text-gray-900 line-clamp-2 leading-snug mb-2">
-                    {blog.title}
-                  </h3>
-                  {blog.description && (
-                    <p className="text-sm text-gray-500 line-clamp-2">
-                      {blog.description}
-                    </p>
-                  )}
-                  <span className="mt-3 inline-flex items-center text-sm font-medium text-black hover:underline">
-                    Read More
-                    <ArrowUpRight className="w-4 h-4 ml-1 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 transition-transform duration-200" />
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      {post.relatedBlogs?.length ? (
+        <Suspense fallback={null}>
+          <RelatedArticles slugs={post.relatedBlogs} />
+        </Suspense>
+      ) : null}
     </>
+  );
+}
+
+async function RelatedArticles({ slugs }: { slugs: string[] }) {
+  const relatedBlogs = await getRelatedBlogs(slugs);
+  if (!relatedBlogs.length) return null;
+
+  return (
+    <section className="max-w-4xl mx-auto px-6 pb-16">
+      <h2 className="text-2xl font-bold text-gray-900 mb-6">Related Articles</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+        {relatedBlogs.map((blog) => (
+          <Link
+            key={blog.slug}
+            href={`/blog/${blog.slug}`}
+            className="group bg-white rounded-2xl overflow-hidden border border-gray-100 hover:shadow-md transition-shadow"
+          >
+            {/* Thumbnail */}
+            <div className="relative h-44 bg-gray-100">
+              {blog.image ? (
+                <Image
+                  src={getImageUrl(blog.image)}
+                  alt={blog.title}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 640px) 100vw, 33vw"
+                />
+              ) : (
+                <div className="w-full h-full bg-gray-200" />
+              )}
+            </div>
+
+            {/* Text */}
+            <div className="p-4">
+              <p className="text-xs text-gray-400 mb-1">
+                {new Date(blog.createdAt).toLocaleDateString()}
+              </p>
+              <h3 className="font-semibold text-gray-900 line-clamp-2 leading-snug mb-2">
+                {blog.title}
+              </h3>
+              {blog.description && (
+                <p className="text-sm text-gray-500 line-clamp-2">
+                  {blog.description}
+                </p>
+              )}
+              <span className="mt-3 inline-flex items-center text-sm font-medium text-black hover:underline">
+                Read More
+                <ArrowUpRight className="w-4 h-4 ml-1 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 transition-transform duration-200" />
+              </span>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }

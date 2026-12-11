@@ -9,21 +9,7 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
-    // Enhanced connection with retry
-    let retries = 3;
-    while (retries > 0) {
-      try {
-        await Promise.race([
-          dbConnect(),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('DB timeout')), 8000)),
-        ]);
-        break;
-      } catch (error) {
-        retries--;
-        if (retries === 0) throw error;
-        await new Promise(resolve => setTimeout(resolve, 1000));
-      }
-    }
+    await dbConnect();
 
     const { slug } = await params;
     
@@ -72,25 +58,26 @@ export async function GET(
         saleQuery.$or.push({ categorySlugs: product.category.slug as string });
       }
 
-      const sale = await Sale.findOne(saleQuery).sort({ createdAt: -1 });
-
       const productData = product.toObject();
       
       // Calculate combined reviews (initial + database) for this product
       // Get review counts from database for this product
-      const reviewStats = await Review.aggregate([
-        {
-          $match: {
-            productId: productData._id.toString()
+      const [sale, reviewStats] = await Promise.all([
+        Sale.findOne(saleQuery).sort({ createdAt: -1 }),
+        Review.aggregate([
+          {
+            $match: {
+              productId: productData._id.toString()
+            }
+          },
+          {
+            $group: {
+              _id: '$productId',
+              dbReviewCount: { $sum: 1 },
+              dbTotalRating: { $sum: '$rating' }
+            }
           }
-        },
-        {
-          $group: {
-            _id: '$productId',
-            dbReviewCount: { $sum: 1 },
-            dbTotalRating: { $sum: '$rating' }
-          }
-        }
+        ]),
       ]);
 
       // Debug logging
@@ -237,7 +224,7 @@ export async function GET(
   } catch (error) {
     console.error('Error fetching product:', error);
     
-    if (error instanceof Error && error.message === 'DB timeout') {
+    if (error instanceof Error && error.name === 'MongooseServerSelectionError') {
       return NextResponse.json(
         { success: false, error: 'Database connection timeout. Please try again.' },
         { status: 504 },
