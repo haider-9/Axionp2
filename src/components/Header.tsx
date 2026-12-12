@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useActiveSales } from '@/contexts/ActiveSalesContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 import { getImageUrl } from '@/lib/utils';
@@ -57,42 +58,14 @@ const Header = () => {
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [isOrderAdmin, setIsOrderAdmin] = useState(false);
-  const [verifiedAdmin, setVerifiedAdmin] = useState(false);
+  const isOrderAdmin = user?.isOrderAdmin ?? false;
+  const verifiedAdmin = user?.isAdmin ?? false;
   // Add state for desktop dropdowns
   const [cartOpen, setCartOpen] = useState(false);
   const [desktopProfileOpen, setDesktopProfileOpen] = useState(false);
   const [categories, setCategories] = useState<{ _id: string; name: string; slug: string; subcategories?: string[] }[]>([]);
-  const [hasActiveSale, setHasActiveSale] = useState(false);
-
-  // Verify admin status with server
-  useEffect(() => {
-    const verifyAdminStatus = async () => {
-      if (user) {
-        try {
-          const response = await fetch('/api/auth/verify');
-          const data = await response.json();
-
-          if (data.authenticated && data.user) {
-            setIsOrderAdmin(data.user.isOrderAdmin || false);
-            setVerifiedAdmin(data.user.isAdmin || false);
-          } else {
-            setIsOrderAdmin(false);
-            setVerifiedAdmin(false);
-          }
-        } catch (error) {
-          console.error('Failed to verify admin status:', error);
-          setIsOrderAdmin(false);
-          setVerifiedAdmin(false);
-        }
-      } else {
-        setIsOrderAdmin(false);
-        setVerifiedAdmin(false);
-      }
-    };
-
-    verifyAdminStatus();
-  }, [user]);
+  const { sales } = useActiveSales();
+  const hasActiveSale = sales.length > 0;
 
   // Fetch categories on mount
   useEffect(() => {
@@ -109,29 +82,6 @@ const Header = () => {
       }
     };
     fetchCategories();
-  }, []);
-
-  // Check for active sales
-  useEffect(() => {
-    const checkActiveSales = async () => {
-      try {
-        const response = await fetch('/api/sale?mode=all');
-        const data = await response.json();
-        if (data.success && Array.isArray(data.data)) {
-          setHasActiveSale(data.data.length > 0);
-        } else {
-          setHasActiveSale(false);
-        }
-      } catch (error) {
-        console.error('Failed to check active sales:', error);
-        setHasActiveSale(false);
-      }
-    };
-    
-    checkActiveSales();
-    // Check every 30 seconds for sale updates
-    const interval = setInterval(checkActiveSales, 30000);
-    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -312,8 +262,8 @@ const Header = () => {
                 <Menu className="w-6 h-6 sm:w-5 sm:h-5 text-slate-700" />
               </button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 sm:w-80 overflow-y-auto">
-              <SheetHeader className="border-b pb-6 mb-6 sticky top-0 bg-white z-10">
+            <SheetContent side="left" className="w-72 gap-0 overflow-hidden sm:w-80 supports-[height:100dvh]:h-dvh">
+              <SheetHeader className="shrink-0 border-b bg-white pb-6">
                 <SheetTitle className="flex items-center gap-3 text-slate-900 text-lg font-semibold">
                   <div className="p-2  rounded-full">
                     <Image
@@ -328,285 +278,290 @@ const Header = () => {
                 </SheetTitle>
               </SheetHeader>
 
-              {/* Mobile Navigation Links */}
-              <div className="space-y-3 px-2">
-                {(verifiedAdmin || isOrderAdmin ? adminLinks : navLinks).map((link) => (
-                  <Link
-                    key={link.name}
-                    href={link.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={cn(
-                      'relative block px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-100 hover:translate-x-1',
-                      {
-                        'bg-slate-100 font-semibold': pathname === link.href,
-                      },
-                      link.name === 'Sale' 
-                        ? ('className' in link ? link.className : 'text-slate-800')
-                        : 'text-slate-800'
-                    )}
-                  >
-                    {link.name}
-                    {link.name=='Sale' && hasActiveSale && (
-                      <Image
-                        src="/sales.png"
-                        alt="Sale"
-                        width={20}
-                        height={20}
-                        className="absolute top-2 right-2 object-contain transform rotate-12"
-                      />
-                    )}
-                  </Link>
-                ))}
-              </div>
-
-              {/* Mobile Actions */}
-              <div className="mt-8 pt-6 border-t space-y-3 px-2">
-                <button
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-800 hover:bg-slate-100 transition-all duration-200 hover:translate-x-1"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    router.push('/search');
-                  }}
-                >
-                  <div className="p-1 bg-[var(--color-logo)]/10 rounded-lg">
-                    <Search size={18} />
-                  </div>
-                  Search Products
-                </button>
-
-                {!(verifiedAdmin || isOrderAdmin) && (
-                  <>
-                    <button
-                      onClick={() => setMobileCartOpen(!mobileCartOpen)}
-                      className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-800 hover:bg-slate-100 transition-all duration-200 hover:translate-x-1"
+              <ScrollArea
+                data-lenis-prevent
+                className="min-h-0 flex-1 pt-6 [&_[data-slot=scroll-area-scrollbar]]:hidden [&_[data-slot=scroll-area-viewport]]:overscroll-contain"
+              >
+                {/* Mobile Navigation Links */}
+                <div className="space-y-3 px-2">
+                  {(verifiedAdmin || isOrderAdmin ? adminLinks : navLinks).map((link) => (
+                    <Link
+                      key={link.name}
+                      href={link.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={cn(
+                        'relative block px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-100 hover:translate-x-1',
+                        {
+                          'bg-slate-100 font-semibold': pathname === link.href,
+                        },
+                        link.name === 'Sale'
+                          ? ('className' in link ? link.className : 'text-slate-800')
+                          : 'text-slate-800'
+                      )}
                     >
-                      <div className="p-1 bg-[var(--color-logo)]/10 rounded-lg relative">
-                        <Handbag size={18} />
-                        {getTotalItems() > 0 && (
-                          <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                            {getTotalItems()}
-                          </span>
-                        )}
-                      </div>
-                      Shopping Cart
-                    </button>
+                      {link.name}
+                      {link.name=='Sale' && hasActiveSale && (
+                        <Image
+                          src="/sales.png"
+                          alt="Sale"
+                          width={20}
+                          height={20}
+                          className="absolute top-2 right-2 object-contain transform rotate-12"
+                        />
+                      )}
+                    </Link>
+                  ))}
+                </div>
 
-                    {/* Mobile Cart Dropdown */}
-                    {mobileCartOpen && (
-                      <div className="mt-2 p-3  rounded-lg border w-full max-w-full overflow-hidden">
-                        <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
-                          {cartItems.length === 0 ? (
-                            <p className="text-center py-4 text-gray-500">Your cart is empty</p>
-                          ) : (
-                            cartItems.map((item, index) => (
-                              <div
-                                key={`${item._id}-${item.color}-${item.size}-${index}`}
-                                className="flex items-center gap-2 p-2 rounded-lg hover:bg-[var(--color-focus-accent)]/10 w-full overflow-hidden"
-                              >
-                                <Image
-                                  src={getImageUrl(item.image)}
-                                  alt={item.name}
-                                  width={40}
-                                  height={40}
-                                  className="rounded object-cover"
-                                />
-                                <div className="flex-1 min-w-0">
-                                  <h4
-                                    className="font-medium text-sm truncate text-[var(--color-main-text)]"
-                                  >
-                                    {item.name}
-                                  </h4>
-                                  <p className="text-xs text-[var(--color-logo)]">
-                                    Rs. {item.price.toLocaleString()} x {item.quantity}
-                                  </p>
-                                </div>
-                                <button
-                                  onClick={() => removeFromCart(item._id)}
-                                  className="p-1 hover:bg-red-100 rounded"
-                                >
-                                  <Trash2 size={14} className="text-red-500" />
-                                </button>
-                              </div>
-                            ))
+                {/* Mobile Actions */}
+                <div className="mt-8 pt-6 border-t space-y-3 px-2">
+                  <button
+                    className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-800 hover:bg-slate-100 transition-all duration-200 hover:translate-x-1"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      router.push('/search');
+                    }}
+                  >
+                    <div className="p-1 bg-[var(--color-logo)]/10 rounded-lg">
+                      <Search size={18} />
+                    </div>
+                    Search Products
+                  </button>
+
+                  {!(verifiedAdmin || isOrderAdmin) && (
+                    <>
+                      <button
+                        onClick={() => setMobileCartOpen(!mobileCartOpen)}
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-800 hover:bg-slate-100 transition-all duration-200 hover:translate-x-1"
+                      >
+                        <div className="p-1 bg-[var(--color-logo)]/10 rounded-lg relative">
+                          <Handbag size={18} />
+                          {getTotalItems() > 0 && (
+                            <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
+                              {getTotalItems()}
+                            </span>
                           )}
                         </div>
+                        Shopping Cart
+                      </button>
 
-                        {cartItems.length > 0 && (
-                          <>
-                            <div className="border-t pt-3 mt-3">
-                              <div className="flex justify-between items-center mb-3">
-                                <span className="font-semibold text-[var(--color-main-text)]">
-                                  Total:
-                                </span>
-                                <span className="font-bold text-lg text-[var(--color-logo)]">
-                                  Rs. {getTotalPrice().toLocaleString()}
-                                </span>
-                              </div>
-                              <button
-                                onClick={() => {
-                                  if (!user) {
-                                    setMobileMenuOpen(false);
-                                    router.push('/login');
-                                    return;
-                                  }
-                                  setMobileMenuOpen(false);
-                                  router.push('/order/generate');
-                                }}
-                                className="w-full py-2 px-4 rounded-lg text-center transition-colors duration-200 bg-[var(--color-logo)] text-primary-foreground hover:bg-[var(--color-brand-hover)]"
-                              >
-                                Pay Now
-                              </button>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {user ? (
-                  <>
-                    <DropdownMenu open={profileOpen} onOpenChange={setProfileOpen}>
-                      <DropdownMenuTrigger asChild>
-                        <button
-                          className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-slate-800 
-      hover:bg-slate-100"
-                        >
-                          <div className="flex items-center gap-3">
-                            <Avatar className="size-9">
-                              <AvatarImage
-                                src={user?.image || ''}
-                                alt={user?.name || 'user picture'}
-                              />
-                              <AvatarFallback className="uppercase bg-muted-foreground text-muted">
-                                {user?.name
-                                  ?.split(' ')
-                                  .map((name) => name[0])
-                                  .join('')}
-                              </AvatarFallback>
-                            </Avatar>
-                            My Profile
+                      {/* Mobile Cart Dropdown */}
+                      {mobileCartOpen && (
+                        <div className="mt-2 p-3  rounded-lg border w-full max-w-full overflow-hidden">
+                          <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
+                            {cartItems.length === 0 ? (
+                              <p className="text-center py-4 text-gray-500">Your cart is empty</p>
+                            ) : (
+                              cartItems.map((item, index) => (
+                                <div
+                                  key={`${item._id}-${item.color}-${item.size}-${index}`}
+                                  className="flex items-center gap-2 p-2 rounded-lg hover:bg-[var(--color-focus-accent)]/10 w-full overflow-hidden"
+                                >
+                                  <Image
+                                    src={getImageUrl(item.image)}
+                                    alt={item.name}
+                                    width={40}
+                                    height={40}
+                                    className="rounded object-cover"
+                                  />
+                                  <div className="flex-1 min-w-0">
+                                    <h4
+                                      className="font-medium text-sm truncate text-[var(--color-main-text)]"
+                                    >
+                                      {item.name}
+                                    </h4>
+                                    <p className="text-xs text-[var(--color-logo)]">
+                                      Rs. {item.price.toLocaleString()} x {item.quantity}
+                                    </p>
+                                  </div>
+                                  <button
+                                    onClick={() => removeFromCart(item._id)}
+                                    className="p-1 hover:bg-red-100 rounded"
+                                  >
+                                    <Trash2 size={14} className="text-red-500" />
+                                  </button>
+                                </div>
+                              ))
+                            )}
                           </div>
 
-                          {/* Chevron icon */}
-                          {profileOpen ? (
-                            <ChevronUp size={18} className="text-slate-600" />
-                          ) : (
-                            <ChevronDown size={18} className="text-slate-600" />
+                          {cartItems.length > 0 && (
+                            <>
+                              <div className="border-t pt-3 mt-3">
+                                <div className="flex justify-between items-center mb-3">
+                                  <span className="font-semibold text-[var(--color-main-text)]">
+                                    Total:
+                                  </span>
+                                  <span className="font-bold text-lg text-[var(--color-logo)]">
+                                    Rs. {getTotalPrice().toLocaleString()}
+                                  </span>
+                                </div>
+                                <button
+                                  onClick={() => {
+                                    if (!user) {
+                                      setMobileMenuOpen(false);
+                                      router.push('/login');
+                                      return;
+                                    }
+                                    setMobileMenuOpen(false);
+                                    router.push('/order/generate');
+                                  }}
+                                  className="w-full py-2 px-4 rounded-lg text-center transition-colors duration-200 bg-[var(--color-logo)] text-primary-foreground hover:bg-[var(--color-brand-hover)]"
+                                >
+                                  Pay Now
+                                </button>
+                              </div>
+                            </>
                           )}
-                        </button>
-                      </DropdownMenuTrigger>
-
-                      <DropdownMenuContent
-                        align="start"
-                        className="w-64 p-2 bg-white rounded-xl shadow-lg"
-                        sideOffset={8}
-                      >
-                        <div className="px-3 py-2">
-                          <p className="text-sm font-medium">Welcome {user?.name || 'User'}</p>
-                          <p className="text-xs text-gray-500 truncate">{user?.email}</p>
                         </div>
+                      )}
+                    </>
+                  )}
 
-                        <DropdownMenuSeparator />
-
-                        {/* Profile Links */}
-                        <DropdownMenuItem asChild>
-                          <Link
-                            href={verifiedAdmin ? '/profile/edit' : '/profile'}
-                            onClick={() => setMobileMenuOpen(false)}
-                            className="flex items-center gap-2 w-full transition-none px-2 py-2 rounded-md"
+                  {user ? (
+                    <>
+                      <DropdownMenu open={profileOpen} onOpenChange={setProfileOpen}>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-slate-800
+        hover:bg-slate-100"
                           >
-                            <UserRound size={16} />
-                            Profile
-                          </Link>
-                        </DropdownMenuItem>
+                            <div className="flex items-center gap-3">
+                              <Avatar className="size-9">
+                                <AvatarImage
+                                  src={user?.image || ''}
+                                  alt={user?.name || 'user picture'}
+                                />
+                                <AvatarFallback className="uppercase bg-muted-foreground text-muted">
+                                  {user?.name
+                                    ?.split(' ')
+                                    .map((name) => name[0])
+                                    .join('')}
+                                </AvatarFallback>
+                              </Avatar>
+                              My Profile
+                            </div>
 
-                        <DropdownMenuItem asChild>
-                          <Link
-                            href="/profile/edit"
-                            onClick={() => setMobileMenuOpen(false)}
-                            className="flex items-center gap-2 w-full px-2 py-2 rounded-md"
-                          >
-                            <Edit size={16} />
-                            Edit Profile
-                          </Link>
-                        </DropdownMenuItem>
+                            {/* Chevron icon */}
+                            {profileOpen ? (
+                              <ChevronUp size={18} className="text-slate-600" />
+                            ) : (
+                              <ChevronDown size={18} className="text-slate-600" />
+                            )}
+                          </button>
+                        </DropdownMenuTrigger>
 
-                        {!(verifiedAdmin || isOrderAdmin) && (
-                          <>
-                            <DropdownMenuItem asChild>
-                              <Link
-                                href="/profile/orders"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="flex items-center gap-2 w-full px-2 py-2 rounded-md"
-                              >
-                                <Clock size={16} />
-                                Orders
-                              </Link>
-                            </DropdownMenuItem>
+                        <DropdownMenuContent
+                          align="start"
+                          className="w-64 p-2 bg-white rounded-xl shadow-lg"
+                          sideOffset={8}
+                        >
+                          <div className="px-3 py-2">
+                            <p className="text-sm font-medium">Welcome {user?.name || 'User'}</p>
+                            <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+                          </div>
 
-                            <DropdownMenuItem asChild>
-                              <Link
-                                href="/profile/wishlist"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="flex items-center gap-2 w-full px-2 py-2 rounded-md"
-                              >
-                                <Star size={16} />
-                                Wishlist
-                              </Link>
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                          <DropdownMenuSeparator />
 
-                    <button
-                      onClick={async () => {
-                        try {
-                          // Use the signOut function from auth context
-                          const { signOut } = await import('next-auth/react');
-                          await signOut({ redirect: false });
+                          {/* Profile Links */}
+                          <DropdownMenuItem asChild>
+                            <Link
+                              href={verifiedAdmin ? '/profile/edit' : '/profile'}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className="flex items-center gap-2 w-full transition-none px-2 py-2 rounded-md"
+                            >
+                              <UserRound size={16} />
+                              Profile
+                            </Link>
+                          </DropdownMenuItem>
 
-                          // Clear all localStorage data
-                          localStorage.clear();
-                          sessionStorage.clear();
+                          <DropdownMenuItem asChild>
+                            <Link
+                              href="/profile/edit"
+                              onClick={() => setMobileMenuOpen(false)}
+                              className="flex items-center gap-2 w-full px-2 py-2 rounded-md"
+                            >
+                              <Edit size={16} />
+                              Edit Profile
+                            </Link>
+                          </DropdownMenuItem>
 
-                          // Redirect to home page
-                          window.location.href = '/';
-                        } catch (error) {
-                          console.error('Logout error:', error);
-                          // Fallback: clear storage and redirect
-                          localStorage.clear();
-                          sessionStorage.clear();
-                          window.location.href = '/';
-                        }
-                      }}
+                          {!(verifiedAdmin || isOrderAdmin) && (
+                            <>
+                              <DropdownMenuItem asChild>
+                                <Link
+                                  href="/profile/orders"
+                                  onClick={() => setMobileMenuOpen(false)}
+                                  className="flex items-center gap-2 w-full px-2 py-2 rounded-md"
+                                >
+                                  <Clock size={16} />
+                                  Orders
+                                </Link>
+                              </DropdownMenuItem>
+
+                              <DropdownMenuItem asChild>
+                                <Link
+                                  href="/profile/wishlist"
+                                  onClick={() => setMobileMenuOpen(false)}
+                                  className="flex items-center gap-2 w-full px-2 py-2 rounded-md"
+                                >
+                                  <Star size={16} />
+                                  Wishlist
+                                </Link>
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+
+                      <button
+                        onClick={async () => {
+                          try {
+                            // Use the signOut function from auth context
+                            const { signOut } = await import('next-auth/react');
+                            await signOut({ redirect: false });
+
+                            // Clear all localStorage data
+                            localStorage.clear();
+                            sessionStorage.clear();
+
+                            // Redirect to home page
+                            window.location.href = '/';
+                          } catch (error) {
+                            console.error('Logout error:', error);
+                            // Fallback: clear storage and redirect
+                            localStorage.clear();
+                            sessionStorage.clear();
+                            window.location.href = '/';
+                          }
+                        }}
+                        className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-800 hover:bg-slate-100 transition-all duration-200 hover:translate-x-1"
+                      >
+                        <div className="p-1 bg-[var(--color-logo)]/10 rounded-lg">
+                          <LogOut size={18} />
+                        </div>
+                        Logout
+                      </button>
+                    </>
+                  ) : (
+                    <Link
+                      href="/login"
+                      onClick={() => setMobileMenuOpen(false)}
                       className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-800 hover:bg-slate-100 transition-all duration-200 hover:translate-x-1"
                     >
                       <div className="p-1 bg-[var(--color-logo)]/10 rounded-lg">
-                        <LogOut size={18} />
+                        <UserRound size={18} />
                       </div>
-                      Logout
-                    </button>
-                  </>
-                ) : (
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-800 hover:bg-slate-100 transition-all duration-200 hover:translate-x-1"
-                  >
-                    <div className="p-1 bg-[var(--color-logo)]/10 rounded-lg">
-                      <UserRound size={18} />
-                    </div>
-                    Sign In
-                  </Link>
-                )}
-              </div>
+                      Sign In
+                    </Link>
+                  )}
+                </div>
 
-              {/* Footer */}
-              <div className="mt-8 pt-6 border-t px-4 mb-6">
-                <p className="text-slate-500 text-sm text-center">Axion Lights</p>
-              </div>
+                {/* Footer */}
+                <div className="mt-8 pt-6 border-t px-4 mb-6">
+                  <p className="text-slate-500 text-sm text-center">Axion Lights</p>
+                </div>
+              </ScrollArea>
             </SheetContent>
           </Sheet>
         </nav>

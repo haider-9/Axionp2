@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { ShoppingCart, Star } from 'lucide-react';
+import { getProductCardPriceRange, type ProductCardPriceRange } from '@/lib/productCardPrice';
 import { getImageUrl } from '@/lib/utils';
 import Link from 'next/link';
 import { Button } from './ui/button';
@@ -75,6 +76,7 @@ interface ProductCardProps {
   inStock?: boolean;
   saleEndsAt?: string;
   variants?: Variant[];
+  priceRange?: ProductCardPriceRange;
   onQuickView?: () => void;
   onAddToCart?: () => void;
   hideActions?: boolean;
@@ -99,6 +101,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   rating = 0,
   numReviews = 0,
   variants,
+  priceRange: suppliedPriceRange,
   onQuickView,
   hideActions = false,
 }) => {
@@ -108,69 +111,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   // Normalize images to always be an array
   const images = Array.isArray(img) ? img : [img];
 
-  // Calculate price range from all nested variants
-  const getPriceRange = () => {
-    // If no variants, return base price (even if 0)
-    if (!variants || variants.length === 0) {
-      return { min: price || 0, max: price || 0, hasRange: false };
-    }
-
-    const allPrices: number[] = [];
-
-    const collectPrices = (basePrice: number, options: unknown[]) => {
-      options.forEach((option) => {
-        // @ts-expect-error: option is unknown, but we know its shape
-        const currentPrice = (option.priceModifier || 0);
-        let hasChildren = false;
-
-        // @ts-expect-error: option is unknown, but we know its shape
-        if (option.subVariants?.length > 0) {
-          hasChildren = true;
-          // @ts-expect-error: option is unknown, but we know its shape
-          option.subVariants.forEach((subVariant) =>
-            collectPrices(currentPrice, subVariant.options || []),
-          );
-        }
-
-        // @ts-expect-error: option is unknown, but we know its shape
-        if (option.subSubVariants?.length > 0) {
-          hasChildren = true;
-          // @ts-expect-error: option is unknown, but we know its shape
-          option.subSubVariants.forEach((subSubVariant) =>
-            collectPrices(currentPrice, subSubVariant.options || []),
-          );
-        }
-
-        if (!hasChildren) {
-          allPrices.push(currentPrice);
-        }
-      });
-    };
-
-    variants.forEach((variant) => {
-      collectPrices(price || 0, variant.options || []);
-    });
-
-    if (allPrices.length === 0) {
-      return { min: price || 0, max: price || 0, hasRange: false };
-    }
-
-    const uniquePrices = [...new Set(allPrices)].filter((p) => p >= 0);
-    if (uniquePrices.length === 0) {
-      return { min: price || 0, max: price || 0, hasRange: false };
-    }
-
-    const minPrice = Math.min(...uniquePrices);
-    const maxPrice = Math.max(...uniquePrices);
-
-    return {
-      min: minPrice,
-      max: maxPrice,
-      hasRange: minPrice !== maxPrice,
-    };
-  };
-
-  const priceRange = getPriceRange();
+  const priceRange = suppliedPriceRange ?? getProductCardPriceRange(price, variants);
   const [isProductOnSale, setIsProductOnSale] = useState(false);
 
   useEffect(() => {

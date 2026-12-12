@@ -248,9 +248,6 @@ Please provide me with a detailed quote. Thank you!`,
     comment: '',
     images: [],
   });
-  const [userData, setUserData] = useState<{
-    id: string; name: string; email: string; image?: string;
-  } | null>(null);
   const [selectedReview, setSelectedReview] = useState<ReviewType | null>(null);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
 
@@ -259,24 +256,6 @@ Please provide me with a detailed quote. Thank you!`,
   const [saleName, setSaleName] = useState<string | null>(null);
   const [saleEndsAt, setSaleEndsAt] = useState<string | null>(null);
   const [saleTimeLeft, setSaleTimeLeft] = useState<string | null>(null);
-
-  // ─── Load user data from localStorage ────────────────────────────────────────
-  useEffect(() => {
-    const storedUserData = localStorage.getItem('userData');
-    if (storedUserData) {
-      try {
-        const parsed = JSON.parse(storedUserData);
-        setUserData({
-          id: parsed.id || '1',
-          name: parsed.name || 'Anonymous User',
-          email: parsed.email || 'user@example.com',
-          image: parsed.image || '',
-        });
-      } catch (error) {
-        console.error('Error parsing user data:', error);
-      }
-    }
-  }, []);
 
   // ─── Note: Reviews are now included in the initial product data via SSR ─────
   // No need to fetch reviews separately - they're calculated in the product API
@@ -808,7 +787,7 @@ Please provide me with a detailed quote. Thank you!`,
                 </Button>
                 <Button
                   variant="outline"
-                  disabled={Boolean(user?.isAdmin || user?.role === 'order admin' || user?.role === 'admin' || !userData)}
+                  disabled={Boolean(user?.isAdmin || user?.role === 'order admin' || user?.role === 'admin' || !user)}
                   onClick={async (e: React.MouseEvent) => {
                     e.preventDefault();
                     const wishlistItem: WishlistItemType = {

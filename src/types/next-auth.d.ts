@@ -8,6 +8,7 @@ declare module 'next-auth' {
       isOrderAdmin?: boolean;
       role?: 'user' | 'admin' | 'order admin' | 'dev admin';
       address?: string | null;
+      phone?: string | null;
     } & DefaultSession['user'];
   }
 
@@ -20,6 +21,7 @@ declare module 'next-auth' {
     isAdmin?: boolean;
     isOrderAdmin?: boolean;
     address?: string | null;
+    phone?: string | null;
   }
 }
 
@@ -33,5 +35,6 @@ declare module 'next-auth/jwt' {
     isAdmin: boolean;
     isOrderAdmin?: boolean;
     address?: string | null;
+    phone?: string | null;
   }
 }

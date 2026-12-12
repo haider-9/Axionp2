@@ -18,11 +18,14 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Axion Lights Pakistan | LED Lights for Home & Projects',
-  description: 'Shop premium LED lights in Pakistan: strip lights, fiber optic star ceilings, solar, outdoor and architectural lighting. Fast delivery across Pakistan.',
-  keywords: 'LED lights Pakistan, Axion Lights, lighting solutions Pakistan, indoor lighting Pakistan, outdoor lights Pakistan, LED strip lights Pakistan, fiber optic star ceiling Pakistan, solar lights Pakistan, buy LED lights online Pakistan',
+  description:
+    'Shop premium LED lights in Pakistan: strip lights, fiber optic star ceilings, solar, outdoor and architectural lighting. Fast delivery across Pakistan.',
+  keywords:
+    'LED lights Pakistan, Axion Lights, lighting solutions Pakistan, indoor lighting Pakistan, outdoor lights Pakistan, LED strip lights Pakistan, fiber optic star ceiling Pakistan, solar lights Pakistan, buy LED lights online Pakistan',
   openGraph: {
     title: 'Axion Lights Pakistan | Premium LED Lighting',
-    description: 'Indoor, outdoor, solar and architectural LED lighting for modern homes, offices and projects across Pakistan.',
+    description:
+      'Indoor, outdoor, solar and architectural LED lighting for modern homes, offices and projects across Pakistan.',
     type: 'website',
     locale: 'en_US',
     url: 'https://axionlights.com',
@@ -39,7 +42,8 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Axion Lights Pakistan | Premium LED Lighting',
-    description: 'Indoor, outdoor, solar and architectural LED lighting for modern homes, offices and projects across Pakistan.',
+    description:
+      'Indoor, outdoor, solar and architectural LED lighting for modern homes, offices and projects across Pakistan.',
     images: ['/Logo.png'],
   },
   icons: {
@@ -53,7 +57,7 @@ export default function App() {
   return (
     <>
       <SalePopup />
-        <HeroSection />
+      <HeroSection />
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
         <ExploreSection />
         <Collections />
@@ -64,15 +68,13 @@ export default function App() {
       <ClientsMarquee />
       <HowItWorksSection />
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
-
         <BulkOrder />
       </div>
       <BlogSection />
       {/* <TeamSection /> */}
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
         <NewsletterSection />
-                  {/* <SaleDialog /> */}
-        
+        {/* <SaleDialog /> */}
       </div>
     </>
   );

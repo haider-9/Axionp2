@@ -11,20 +11,11 @@ import { UserPlus, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { OtpVerificationDialog } from '@/components/auth/OtpVerificationDialog';
 
-interface UserData {
-  id?: string;
-  name?: string;
-  email?: string;
-  role?: string;
-  image?: string;
-  address?: string | null;
-  phone?: string | null;
-}
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [user, setUser] = useState<UserData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, loading: isLoading } = useAuth();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -41,21 +32,6 @@ export default function RegisterPage() {
   const [otpEmail, setOtpEmail] = useState('');
   const [otpVerified, setOtpVerified] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
-
-  // Load user data from localStorage
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const userData = localStorage.getItem('userData');
-      if (userData) {
-        try {
-          setUser(JSON.parse(userData));
-        } catch (e) {
-          console.error('Failed to parse user data', e);
-        }
-      }
-      setIsLoading(false);
-    }
-  }, []);
 
   // Redirect if user is not a dev admin
   useEffect(() => {

@@ -1,5 +1,7 @@
 'use client';
 
+import { invalidateProfileOrders } from '@/hooks/useProfileOrders';
+
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -196,6 +198,7 @@ const OrderGeneratePage = () => {
       if (result.quote) setQuote(result.quote);
       if (!result.success) throw new Error(result.error);
 
+      invalidateProfileOrders(user?.id);
       setOrderNumber(result.data.orderId);
       setOrderId(result.data._id);
       setPaymentMethod(result.data.paymentMethod === 'easypaisa' ? 'easypaisa' : 'bank');

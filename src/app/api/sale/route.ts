@@ -13,9 +13,11 @@ export async function GET(request: NextRequest) {
     const now = new Date();
 
     if (mode === 'all') {
-      const sales = await Sale.find({ active: true, endsAt: { $gt: now } })
-        .sort({ createdAt: -1 })
-        .lean();
+      const query = Sale.find({ active: true, endsAt: { $gt: now } }).sort({ createdAt: -1 });
+      if (searchParams.get('view') === 'summary') {
+        query.select('name active endsAt discountPercent productIds categorySlugs');
+      }
+      const sales = await query.lean();
       return NextResponse.json({ success: true, data: sales });
     }
 

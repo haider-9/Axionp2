@@ -1,5 +1,6 @@
 'use client';
 
+import { useActiveSales, type ActiveSale } from '@/contexts/ActiveSalesContext';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,19 +23,9 @@ interface Product {
   category?: { name: string; slug: string } | null;
 }
 
-interface SaleConfig {
-  _id: string;
-  name: string;
-  productIds?: string[];
-  categorySlugs?: string[];
-  endsAt: string;
-  active: boolean;
-  discountPercent?: number;
-}
-
 export default function SaleManagement() {
   const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [sales, setSales] = useState<SaleConfig[]>([]);
+  const { sales, loading: salesLoading, refresh } = useActiveSales();
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -52,10 +43,9 @@ export default function SaleManagement() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [pr, sr] = await Promise.all([fetch('/api/products'), fetch('/api/sale?mode=all')]);
-      const [pj, sj] = await Promise.all([pr.json(), sr.json()]);
-      if (pj.success) setAllProducts(pj.data || []);
-      if (sj.success) setSales(sj.data || []);
+      const response = await fetch('/api/products');
+      const result = await response.json();
+      if (result.success) setAllProducts(result.data || []);
     } catch { toast.error('Failed to load data'); }
     finally { setLoading(false); }
   }, []);
@@ -87,7 +77,7 @@ export default function SaleManagement() {
 
   const openCreate = () => { resetForm(); setDialogOpen(true); };
 
-  const openEdit = (sale: SaleConfig) => {
+  const openEdit = (sale: ActiveSale) => {
     setIsEditing(true); setEditingSaleId(sale._id); setName(sale.name);
     setDiscountPercent(sale.discountPercent || 0);
     setEndsAt(sale.endsAt ? new Date(sale.endsAt) : undefined);
@@ -122,7 +112,7 @@ export default function SaleManagement() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || 'Failed');
-      await fetchData(); setDialogOpen(false); resetForm(); return json;
+      await refresh(); setDialogOpen(false); resetForm(); return json;
     })();
     toast.promise(promise, {
       loading: isEditing ? 'Updating...' : 'Creating...',
@@ -141,7 +131,7 @@ export default function SaleManagement() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || 'Failed');
-      await fetchData(); setDeleteDialogOpen(false); setSaleToDelete(null); return json;
+      await refresh(); setDeleteDialogOpen(false); setSaleToDelete(null); return json;
     })();
     toast.promise(promise, { loading: 'Deleting...', success: 'Deleted!', error: (e) => e?.message || 'Failed' });
   };
@@ -163,7 +153,7 @@ export default function SaleManagement() {
       <Card>
         <CardContent className="p-4 md:p-6">
           <h3 className="text-lg font-semibold mb-4">Active Sales <span className="text-sm font-normal text-gray-500">({sales.length})</span></h3>
-          {loading ? <Loading /> : sales.length === 0 ? (
+          {loading || salesLoading ? <Loading /> : sales.length === 0 ? (
             <div className="text-center py-12 text-gray-500">
               <Tag className="w-12 h-12 mx-auto mb-4 text-gray-300" />
               <p className="font-medium">No active sales</p>

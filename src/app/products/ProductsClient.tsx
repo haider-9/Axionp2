@@ -15,8 +15,9 @@ import {
   SelectItem,
 } from '@/components/ui/select';
 import Loading from '@/loading';
+import { useActiveSales, type ActiveSale } from '@/contexts/ActiveSalesContext';
 import { Package } from 'lucide-react';
-import type { Product, Category, SaleData, Filters } from '@/types/product';
+import type { Product, Category, Filters } from '@/types/product';
 
 // Dynamic import for QuickView - only loads when needed
 const QuickView = dynamic(() => import('@/components/QuickView'), {
@@ -77,22 +78,7 @@ export default function ProductsClient({
 
   const itemsPerPage = 12;
 
-  const [sales, setSales] = useState<SaleData[]>([]);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/sale?mode=all', { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) return;
-        const result = await response.json();
-        if (!controller.signal.aborted && result.success && Array.isArray(result.data)) {
-          setSales(result.data.filter((sale: SaleData) => sale.active));
-        }
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) console.error('Error fetching sale:', error);
-      });
-    return () => controller.abort();
-  }, []);
+  const { sales } = useActiveSales();
 
   const useInitialProducts =
     currentPage === initialPage &&
@@ -147,7 +133,7 @@ export default function ProductsClient({
   const sortedProducts = useMemo(() => {
     const visibleProducts = useInitialProducts ? initialProducts : products;
     const sorted = visibleProducts.map((product) => {
-      const best = sales.reduce<SaleData | undefined>((current, sale) => {
+      const best = sales.reduce<ActiveSale | undefined>((current, sale) => {
         const applies = sale.productIds?.includes(String(product._id)) ||
           sale.categorySlugs?.includes(product.category?.slug || '');
         return applies && (!current || sale.discountPercent > current.discountPercent)

@@ -1,38 +1,27 @@
-'use client';
-
 import { ArrowRight } from "lucide-react";
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 const HeroSection = () => {
+  const common = { alt: '', fill: true, sizes: '100vw', quality: 85 };
+  const { props: mobile } = getImageProps({ ...common, src: '/mobile hero.webp' });
+  const { props: desktop } = getImageProps({
+    ...common,
+    src: '/desktop hero section new.webp',
+    loading: 'eager',
+    fetchPriority: 'high',
+    className: 'object-cover object-center',
+  });
+
   return (
     <section className="relative flex items-center justify-start h-[70vh] sm:h-[95vh] w-full overflow-hidden">
-      {/* Mobile Background */}
-      <div className="absolute inset-0 w-full h-full -z-10 block sm:hidden">
-        <Image
-          src='/mobile hero.webp'
-          alt="Hero Background"
-          fill
-          priority
-          quality={85}
-          sizes="(max-width: 639px) 100vw, 1px"
-          style={{ objectFit: 'cover', objectPosition: 'center center' }}
-        />
-      </div>
-
-      {/* Desktop Background */}
-      <div className="absolute inset-0 w-full h-full -z-10 hidden sm:block">
-        <Image
-          src='/desktop hero section new.webp'
-          alt="Hero Background"
-          fill
-          priority
-          quality={85}
-          sizes="(min-width: 640px) 100vw, 1px"
-          style={{ objectFit: 'cover', objectPosition: 'center center' }}
-        />
-      </div>
+      <link rel="preload" as="image" media="(max-width: 639.98px)" imageSrcSet={mobile.srcSet} imageSizes={mobile.sizes} fetchPriority="high" />
+      <link rel="preload" as="image" media="(min-width: 640px)" imageSrcSet={desktop.srcSet} imageSizes={desktop.sizes} fetchPriority="high" />
+      <picture className="absolute inset-0 -z-10">
+        <source media="(max-width: 639.98px)" srcSet={mobile.srcSet} sizes={mobile.sizes} />
+        <img {...desktop} alt="" />
+      </picture>
 
       {/* Left-side dark overlay — 12% opacity */}
       <div

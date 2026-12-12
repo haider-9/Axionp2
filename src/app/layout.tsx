@@ -7,6 +7,7 @@ import Script from 'next/script';
 import Layout from '@/components/Layout';
 import { Providers } from './providers';
 
+import 'lenis/dist/lenis.css';
 import './globals.css';
 import FloatingIcon from '@/components/FloatingIcon';
 const poppins = Poppins({
@@ -70,7 +71,8 @@ export default function RootLayout({
     name: 'Axion Lights',
     url: 'https://axionlights.com',
     logo: 'https://axionlights.com/Logo.png',
-    description: 'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
+    description:
+      'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
     contactPoint: {
       '@type': 'ContactPoint',
       telephone: '+92-317-4411140',
@@ -121,14 +123,12 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationSchema) }}
         />
-        
+
         <Providers>
           <Layout>{children}</Layout>
         </Providers>
         <FloatingIcon />
-        {process.env.NEXT_PUBLIC_GA_ID && (
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />
-        )}
+        {process.env.NEXT_PUBLIC_GA_ID && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />}
       </body>
     </html>
   );

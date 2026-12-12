@@ -1,3 +1,4 @@
+import { getProductCardPriceRange } from '@/lib/productCardPrice';
 import { sanitizeRichTextField } from '@/lib/sanitizeRichText';
 import { requireAdmin } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
@@ -6,6 +7,7 @@ import dbConnect from '@/lib/db';
 import Product from '@/models/Products';
 import Category from '@/models/Category';
 import Review from '@/models/Review';
+import Sale from '@/models/Sale';
 // Simplified type definitions to avoid deep type instantiation
 interface SimpleVariantOption {
   _id?: string;
@@ -111,6 +113,28 @@ async function withCombinedReviews<T extends { _id: unknown; rating?: number; nu
   });
 }
 
+function escapeRegex(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function toProductCard(product: {
+  _id: unknown;
+  name: string;
+  slug: string;
+  price: number;
+  images?: string[];
+  category?: unknown;
+  rating?: number;
+  numReviews?: number;
+  variants?: SimpleVariant[];
+}) {
+  const { _id, name, slug, price, images, category, rating, numReviews, variants } = product;
+  return {
+    _id, name, slug, price, images, category, rating, numReviews,
+    priceRange: getProductCardPriceRange(price, variants),
+  };
+}
+
 export async function GET(request: NextRequest) {
   try {
     await dbConnect();
@@ -119,8 +143,12 @@ export async function GET(request: NextRequest) {
     const featured = searchParams.get('featured');
     const category = searchParams.get('category');
     const subcategory = searchParams.get('subcategory');
-    const limit = searchParams.get('limit');
-    const page = searchParams.get('page');
+    const cardView = searchParams.get('view') === 'card';
+    const scope = searchParams.get('scope');
+    const searchTerm = (searchParams.get('q') ?? '').slice(0, 120).trim();
+    const terms = searchTerm.split(/\s+/).filter(Boolean).slice(0, 8);
+    const limit = cardView ? String(Math.min(48, Math.max(1, parseInt(searchParams.get('limit') || '', 10) || 12))) : searchParams.get('limit');
+    const page = cardView ? String(Math.min(100_000, Math.max(1, parseInt(searchParams.get('page') || '', 10) || 1))) : searchParams.get('page');
     const idsParam = searchParams.get('ids');
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');
@@ -136,6 +164,8 @@ export async function GET(request: NextRequest) {
         $lte?: number;
       };
       _id?: { $in: string[] };
+      $and?: { $or: Record<string, RegExp | { $in: mongoose.Types.ObjectId[] }>[] }[];
+      $or?: ({ _id: { $in: string[] } } | { category: { $in: mongoose.Types.ObjectId[] } })[];
     } = {};
 
     // If explicit IDs are provided, fetch those products and return early
@@ -188,6 +218,40 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const explicitSaleProductIds = new Set<string>();
+    if (scope === 'active-sales' && !idsParam) {
+      const sales = await Sale.find({ active: true, endsAt: { $gt: new Date() } })
+        .select('productIds categorySlugs').lean<{ productIds?: string[]; categorySlugs?: string[] }[]>();
+      for (const sale of sales) {
+        sale.productIds?.filter(Types.ObjectId.isValid).forEach((id) => explicitSaleProductIds.add(id));
+      }
+      const productIds = [...explicitSaleProductIds];
+      const slugs = [...new Set(sales.flatMap((sale) => sale.categorySlugs ?? []))];
+      const categoryIds = slugs.length ? await Category.distinct('_id', { slug: { $in: slugs } }) : [];
+
+      query.$or = [];
+      if (productIds.length) query.$or.push({ _id: { $in: productIds } });
+      if (categoryIds.length) query.$or.push({ category: { $in: categoryIds } });
+      if (!query.$or.length) return NextResponse.json({ success: true, data: [] });
+    }
+
+    if (cardView && terms.length) {
+      const patterns = terms.map((term) => new RegExp(escapeRegex(term), 'i'));
+      const categories = await Category.find({
+        $or: [{ name: { $in: patterns } }, { slug: { $in: patterns } }],
+      }).select('name slug').lean<{ _id: Types.ObjectId; name: string; slug: string }[]>();
+
+      query.$and = patterns.map((pattern) => {
+        const matches = ['name', 'slug', 'subcategories', 'colors', 'sizes'].map((field) => ({
+          [field]: pattern,
+        }));
+        const categoryIds = categories
+          .filter((item) => pattern.test(item.name) || pattern.test(item.slug))
+          .map((item) => item._id);
+        return { $or: [...matches, { category: { $in: categoryIds } }] };
+      });
+    }
+
     // Price filtering will be done after processing products since prices are in variants
 
     // Filter by featured status if specified
@@ -237,23 +301,65 @@ export async function GET(request: NextRequest) {
       console.log('Converted to display format:', subcategoryPattern);
       
       // Use case-insensitive regex for flexible matching
-      query.subcategories = { $regex: new RegExp(`^${subcategoryPattern}$`, 'i') };
+      query.subcategories = { $regex: new RegExp(`^${escapeRegex(subcategoryPattern)}$`, 'i') };
     }
 
     const pageNumber = Number(page);
     const pageSize = Number(limit);
+    const sortByNameInDatabase = cardView && sortBy === 'name-asc';
+    const sortByRating = cardView && sortBy === 'rating';
     const pageInDatabase =
       Number.isSafeInteger(pageNumber) && pageNumber > 0 &&
       Number.isSafeInteger(pageSize) && pageSize > 0 &&
       Number.isSafeInteger((pageNumber - 1) * pageSize) &&
-      !minPrice && !maxPrice && (!sortBy || sortBy === 'default');
+      !minPrice && !maxPrice && (!sortBy || sortBy === 'default' || sortByNameInDatabase);
+
+    const rankByRelevance = cardView && terms.length > 0 && (!sortBy || sortBy === 'default');
+    const escapedSearch = escapeRegex(searchTerm);
+    const nameMatches = [
+      new RegExp(`^${escapedSearch}$`, 'i'),
+      new RegExp(`^${escapedSearch}`, 'i'),
+      new RegExp(escapedSearch, 'i'),
+    ];
+    const pageOffset = (pageNumber - 1) * pageSize;
+
+    // Rank matching IDs in MongoDB before loading card fields and variants for this page.
+    const rankedIds = rankByRelevance && pageInDatabase
+      ? await Product.aggregate<{ _id: Types.ObjectId }>([
+          { $match: query },
+          { $set: { relevance: { $switch: {
+            branches: nameMatches.map((regex, index) => ({
+              case: { $regexMatch: { input: { $ifNull: ['$name', ''] }, regex } },
+              then: nameMatches.length - index,
+            })),
+            default: 0,
+          } } } },
+          { $sort: { relevance: -1, createdAt: -1, _id: -1 } },
+          { $skip: pageOffset },
+          { $limit: pageSize },
+          { $project: { _id: 1 } },
+        ])
+      : null;
+    const ranks = rankedIds && new Map(rankedIds.map(({ _id }, index) => [String(_id), index]));
+    const nameRank = (name: string) => {
+      const index = nameMatches.findIndex((pattern) => pattern.test(name));
+      return index === -1 ? 0 : nameMatches.length - index;
+    };
+    const sortByRelevance = (a: { _id: unknown; name: string }, b: { _id: unknown; name: string }) => {
+      if (ranks) return (ranks.get(String(a._id)) ?? 0) - (ranks.get(String(b._id)) ?? 0);
+      return nameRank(b.name) - nameRank(a.name);
+    };
 
     const createCatalogQuery = () => {
-      const catalog = Product.find(query)
-        .select('name slug price images featured inStock stock rating numReviews category description variants subcategories')
-        .sort({ createdAt: -1 });
+      const catalog = Product.find(rankedIds ? { _id: { $in: rankedIds.map(({ _id }) => _id) } } : query)
+        .select(cardView
+          ? 'name slug price images rating numReviews category variants'
+          : 'name slug price images featured inStock stock rating numReviews category description variants subcategories')
+        .sort(sortByNameInDatabase ? { name: 1, _id: 1 } : { createdAt: -1, _id: -1 });
 
-      if (pageInDatabase) catalog.skip((pageNumber - 1) * pageSize).limit(pageSize);
+      if (sortByNameInDatabase) catalog.collation({ locale: 'en', strength: 2 });
+
+      if (pageInDatabase && !rankedIds) catalog.skip(pageOffset).limit(pageSize);
       return catalog;
     };
 
@@ -278,6 +384,7 @@ export async function GET(request: NextRequest) {
       // Step 2: Process products to calculate actual prices from variants
       const processedProducts = allProducts.map((product) => {
         const productObj = product.toObject();
+        if (explicitSaleProductIds.has(String(productObj._id))) return productObj;
 
         // Calculate the minimum price from variants
         if (productObj.variants && productObj.variants.length > 0) {
@@ -365,15 +472,15 @@ export async function GET(request: NextRequest) {
         });
 
        
-        filteredProducts.forEach((product, index) => {
-          const price = product.calculatedPrice || product.price;
-          console.log(`${index + 1}. ${product.name} - Rs. ${price}`);
-        });
-        console.log(`==========================================\n`);
       }
 
       // Apply sorting on filtered products
-      if (sortBy && sortBy !== 'default') {
+      if (rankByRelevance) filteredProducts.sort(sortByRelevance);
+      if (sortByRating) {
+        filteredProducts = await withCombinedReviews(filteredProducts);
+        filteredProducts.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      }
+      if (sortBy && sortBy !== 'default' && !sortByNameInDatabase && !sortByRating) {
         filteredProducts.sort((a, b) => {
           const priceA = a.calculatedPrice || a.price;
           const priceB = b.calculatedPrice || b.price;
@@ -409,11 +516,11 @@ export async function GET(request: NextRequest) {
         paginatedProducts = filteredProducts.slice(skip, skip + limitNum);
       }
 
-      paginatedProducts = await withCombinedReviews(paginatedProducts);
+      if (!sortByRating) paginatedProducts = await withCombinedReviews(paginatedProducts);
 
       return NextResponse.json({
         success: true,
-        data: paginatedProducts,
+        data: cardView ? paginatedProducts.map(toProductCard) : paginatedProducts,
         pagination:
           page && limit
             ? {
@@ -432,6 +539,7 @@ export async function GET(request: NextRequest) {
       // Process products to calculate actual prices from variants (same logic as above)
       const processedProducts = allProducts.map((product) => {
         const productObj = product.toObject();
+        if (explicitSaleProductIds.has(String(productObj._id))) return productObj;
 
         if (productObj.variants && productObj.variants.length > 0) {
           let minPrice = Infinity;
@@ -514,13 +622,14 @@ export async function GET(request: NextRequest) {
         });
 
        
-        filteredProducts.forEach((product, index) => {
-          const price = product.calculatedPrice || product.price;
-          console.log(`${index + 1}. ${product.name} - Rs. ${price}`);
-        });
       }
 
-      if (sortBy && sortBy !== 'default') {
+      if (rankByRelevance) filteredProducts.sort(sortByRelevance);
+      if (sortByRating) {
+        filteredProducts = await withCombinedReviews(filteredProducts);
+        filteredProducts.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      }
+      if (sortBy && sortBy !== 'default' && !sortByNameInDatabase && !sortByRating) {
         filteredProducts.sort((a, b) => {
           const priceA = a.calculatedPrice || a.price;
           const priceB = b.calculatedPrice || b.price;
@@ -553,11 +662,11 @@ export async function GET(request: NextRequest) {
         paginatedProducts = filteredProducts.slice(skip, skip + limitNum);
       }
 
-      paginatedProducts = await withCombinedReviews(paginatedProducts);
+      if (!sortByRating) paginatedProducts = await withCombinedReviews(paginatedProducts);
 
       return NextResponse.json({
         success: true,
-        data: paginatedProducts,
+        data: cardView ? paginatedProducts.map(toProductCard) : paginatedProducts,
         warning: 'Fetched without category population due to error',
         pagination:
           page && limit

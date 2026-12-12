@@ -1,3 +1,4 @@
+import { invalidateProfileOrders } from '@/hooks/useProfileOrders';
 import { toast } from 'sonner';
 import { refreshDashboardData } from './actions/dashboard';
 
@@ -335,6 +336,9 @@ class ApiClient {
       const promise = this.request('/orders', {
         method: 'POST',
         body: JSON.stringify(data),
+      }).then((result) => {
+        if (result.success) invalidateProfileOrders();
+        return result;
       });
 
       toast.promise(promise, {
@@ -354,6 +358,7 @@ class ApiClient {
       }).then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data?.error || 'Update failed');
+        invalidateProfileOrders();
         refreshDashboardData()
         return data;
       });
@@ -375,6 +380,7 @@ class ApiClient {
       }).then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data?.error || 'Cancellation failed');
+        invalidateProfileOrders();
         return data;
       });
 

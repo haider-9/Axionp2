@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useActiveSales, type ActiveSale as SaleConfig } from '@/contexts/ActiveSalesContext';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   Dialog,
@@ -17,6 +18,7 @@ import PageHeader from '@/components/PageHeader';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Loading from '@/loading';
 import ProductCard from '@/components/ProductCard';
+import SaleBanner from '@/components/SaleBanner';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
@@ -58,16 +60,6 @@ type Product = {
   sizes: string[];
 };
 
-type SaleConfig = {
-  _id: string;
-  name: string;
-  categorySlugs?: string[];
-  productIds?: string[];
-  endsAt: string;
-  active: boolean;
-  discountPercent?: number;
-};
-
 export default function SalePage() {
   const { user } = useAuth();
   const isAdmin = Boolean(user?.isAdmin);
@@ -85,9 +77,16 @@ export default function SalePage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [saleToDelete, setSaleToDelete] = useState<{ id: string; name: string } | null>(null);
 
-  const [sales, setSales] = useState<SaleConfig[]>([]);
+  const { sales, loading: salesLoading, refresh } = useActiveSales();
   const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedTargets, setLoadedTargets] = useState<string | null>(null);
+  const [productsFailed, setProductsFailed] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const targets = [...new Set(sales.flatMap((sale) => [
+    ...(sale.productIds ?? []).map((id) => `product:${id}`),
+    ...(sale.categorySlugs ?? []).map((slug) => `category:${slug}`),
+  ]))].sort().join(',');
+  const loading = salesLoading || Boolean(targets && loadedTargets !== targets);
   const [quickViewProduct, setQuickViewProduct] = useState<{
     slug: string;
     _id: string;
@@ -172,71 +171,35 @@ export default function SalePage() {
     load();
   }, [isAdmin]);
 
-  // Fetch all active sales and their products
-  const fetchSale = async () => {
-    try {
-      const res = await fetch('/api/sale?mode=all');
-      const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        setSales(json.data);
-
-        // Collect all unique product IDs from all sales
-        const allProductIds = new Set<string>();
-        const allCategorySlugs = new Set<string>();
-
-        json.data.forEach((sale: SaleConfig) => {
-          sale.productIds?.forEach((id) => allProductIds.add(id));
-          sale.categorySlugs?.forEach((slug) => allCategorySlugs.add(slug));
-        });
-
-        // Fetch products by IDs
-        let productsList: Product[] = [];
-        if (allProductIds.size > 0) {
-          const ids = Array.from(allProductIds).join(',');
-          const r = await fetch(`/api/products?ids=${encodeURIComponent(ids)}`);
-          const j = await r.json();
-          if (j.success) productsList = j.data || [];
-        }
-
-        // Fetch products by categories
-        if (allCategorySlugs.size > 0) {
-          const results = await Promise.all(
-            Array.from(allCategorySlugs).map((slug: string) =>
-              fetch(`/api/products?category=${encodeURIComponent(slug)}`).then((r) => r.json()),
-            ),
-          );
-          const categoryProducts: Product[] = results
-            .filter((r) => r?.success)
-            .flatMap((r) => r.data ?? []);
-
-          // Merge with existing products, avoiding duplicates
-          const productMap = new Map(productsList.map((p) => [p._id, p]));
-          categoryProducts.forEach((p) => {
-            if (!productMap.has(p._id)) {
-              productMap.set(p._id, p);
-            }
-          });
-          productsList = Array.from(productMap.values());
-        }
-
-        setProducts(productsList);
-      } else {
-        setSales([]);
-        setProducts([]);
-      }
-    } catch {
-      setSales([]);
-      setProducts([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchSale();
-    const id = setInterval(fetchSale, 30 * 1000); // Refetch after 30s
-    return () => clearInterval(id);
-  }, []);
+    if (!targets) {
+      setProducts([]);
+      setLoadedTargets(null);
+      setProductsFailed(false);
+      return;
+    }
+
+    const request = new AbortController();
+    setProductsFailed(false);
+    fetch('/api/products?scope=active-sales', { signal: request.signal })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok || !result.success || !Array.isArray(result.data)) {
+          throw new Error('Could not load sale products');
+        }
+        if (!request.signal.aborted) setProducts(result.data);
+      })
+      .catch((error) => {
+        if (request.signal.aborted) return;
+        console.error('Could not load sale products', error);
+        setProductsFailed(true);
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setLoadedTargets(targets);
+      });
+
+    return () => request.abort();
+  }, [targets, retryCount]);
 
   // Filter products based on query
   const filteredProducts = useMemo(() => {
@@ -310,7 +273,7 @@ export default function SalePage() {
         }
 
         resetForm();
-        await fetchSale();
+        await refresh();
         setSaleDialogOpen(false);
         return parsed;
       } finally {
@@ -359,7 +322,7 @@ export default function SalePage() {
         throw new Error(parsed?.error || `Failed to delete sale (${res.status})`);
       }
 
-      await fetchSale();
+      await refresh();
       setDeleteDialogOpen(false);
       setSaleToDelete(null);
       return parsed;
@@ -375,33 +338,7 @@ export default function SalePage() {
     <section className="catalog-container py-8">
       <PageHeader title="Sale" />
 
-      {/* Sale Banner */}
-      <div className="w-full mb-6 overflow-hidden rounded-xl">
-        <div className="hidden sm:block w-full">
-          <Image
-            src="/desktop sale banner 12.12.webp"
-            alt="12.12 Mega Sale"
-            width={750}
-            height={213}
-            className="w-full h-auto"
-            sizes="100vw"
-            priority
-          />
-        </div>
-        <div className="block sm:hidden w-full">
-          <Image
-            src="/Mobile Sale Banner 12.12 Sale.webp"
-            alt="12.12 Mega Sale"
-            width={1086}
-            height={1448}
-            className="w-full h-auto"
-            sizes="100vw"
-            priority
-          />
-        </div>
-      </div>
-
-
+      <SaleBanner eager className="block w-full mb-6 overflow-hidden rounded-xl" />
 
       <div className="flex items-center justify-between mb-6">
         {isAdmin && (
@@ -682,7 +619,12 @@ export default function SalePage() {
       <div className="mt-8">
         {loading ? (
           <Loading />
-        ) : products.length === 0 ? (
+        ) : productsFailed && targets ? (
+          <Button variant="outline" onClick={() => {
+            setLoadedTargets(null);
+            setRetryCount((count) => count + 1);
+          }}>Retry loading sale products</Button>
+        ) : !targets || products.length === 0 ? (
           <p className="text-gray-500">No Sales Available this time </p>
         ) : (
           <div className="catalog-grid mt-8 sm:mt-10">
