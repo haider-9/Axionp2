@@ -1,18 +1,17 @@
 'use client';
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Loading from '@/loading';
+import { CreateActions, CreatePage } from '@/components/admin/CreatePage';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { isStaff } from '@/lib/roles';
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -33,13 +32,13 @@ export default function NewBlogPage() {
 
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [loadingState, setLoadingState] = useState(false);
+  const [customCategory, setCustomCategory] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     slug: '',
     content: '',
     description: '',
     category: '',
-    published: false,
     metaTitle: '',
     metaDescription: '',
   });
@@ -69,7 +68,7 @@ export default function NewBlogPage() {
   // 1) Auth check — keep above any early returns
   useEffect(() => {
     if (loading) return;
-    if (user?.role === 'admin' || user?.role==='order admin') {
+    if (isStaff(user?.role)) {
       setIsAuthorized(true);
     } else {
       setIsAuthorized(false);
@@ -199,6 +198,8 @@ export default function NewBlogPage() {
         formDataToSend.append(key, String(value));
       });
 
+      formDataToSend.set('published', 'true');
+
       // Add tags as JSON
       if (tags.length > 0) {
         formDataToSend.append('tags', JSON.stringify(tags));
@@ -246,7 +247,7 @@ export default function NewBlogPage() {
           'success',
           'Blog Published Successfully',
           'Your blog post has been created and published successfully!',
-          () => router.push('/admin/blogs'),
+          () => router.push('/dashboard?tab=blogs'),
         );
       }
     } catch (error) {
@@ -263,75 +264,247 @@ export default function NewBlogPage() {
 
   // Early return comes AFTER all hooks
   if (loading || !isAuthorized) {
-    return <div className="p-8 text-center">Loading...</div>;
+    return <Loading sizeFactor={0.45} />;
   }
 
   return (
-    <div className="min-h-screen bg-white p-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Add Blog</h1>
-          <p className="text-gray-600">Create and publish a new blog post easily</p>
-        </div>
+    <>
+      <CreatePage title="Create blog post" backLabel="Blogs" backHref="/dashboard?tab=blogs">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <Card>
+            <CardHeader><CardTitle>Post details</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label htmlFor="title" className="text-sm font-medium text-gray-700">
+                    Title
+                  </Label>
+                  <Input
+                    id="title"
+                    required
+                    placeholder="Enter blog title"
+                    value={formData.title}
+                    onChange={(e) => handleInputChange('title', e.target.value)}
+                    className="w-full"
+                  />
+                </div>
 
-        <form onSubmit={handleSubmit} className="space-y-8">
-          {/* Blog Information Section */}
-          <div className="space-y-6">
-            <h2 className="text-xl font-semibold text-gray-900">Blog Information</h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="title" className="text-sm font-medium text-gray-700">
-                  Blog Title
-                </Label>
-                <Input
-                  id="title"
-                  required
-                  placeholder="Enter blog title"
-                  value={formData.title}
-                  onChange={(e) => handleInputChange('title', e.target.value)}
-                  className="w-full"
-                />
+                <div className="space-y-2">
+                  <Label htmlFor="slug" className="text-sm font-medium text-gray-700">
+                    URL slug (optional)
+                  </Label>
+                  <Input
+                    id="slug"
+                    placeholder="blog-post-slug"
+                    value={formData.slug}
+                    onChange={(e) => handleInputChange('slug', e.target.value)}
+                    className="w-full"
+                  />
+                </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="slug" className="text-sm font-medium text-gray-700">
-                  Slug (optional)
+                <Label htmlFor="description" className="text-sm font-medium text-gray-700">
+                  Description
                 </Label>
-                <Input
-                  id="slug"
-                  placeholder="blog-post-slug"
-                  value={formData.slug}
-                  onChange={(e) => handleInputChange('slug', e.target.value)}
+                <Textarea
+                  id="description"
+                  rows={3}
+                  placeholder="Brief description of the blog post"
+                  value={formData.description}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value.length <= 300) {
+                      handleInputChange('description', value);
+                    }
+                  }}
                   className="w-full"
+                  maxLength={300}
                 />
+                <p className="text-xs text-muted-foreground">{formData.description.length}/300 characters</p>
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="description" className="text-sm font-medium text-gray-700">
-                Description (Max 300 characters)
-              </Label>
-              <Input
-                id="description"
-                placeholder="Brief description of the blog post"
-                value={formData.description}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value.length <= 300) {
-                    handleInputChange('description', value);
-                  }
-                }}
-                className="w-full"
-                maxLength={300}
+              <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                <div className="space-y-2">
+                  <Label htmlFor="category">Category</Label>
+                  <Select
+                    value={customCategory ? '__custom__' : formData.category || '__none__'}
+                    onValueChange={(value) => {
+                      setCustomCategory(value === '__custom__');
+                      handleInputChange('category', value === '__custom__' || value === '__none__' ? '' : value);
+                    }}
+                  >
+                    <SelectTrigger id="category" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">No category</SelectItem>
+                      <SelectItem value="lighting-design">Lighting Design</SelectItem>
+                      <SelectItem value="interior-lighting">Interior Lighting</SelectItem>
+                      <SelectItem value="outdoor-lighting">Outdoor Lighting</SelectItem>
+                      <SelectItem value="commercial-lighting">Commercial Lighting</SelectItem>
+                      <SelectItem value="residential-lighting">Residential Lighting</SelectItem>
+                      <SelectItem value="smart-lighting">Smart Lighting</SelectItem>
+                      <SelectItem value="led-technology">LED Technology</SelectItem>
+                      <SelectItem value="energy-efficiency">Energy Efficiency</SelectItem>
+                      <SelectItem value="lighting-trends">Lighting Trends</SelectItem>
+                      <SelectItem value="installation-tips">Installation Tips</SelectItem>
+                      <SelectItem value="maintenance">Maintenance</SelectItem>
+                      <SelectItem value="case-studies">Case Studies</SelectItem>
+                      <SelectItem value="__custom__">Custom category</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {customCategory && (
+                    <div className="space-y-2">
+                      <Label htmlFor="custom-category">Custom category name</Label>
+                      <Input
+                        id="custom-category"
+                        value={formData.category}
+                        onChange={(e) => handleInputChange('category', e.target.value)}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="tag-text" className="text-sm font-medium text-gray-700">
+                    Tags
+                  </Label>
+
+                  {/* Tag Input Fields */}
+                  <div className="space-y-3">
+                    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                      <Input
+                        id="tag-text"
+                        placeholder="Tag text"
+                        value={newTag.text}
+                        onChange={(e) => setNewTag({ ...newTag, text: e.target.value })}
+                        className="flex-1"
+                      />
+                      <Input
+                        aria-label="Tag link"
+                        placeholder="Link URL"
+                        value={newTag.link}
+                        onChange={(e) => setNewTag({ ...newTag, link: e.target.value })}
+                        className="flex-1"
+                      />
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          if (newTag.text && newTag.link) {
+                            setTags([...tags, newTag]);
+                            setNewTag({ text: '', link: '' });
+                          }
+                        }}
+                        variant="outline"
+                        disabled={!newTag.text.trim() || !newTag.link.trim()}
+                      >
+                        Add
+                      </Button>
+                    </div>
+
+                    {/* Display Added Tags */}
+                    {tags.length > 0 && (
+                      <div className="flex flex-wrap gap-2 p-3 bg-gray-50 rounded-lg">
+                        {tags.map((tag, index) => (
+                          <div
+                            key={index}
+                            className="inline-flex max-w-full items-center gap-2 px-3 py-1 bg-brand-tint text-brand-strong rounded-full text-sm border border-brand-border"
+                          >
+                            <span>#{tag.text}</span>
+                            <span className="min-w-0 truncate text-xs text-brand" title={tag.link}>{tag.link}</span>
+                            <button
+                              type="button"
+                              aria-label={`Remove tag ${tag.text}`}
+                              onClick={() => setTags(tags.filter((_, i) => i !== index))}
+                              className="hover:text-brand-ink"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-500">Link tags to a product, category, or external page.</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="min-w-0">
+            <CardHeader><CardTitle>Article</CardTitle></CardHeader>
+            <CardContent>
+              <TiptapEditor
+                ref={tiptapRef}
+                content={formData.content}
+                onChange={(content) => handleInputChange('content', content)}
+                onMarkdownChange={setMarkdownContent}
+                placeholder="Write your blog content here..."
               />
-              <p className="text-xs text-gray-500">{formData.description.length}/300 characters</p>
-            </div>
+            </CardContent>
+          </Card>
 
-            {/* SEO Meta Overrides */}
-            <div className="space-y-4 border border-gray-200 rounded-lg p-4">
-              <h3 className="text-sm font-semibold text-gray-700">SEO Meta Overrides <span className="font-normal text-gray-500">(optional)</span></h3>
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <Card>
+              <CardHeader><CardTitle>Cover image</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center bg-muted hover:border-brand-border hover:bg-brand-tint focus-within:ring-2 focus-within:ring-brand transition-colors">
+                  {coverImage ? (
+                    <div className="relative">
+                      <Image
+                        src={coverImage}
+                        alt="Cover image"
+                        width={300}
+                        height={200}
+                        className="mx-auto rounded-lg object-cover"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={removeCoverImage}
+                        className="absolute top-2 right-2"
+                        aria-label="Remove cover image"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <label className="cursor-pointer block">
+                      <CloudUpload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                      <p className="text-sm font-medium">Choose a cover image</p>
+                      <p className="mt-1 text-xs text-muted-foreground">JPG, PNG or WebP up to 5 MB</p>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleCoverImageUpload}
+                        aria-label="Choose a cover image"
+                        className="sr-only"
+                      />
+                    </label>
+                  )}
+                </div>
+
+                <p className="text-xs text-muted-foreground">Recommended size: 1200 × 600 pixels.</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle>Related posts <span className="text-sm font-normal text-muted-foreground">(up to 3)</span></CardTitle></CardHeader>
+              <CardContent>
+                <RelatedBlogSelector
+                  allBlogs={allBlogs}
+                  currentSlug={formData.slug || undefined}
+                  selected={relatedBlogs}
+                  onChange={setRelatedBlogs}
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader><CardTitle>Search appearance <span className="text-sm font-normal text-muted-foreground">(optional)</span></CardTitle></CardHeader>
+            <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="metaTitle" className="text-sm font-medium text-gray-700">
@@ -370,206 +543,12 @@ export default function NewBlogPage() {
                   <p className="text-xs text-gray-500">{formData.metaDescription.length}/160 — leave blank to use the description field</p>
                 </div>
               </div>
-            </div>
+            </CardContent>
+          </Card>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="category" className="text-sm font-medium text-gray-700">
-                  Category
-                </Label>
-                <Select
-                  value={formData.category}
-                  onValueChange={(value) => handleInputChange('category', value)}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select Category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="lighting-design">Lighting Design</SelectItem>
-                    <SelectItem value="interior-lighting">Interior Lighting</SelectItem>
-                    <SelectItem value="outdoor-lighting">Outdoor Lighting</SelectItem>
-                    <SelectItem value="commercial-lighting">Commercial Lighting</SelectItem>
-                    <SelectItem value="residential-lighting">Residential Lighting</SelectItem>
-                    <SelectItem value="smart-lighting">Smart Lighting</SelectItem>
-                    <SelectItem value="led-technology">LED Technology</SelectItem>
-                    <SelectItem value="energy-efficiency">Energy Efficiency</SelectItem>
-                    <SelectItem value="lighting-trends">Lighting Trends</SelectItem>
-                    <SelectItem value="installation-tips">Installation Tips</SelectItem>
-                    <SelectItem value="maintenance">Maintenance</SelectItem>
-                    <SelectItem value="case-studies">Case Studies</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="category" className="text-sm font-medium text-gray-700">
-                  Category
-                </Label>
-                <Input
-                  id="category"
-                  placeholder="e.g., Technology, Design, Business"
-                  value={formData.category}
-                  onChange={(e) => handleInputChange('category', e.target.value)}
-                  className="w-full"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="tags" className="text-sm font-medium text-gray-700">
-                  Tags
-                </Label>
-                
-                {/* Tag Input Fields */}
-                <div className="space-y-3">
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Tag text (e.g., LED Lights)"
-                      value={newTag.text}
-                      onChange={(e) => setNewTag({ ...newTag, text: e.target.value })}
-                      className="flex-1"
-                    />
-                    <Input
-                      placeholder="Tag link (e.g., /products/led)"
-                      value={newTag.link}
-                      onChange={(e) => setNewTag({ ...newTag, link: e.target.value })}
-                      className="flex-1"
-                    />
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        if (newTag.text && newTag.link) {
-                          setTags([...tags, newTag]);
-                          setNewTag({ text: '', link: '' });
-                        }
-                      }}
-                      className="px-4"
-                    >
-                      Add
-                    </Button>
-                  </div>
-                  
-                  {/* Display Added Tags */}
-                  {tags.length > 0 && (
-                    <div className="flex flex-wrap gap-2 p-3 bg-gray-50 rounded-lg">
-                      {tags.map((tag, index) => (
-                        <div
-                          key={index}
-                          className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm border border-blue-200"
-                        >
-                          <span>#{tag.text}</span>
-                          <span className="text-xs text-blue-500">→ {tag.link}</span>
-                          <button
-                            type="button"
-                            onClick={() => setTags(tags.filter((_, i) => i !== index))}
-                            className="hover:text-blue-900"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <p className="text-xs text-gray-500">Add tags with custom links (e.g., product pages, categories, external links)</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Blog Content Section */}
-          <div className="space-y-6">
-            <h2 className="text-xl font-semibold text-gray-900">Blog Content</h2>
-            <div className="border border-gray-200 rounded-lg">
-              <TiptapEditor
-                ref={tiptapRef}
-                content={formData.content}
-                onChange={(content) => handleInputChange('content', content)}
-                onMarkdownChange={setMarkdownContent}
-                placeholder="Write your blog content here..."
-              />
-            </div>
-          </div>
-
-          {/* Media Upload Section */}
-          <div className="space-y-6">
-            {/* Cover Image */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium text-gray-900">Cover Image</h3>
-
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors">
-                {coverImage ? (
-                  <div className="relative">
-                    <Image
-                      src={coverImage}
-                      alt="Cover image"
-                      width={300}
-                      height={200}
-                      className="mx-auto rounded-lg object-cover"
-                    />
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="sm"
-                      onClick={removeCoverImage}
-                      className="absolute top-2 right-2"
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ) : (
-                  <label className="cursor-pointer block">
-                    <CloudUpload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                    <p className="text-gray-600 mb-2">Drag or drop a cover image</p>
-                    <p className="text-gray-500 text-sm mb-4">or click to upload</p>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleCoverImageUpload}
-                      className="hidden"
-                    />
-                  </label>
-                )}
-              </div>
-
-              <p className="text-xs text-gray-500">Recommended Size: 1200 × 600 Pixels</p>
-            </div>
-          </div>
-
-          {/* Related Blogs */}
-          <div className="space-y-4">
-            <h2 className="text-xl font-semibold text-gray-900">Related Blogs <span className="text-sm font-normal text-gray-500">(optional — max 3)</span></h2>
-            <RelatedBlogSelector
-              allBlogs={allBlogs}
-              currentSlug={formData.slug || undefined}
-              selected={relatedBlogs}
-              onChange={setRelatedBlogs}
-            />
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex justify-center gap-4 pt-8">
-            <Button
-              type="submit"
-              disabled={loadingState || !formData.title || !formData.content}
-              onClick={() => handleInputChange('published', true)}
-              className="bg-blue-600 hover:bg-blue-700 px-8 py-2"
-            >
-              {loadingState ? (
-                <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white mr-2"></div>
-              ) : null}
-              Publish Blog
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => router.back()}
-              className="px-8 py-2"
-            >
-              Cancel
-            </Button>
-          </div>
+          <CreateActions cancelHref="/dashboard?tab=blogs" label="Publish post" pending={loadingState} pendingLabel="Publishing…" disabled={!formData.title || !formData.content} />
         </form>
-      </div>
+      </CreatePage>
 
       {/* Dialog Component */}
       <Dialog open={dialogState.isOpen} onOpenChange={closeDialog}>
@@ -578,7 +557,7 @@ export default function NewBlogPage() {
             <DialogTitle className="flex items-center gap-2">
               {dialogState.type === 'success' && <CheckCircle className="w-5 h-5 text-green-600" />}
               {dialogState.type === 'error' && <AlertCircle className="w-5 h-5 text-red-600" />}
-              {dialogState.type === 'info' && <AlertCircle className="w-5 h-5 text-blue-600" />}
+              {dialogState.type === 'info' && <AlertCircle className="w-5 h-5 text-brand" />}
               {dialogState.title}
             </DialogTitle>
             <DialogDescription className="whitespace-pre-line">
@@ -607,6 +586,6 @@ export default function NewBlogPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

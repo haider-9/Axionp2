@@ -328,7 +328,7 @@ export default function EditProfilePage() {
                   disabled={isSaving}
                 >
                   {isSaving ? (
-                    <>Saving...</>
+                    <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Saving…</>
                   ) : (
                     <>
                       <Save className="w-4 h-4" />

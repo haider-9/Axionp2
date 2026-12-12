@@ -9,6 +9,9 @@ export async function GET() {
 
     const dashboardData = await getDashboardData();
 
+    if (!dashboardData) {
+      return NextResponse.json({ error: 'Dashboard metrics unavailable' }, { status: 503 });
+    }
     return NextResponse.json(dashboardData);
   } catch (error) {
     console.error('Dashboard API error:', error);

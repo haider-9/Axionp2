@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { ShoppingCart, Star } from 'lucide-react';
-import { getProductCardPriceRange, type ProductCardPriceRange } from '@/lib/productCardPrice';
+import { getProductCardPriceRange, type ProductCardPriceRange } from '@/features/catalog/pricing';
 import { getImageUrl } from '@/lib/utils';
 import Link from 'next/link';
 import { Button } from './ui/button';

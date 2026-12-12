@@ -17,6 +17,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import RestockDialog from './RestockDialog';
+import DashboardMetrics from './DashboardMetrics';
+import { getInventoryEntries } from '@/lib/inventoryEntries';
 
 import { Package, Search, Filter, Edit, Trash2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -30,6 +32,7 @@ interface Product {
   slug: string;
   price: number;
   stock: number;
+  variants?: Parameters<typeof getInventoryEntries>[0]['variants'];
   category: {
     _id: string;
     name: string;
@@ -49,6 +52,7 @@ export default function ProductsManagement() {
   const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [inventoryFailed, setInventoryFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -64,14 +68,15 @@ export default function ProductsManagement() {
   const fetchProducts = async () => {
     try {
       const response = await fetch('/api/products');
-      if (response.ok) {
-        const result = await response.json();
-        const products = result.success ? result.data : [];
-        setProducts(products);
+      const result = await response.json();
+      if (!response.ok || !result.success || !Array.isArray(result.data)) {
+        throw new Error('Product inventory unavailable');
       }
+      setProducts(result.data);
+      setInventoryFailed(false);
     } catch (error) {
       console.error('Error fetching products:', error);
-      setProducts([]); // Set empty array on error
+      setInventoryFailed(true);
     } finally {
       setLoading(false);
     }
@@ -81,6 +86,15 @@ export default function ProductsManagement() {
     fetchProducts();
   }, []);
 
+  const inventory = useMemo(() => products.reduce((totals, product) => {
+    const entries = getInventoryEntries(product);
+    const outOfStock = entries.filter(({ stock }) => stock <= 0).length;
+    totals.unavailable += Number(outOfStock === entries.length);
+    totals.soldOut += outOfStock;
+    totals.lowStock += entries.filter(({ stock }) => stock > 0 && stock <= 5).length;
+    return totals;
+  }, { unavailable: 0, soldOut: 0, lowStock: 0 }), [products]);
+
   // Filter products based on search
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
@@ -89,7 +103,7 @@ export default function ProductsManagement() {
         p.slug?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.category?.name?.toLowerCase().includes(searchQuery.toLowerCase());
 
-      const inStock = (p.stock || 0) > 0;
+      const inStock = getInventoryEntries(p).some(({ stock }) => stock > 0);
       const matchesStatus =
         statusFilter === 'all' ||
         (statusFilter === 'featured' && p.featured) ||
@@ -178,6 +192,15 @@ export default function ProductsManagement() {
         </div>
       </div>
 
+      {inventoryFailed && <p className="text-sm text-muted-foreground">Inventory metrics are unavailable.</p>}
+      {!loading && !inventoryFailed && (
+        <DashboardMetrics metrics={[
+          { label: 'Unavailable products', value: inventory.unavailable, detail: 'Every stock entry is sold out', tone: 'attention' },
+          { label: 'Sold-out stock entries', value: inventory.soldOut, detail: 'Base products and variant options' },
+          { label: 'Low-stock entries', value: inventory.lowStock, detail: '1–5 units left', tone: 'brand' },
+        ]} />
+      )}
+
       {/* Mobile Filter Toggle */}
       <div className="lg:hidden">
         <Button
@@ -212,7 +235,7 @@ export default function ProductsManagement() {
           </div>
 
           {loading ? (
-            <Loading />
+            <Loading sizeFactor={0.4} label="Loading products" />
           ) : (
             <div className="overflow-x-auto">
               {/* Desktop Table */}
@@ -316,7 +339,7 @@ export default function ProductsManagement() {
                         />
                         {productItem.featured && (
                           <div className="absolute top-2 right-2">
-                            <Badge className="bg-blue-100 text-blue-800">Featured</Badge>
+                            <Badge className="bg-brand-soft text-brand-ink">Featured</Badge>
                           </div>
                         )}
                       </div>
@@ -333,10 +356,10 @@ export default function ProductsManagement() {
                           {productItem.category?.name || 'Uncategorized'}
                         </p>
                         <div className="mb-4">
-                          <Badge
-                            className={`${productItem.stock > 10 ? 'bg-green-100 text-green-800' : productItem.stock > 0 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'} capitalize`}
-                          >
-                            {productItem.stock} in stock
+                          <Badge variant="secondary">
+                            {getInventoryEntries(productItem).some(({ stock }) => stock > 0)
+                              ? 'Available'
+                              : 'Out of stock'}
                           </Badge>
                         </div>
                         <div className="flex gap-2">

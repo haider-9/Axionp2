@@ -1,5 +1,7 @@
 'use client';
 
+import Loading from '@/loading';
+import { CreateActions, CreatePage } from '@/components/admin/CreatePage';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,7 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ArrowLeft, Save } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -67,7 +68,7 @@ export default function NewProductPage() {
   }, []);
 
   useEffect(() => {
-    if (!authLoading && user?.role !== 'admin') {
+    if (!authLoading && !user?.isAdmin) {
       if (typeof window !== 'undefined') {
         router.replace('/');
       }
@@ -294,7 +295,7 @@ export default function NewProductPage() {
         });
 
         toast.success('Product created successfully!');
-        router.push('/products');
+        router.push('/dashboard?tab=products');
       } else {
         toast.error(result.error || 'Failed to create product');
       }
@@ -305,296 +306,262 @@ export default function NewProductPage() {
     }
   };
 
-  // If still loading auth state, or user is not admin, show nothing or a loading spinner
-  if (authLoading || user?.role !== 'admin') {
-    return null;
-  }
+  if (authLoading) return <Loading label="Checking access" />;
+  if (!user?.isAdmin) return null;
 
   return (
-    <div className="min-h-screen p-6">
-      <div className="max-w-[85rem] mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <Button variant="ghost" onClick={() => router.back()} className="mb-4">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Products
-          </Button>
-          <h1 className="text-3xl font-bold text-gray-900">Add New Product</h1>
-          <p className="text-gray-600 mt-2">Create a new product for your catalog</p>
-        </div>
+    <CreatePage title="Create product" backLabel="Products" backHref="/dashboard?tab=products">
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Card className="min-w-0">
+            <CardHeader>
+              <CardTitle>Product details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Product Name *</Label>
+                <Input
+                  id="name"
+                  required
+                  placeholder="Enter product name"
+                  value={formData.name}
+                  onChange={(e) => handleInputChange('name', e.target.value)}
+                />
+              </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Left Column - Images */}
-            <div className="space-y-6">
-              <ImagePreview
-                initialUrls={previewUrls} // from backend product
-                onChange={(files, urls) => {
-                  setSelectedFiles(files); // new files to upload
-                  setPreviewUrls(urls); // mix of old urls + blob urls
-                }}
-              />
-              
-              {/* Video Upload */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Product Video (Optional)</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="video">Upload Video (Max 10MB)</Label>
-                    <Input
-                      id="video"
-                      type="file"
-                      accept="video/*"
-                      onChange={handleVideoChange}
-                    />
-                    {videoPreview && (
-                      <div className="mt-4">
-                        <video
-                          src={videoPreview}
-                          controls
-                          className="w-full rounded-lg"
-                          style={{ maxHeight: '300px' }}
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="mt-2"
-                          onClick={() => {
-                            setVideoFile(null);
-                            setVideoPreview('');
-                          }}
+              <div className="space-y-2">
+                <Label htmlFor="slug">Slug</Label>
+                <Input
+                  id="slug"
+                  placeholder="product-slug"
+                  value={formData.slug}
+                  onChange={(e) => handleInputChange('slug', e.target.value)}
+                />
+              </div>
+
+
+              <div className="space-y-2">
+                <Label htmlFor="category">Category</Label>
+                <Select
+                  value={formData.category}
+                  onValueChange={(val) => handleInputChange('category', val)}
+                >
+                  <SelectTrigger id="category" className="w-full">
+                    <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((category) => (
+                      <SelectItem key={category._id} value={category.name}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {availableSubcats.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Subcategories</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {availableSubcats.map((sc) => {
+                      const checked = selectedSubcats.includes(sc);
+                      return (
+                        <label
+                          key={sc}
+                          className="flex items-center gap-2 border rounded-md p-2 cursor-pointer"
                         >
-                          Remove Video
-                        </Button>
-                      </div>
-                    )}
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() =>
+                              setSelectedSubcats((prev) =>
+                                checked ? prev.filter((x) => x !== sc) : [...prev, sc],
+                              )
+                            }
+                          />
+                          <span>{sc}</span>
+                        </label>
+                      );
+                    })}
                   </div>
-                </CardContent>
-              </Card>
-            </div>
+                </div>
+              )}
 
-            {/* Right Column - Product Details */}
+              <div className="space-y-2">
+                <Label htmlFor="description">Description</Label>
+                <TiptapEditor
+                  content={formData.description}
+                  onChange={(content) => handleInputChange('description', content)}
+                  placeholder="Describe your product..."
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="rating">Initial Rating (0-5)</Label>
+                  <Input
+                    id="rating"
+                    type="number"
+                    min="0"
+                    max="5"
+                    step="0.1"
+                    placeholder="4.5"
+                    value={formData.rating}
+                    onChange={(e) => handleInputChange('rating', e.target.value)}
+                  />
+                  <p className="text-xs text-gray-500">
+                    Set initial rating from social media reviews. New reviews will recalculate automatically.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="numReviews">Initial Review Count</Label>
+                  <Input
+                    id="numReviews"
+                    type="number"
+                    min="0"
+                    placeholder="50"
+                    value={formData.numReviews}
+                    onChange={(e) => handleInputChange('numReviews', e.target.value)}
+                  />
+                  <p className="text-xs text-gray-500">
+                    Number of reviews from social media/other platforms. Auto-increments with new reviews.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="featured"
+                  checked={formData.featured}
+                  onCheckedChange={(checked) => handleInputChange('featured', checked as boolean)}
+                />
+                <Label htmlFor="featured">Featured Product</Label>
+              </div>
+
+              <div className="border-t pt-4 mt-4">
+                <h3 className="text-lg font-semibold mb-3">SEO Meta Tags (Optional)</h3>
+                <p className="text-sm text-gray-500 mb-4">
+                  If left empty, will auto-generate from product name and description
+                </p>
+
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="metaTitle">Meta Title</Label>
+                    <Input
+                      id="metaTitle"
+                      placeholder="Leave empty to use product name"
+                      value={formData.metaTitle}
+                      onChange={(e) => handleInputChange('metaTitle', e.target.value)}
+                      maxLength={60}
+                    />
+                    <p className="text-xs text-gray-500">
+                      {formData.metaTitle.length}/60 characters
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="metaDescription">Meta Description</Label>
+                    <Textarea
+                      id="metaDescription"
+                      placeholder="Leave empty to auto-extract from description"
+                      value={formData.metaDescription}
+                      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputChange('metaDescription', e.target.value)}
+                      rows={3}
+                      maxLength={160}
+                      className="resize-none"
+                    />
+                    <p className="text-xs text-gray-500">
+                      {formData.metaDescription.length}/160 characters
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="metaKeywords">Meta Keywords</Label>
+                    <Input
+                      id="metaKeywords"
+                      placeholder="e.g., LED lights, outdoor lighting, premium"
+                      value={formData.metaKeywords}
+                      onChange={(e) => handleInputChange('metaKeywords', e.target.value)}
+                    />
+                    <p className="text-xs text-gray-500">
+                      Comma-separated keywords for SEO
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          <div className="space-y-6">
+            <ImagePreview
+              heading="Product images"
+              initialUrls={previewUrls} // from backend product
+              onChange={(files, urls) => {
+                setSelectedFiles(files); // new files to upload
+                setPreviewUrls(urls); // mix of old urls + blob urls
+              }}
+            />
+
+            {/* Video Upload */}
             <Card>
               <CardHeader>
-                <CardTitle>Product Details</CardTitle>
+                <CardTitle>Product video</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Product Name *</Label>
+                  <Label htmlFor="video">Video file (optional)</Label>
                   <Input
-                    id="name"
-                    required
-                    placeholder="Enter product name"
-                    value={formData.name}
-                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    id="video"
+                    type="file"
+                    accept="video/*"
+                    onChange={handleVideoChange}
+                    aria-describedby="product-video-hint"
                   />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="slug">Slug</Label>
-                  <Input
-                    id="slug"
-                    placeholder="product-slug"
-                    value={formData.slug}
-                    onChange={(e) => handleInputChange('slug', e.target.value)}
-                  />
-                </div>
-
-
-                <div className="space-y-2">
-                  <Label htmlFor="category">Category</Label>
-                  <Select
-                    value={formData.category}
-                    onValueChange={(val) => handleInputChange('category', val)}
-                  >
-                    <SelectTrigger id="category" className="w-full">
-                      <SelectValue placeholder="Select a category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem key={category._id} value={category.name}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {availableSubcats.length > 0 && (
-                  <div className="space-y-2">
-                    <Label>Subcategories</Label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {availableSubcats.map((sc) => {
-                        const checked = selectedSubcats.includes(sc);
-                        return (
-                          <label
-                            key={sc}
-                            className="flex items-center gap-2 border rounded-md p-2 cursor-pointer"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() =>
-                                setSelectedSubcats((prev) =>
-                                  checked ? prev.filter((x) => x !== sc) : [...prev, sc],
-                                )
-                              }
-                            />
-                            <span>{sc}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                    <p className="text-xs text-gray-500">
-                      These are dependent on the category you selected.
-                    </p>
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
-                  <TiptapEditor
-                    content={formData.description}
-                    onChange={(content) => handleInputChange('description', content)}
-                    placeholder="Describe your product..."
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="rating">Initial Rating (0-5)</Label>
-                    <Input
-                      id="rating"
-                      type="number"
-                      min="0"
-                      max="5"
-                      step="0.1"
-                      placeholder="4.5"
-                      value={formData.rating}
-                      onChange={(e) => handleInputChange('rating', e.target.value)}
-                    />
-                    <p className="text-xs text-gray-500">
-                      Set initial rating from social media reviews. New reviews will recalculate automatically.
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="numReviews">Initial Review Count</Label>
-                    <Input
-                      id="numReviews"
-                      type="number"
-                      min="0"
-                      placeholder="50"
-                      value={formData.numReviews}
-                      onChange={(e) => handleInputChange('numReviews', e.target.value)}
-                    />
-                    <p className="text-xs text-gray-500">
-                      Number of reviews from social media/other platforms. Auto-increments with new reviews.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="featured"
-                    checked={formData.featured}
-                    onCheckedChange={(checked) => handleInputChange('featured', checked as boolean)}
-                  />
-                  <Label htmlFor="featured">Featured Product</Label>
-                </div>
-
-                <div className="border-t pt-4 mt-4">
-                  <h3 className="text-lg font-semibold mb-3">SEO Meta Tags (Optional)</h3>
-                  <p className="text-sm text-gray-500 mb-4">
-                    If left empty, will auto-generate from product name and description
-                  </p>
-                  
-                  <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="metaTitle">Meta Title</Label>
-                      <Input
-                        id="metaTitle"
-                        placeholder="Leave empty to use product name"
-                        value={formData.metaTitle}
-                        onChange={(e) => handleInputChange('metaTitle', e.target.value)}
-                        maxLength={60}
+                  <p id="product-video-hint" className="text-xs text-muted-foreground">Maximum file size: 10 MB.</p>
+                  {videoPreview && (
+                    <div className="mt-4">
+                      <video
+                        src={videoPreview}
+                        controls
+                        className="w-full rounded-lg"
+                        style={{ maxHeight: '300px' }}
                       />
-                      <p className="text-xs text-gray-500">
-                        {formData.metaTitle.length}/60 characters
-                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-2"
+                        onClick={() => {
+                          setVideoFile(null);
+                          setVideoPreview('');
+                        }}
+                      >
+                        Remove Video
+                      </Button>
                     </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="metaDescription">Meta Description</Label>
-                      <Textarea
-                        id="metaDescription"
-                        placeholder="Leave empty to auto-extract from description"
-                        value={formData.metaDescription}
-                        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputChange('metaDescription', e.target.value)}
-                        rows={3}
-                        maxLength={160}
-                        className="resize-none"
-                      />
-                      <p className="text-xs text-gray-500">
-                        {formData.metaDescription.length}/160 characters
-                      </p>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="metaKeywords">Meta Keywords</Label>
-                      <Input
-                        id="metaKeywords"
-                        placeholder="e.g., LED lights, outdoor lighting, premium"
-                        value={formData.metaKeywords}
-                        onChange={(e) => handleInputChange('metaKeywords', e.target.value)}
-                      />
-                      <p className="text-xs text-gray-500">
-                        Comma-separated keywords for SEO
-                      </p>
-                    </div>
-                  </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
           </div>
+        </div>
 
-          {/* Additional Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Additional Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Nested Variants Manager */}
-              <NestedVariantManager variants={variants} onChange={setVariants} />
+        {/* Additional Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Variants and add-ons</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* Nested Variants Manager */}
+            <NestedVariantManager variants={variants} onChange={setVariants} />
 
-              {/* Addons Manager */}
-              <AddonManager addons={addons} onChange={setAddons} />
-            </CardContent>
-          </Card>
+            {/* Addons Manager */}
+            <AddonManager addons={addons} onChange={setAddons} />
+          </CardContent>
+        </Card>
 
-          {/* Actions */}
-          <div className="flex justify-end gap-4">
-            <Button type="button" variant="outline" onClick={() => router.back()}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              className="w-fit text-sm bg-(--color-logo) hover:bg-(--color-logo)/90"
-              disabled={loading}
-            >
-              {loading ? (
-                <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 max-w-fit border-white mr-2"></div>
-              ) : (
-                <Save className="w-4 h-4 mr-2" />
-              )}
-              Create Product
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <CreateActions cancelHref="/dashboard?tab=products" label="Create product" pending={loading} pendingLabel="Creating…" />
+      </form>
+    </CreatePage>
   );
 }

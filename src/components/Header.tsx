@@ -578,44 +578,45 @@ const Header = () => {
                 />
               </button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="gap-5 rounded-xl bg-slate-50 sm:w-[calc(100%-3rem)] sm:max-w-[52rem] sm:p-8">
               <DialogHeader>
-                <DialogTitle className="text-[var(--color-main-text)]">Search Products</DialogTitle>
+                <DialogTitle className="text-xl text-[var(--color-main-text)]">Search Products</DialogTitle>
               </DialogHeader>
-              <ScrollArea className="h-[70vh] pr-2">
+              <form
+                className="relative"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const q = searchQuery.trim();
+                  if (q) {
+                    router.push(`/search?q=${encodeURIComponent(q)}`);
+                    setSearchOpen(false);
+                  }
+                }}
+              >
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                <input
+                  type="text"
+                  placeholder="Search for products..."
+                  aria-label="Search products"
+                  className="h-12 w-full rounded-lg border border-slate-300 bg-white/80 pl-10 pr-28 text-base focus-visible:border-[var(--color-focus-accent)]"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 px-4 py-2 text-sm rounded-md bg-[var(--color-logo)] text-white hover:bg-[var(--color-logo)]/90"
+                >
+                  Search
+                </button>
+              </form>
+              <ScrollArea className="h-[min(60dvh,32rem)] border-t border-slate-200 pt-5 pr-3">
                 <div className="space-y-6">
-                  <form
-                    className="relative"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const q = searchQuery.trim();
-                      if (q) {
-                        router.push(`/search?q=${encodeURIComponent(q)}`);
-                        setSearchOpen(false);
-                      }
-                    }}
-                  >
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-                    <input
-                      type="text"
-                      placeholder="Search for products..."
-                      className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-accent)]"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                    <button
-                      type="submit"
-                      className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 text-sm rounded-md bg-[var(--color-logo)] text-white hover:bg-[var(--color-logo)]/90"
-                    >
-                      Search
-                    </button>
-                  </form>
                   <div>
                     <h3 className="flex items-center gap-2 font-medium mb-3 text-[var(--color-main-text)]">
                       <Star size={16} className="text-[var(--color-logo)]" />
                       Browse by Category
                     </h3>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-3">
                       {categories
                         .filter(category => category.subcategories && category.subcategories.length > 0)
                         .filter(category => category.name.toLowerCase() !== 'fancy' && !category.name.toLowerCase().includes('fancy'))

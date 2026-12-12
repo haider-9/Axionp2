@@ -590,7 +590,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                       onClick={() => handleVariantSelection(variant, option)}
                       className={`w-12 h-12 rounded-full border-2 transition-all duration-200 relative ${
                         isSelected
-                          ? 'border-blue-500 ring-2  ring-blue-200 scale-105'
+                          ? 'border-brand ring-2  ring-brand-border scale-105'
                           : 'border-gray-300 hover:border-gray-400 hover:scale-105'
                       } ${isOutOfStock ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                       style={hasValidColor ? colorStyle : { backgroundColor: 'var(--color-gray-100)' }}
@@ -614,7 +614,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                       className={`relative flex items-center justify-center rounded-md border px-3 py-2 text-sm font-medium focus:outline-none transition-colors duration-150 ${
                         isSelected
                           ? isColor
-                            ? 'border-blue-500 ring-2 ring-blue-200'
+                            ? 'border-brand ring-2 ring-brand-border'
                             : 'border-transparent text-white shadow-sm bg-black'
                           : 'border-gray-300 text-black  hover:bg-gray-50'
                       }`}
@@ -711,7 +711,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                         }
                                         className={`w-10 h-10 rounded-full transition-all duration-200 relative ${
                                           isSubSelected
-                                            ? 'ring-2 ring-blue-500 ring-offset-1 scale-105'
+                                            ? 'ring-2 ring-brand ring-offset-1 scale-105'
                                             : 'hover:scale-105 hover:ring-1 hover:ring-gray-300'
                                         } ${
                                           isSubOutOfStock
@@ -751,7 +751,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                         disabled={isSubOutOfStock}
                                         className={`px-4 py-2 rounded-lg border text-sm font-medium transition-all ${
                                           isSubSelected
-                                            ? 'border-blue-500 bg-black text-white '
+                                            ? 'border-brand bg-black text-white '
                                             : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
                                         } ${
                                           isSubOutOfStock
@@ -881,7 +881,7 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
                                                       disabled={isSubSubOutOfStock}
                                                       className={`py-1 rounded-lg border text-sm font-medium transition-all ${
                                                         isSubSubSelected
-                                                          ? 'border-blue-500'
+                                                          ? 'border-brand'
                                                           : 'border-gray-300 bg-white text-gray-700 hover:border-gray-400'
                                                       } ${
                                                         isSubSubOutOfStock

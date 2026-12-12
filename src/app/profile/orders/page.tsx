@@ -50,7 +50,7 @@ export default function OrderHistoryPage() {
       case 'delivered':
         return 'bg-green-100 text-green-800';
       case 'processing':
-        return 'bg-blue-100 text-blue-800';
+        return 'bg-brand-soft text-brand-ink';
       case 'cancelled':
         return 'bg-red-100 text-red-800';
       default:
@@ -107,7 +107,7 @@ export default function OrderHistoryPage() {
         {/* Orders List */}
         {authLoading || loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loading/>
+            <Loading sizeFactor={0.4} label="Loading orders" />
           </div>
         ) : failed ? (
           <Button variant="outline" onClick={retry}>Retry loading orders</Button>
@@ -180,7 +180,7 @@ export default function OrderHistoryPage() {
             {!searchQuery && statusFilter === 'all' && (
               <Link 
                 href="/products" 
-                className="inline-block bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                className="inline-block bg-brand text-white px-6 py-2 rounded-lg hover:bg-brand-strong transition-colors"
               >
                 Browse Products
               </Link>

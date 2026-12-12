@@ -1,5 +1,7 @@
 'use client';
 
+import Loading from '@/loading';
+import { CreateActions, CreatePage } from '@/components/admin/CreatePage';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -16,8 +18,9 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'sonner';
 import Image from 'next/image';
-import { Upload, X, Package } from 'lucide-react';
+import { Upload, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { isStaff } from '@/lib/roles';
 import RelatedProjectSelector, { ProjectOption } from '@/components/admin/RelatedProjectSelector';
 
 interface Category {
@@ -103,7 +106,7 @@ export default function NewProjectPage() {
   // Check admin access after initial render
   useEffect(() => {
     if (loading) return;
-    if (user?.role === 'admin' || user?.role === 'dev admin') {
+    if (isStaff(user?.role)) {
       setIsAuthorized(true);
     } else {
       setIsAuthorized(false);
@@ -282,7 +285,7 @@ export default function NewProjectPage() {
     toast.promise(promise(), {
       loading: 'Creating project...',
       success: () => {
-        router.push(`/projects`);
+        router.push('/dashboard?tab=projects');
         return 'Project created successfully!';
       },
       error: (error) => {
@@ -302,439 +305,417 @@ export default function NewProjectPage() {
   };
 
   if (loading || !isAuthorized) {
-    return <div className="p-8 text-center">Loading...</div>;
+    return <Loading sizeFactor={0.45} />;
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-[85rem] mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">Create New Project</h1>
-          <p className="text-gray-600 mt-2">Add a new project to your portfolio</p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Left Column - Images */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Package className="w-5 h-5" />
-                  Project Images
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Multiple Image Upload */}
-                <div className="space-y-4">
-                  <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                    <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                      <Upload className="w-8 h-8 text-gray-400 mb-2" />
-                      <p className="mb-2 text-sm text-gray-500">
-                        <span className="font-semibold">Click to upload</span> multiple images
-                      </p>
-                      <p className="text-xs text-gray-500">PNG, JPG, JPEG up to 5MB each</p>
-                    </div>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={handleMultipleImageUpload}
-                      className="hidden"
-                    />
-                  </label>
-
-                  {/* Action Buttons */}
-                  {selectedFiles.length > 0 && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">
-                        {selectedFiles.length} image{selectedFiles.length !== 1 ? 's' : ''} selected
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={clearAllImages}
-                        className="text-red-600 hover:text-red-700"
-                      >
-                        <X className="w-4 h-4 mr-1" />
-                        Clear All
-                      </Button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Image Previews */}
-                {previewUrls.length > 0 && (
-                  <div className="space-y-4">
-                    <h4 className="font-medium text-gray-700">Image Previews</h4>
-                    <div className="grid grid-cols-3 gap-4">
-                      {previewUrls.map((url, index) => (
-                        <div key={index} className="relative group">
-                          <div className="aspect-square bg-gray-100 rounded-lg border-2 border-gray-200 overflow-hidden">
-                            <Image
-                              src={url}
-                              alt={`Preview ${index + 1}`}
-                              fill
-                              className="object-cover"
-                            />
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => removeImage(index)}
-                              className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                            >
-                              <X className="w-4 h-4" />
-                            </Button>
-                          </div>
-                          <p className="text-xs text-gray-500 mt-1 truncate">
-                            {selectedFiles[index]?.name}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Right Column - Project Details */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Project Details</CardTitle>
-              </CardHeader>
-              <CardContent className="">
-                <div>
-                  <Label htmlFor="title" className="py-2">
-                    Project Title
-                  </Label>
-                  <Input
-                    id="title"
-                    name="title"
-                    value={formData.title}
-                    onChange={handleChange}
-                    required
-                    placeholder="Enter project title"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="overview" className="py-2">
-                    Overview
-                  </Label>
-                  <Textarea
-                    id="overview"
-                    name="overview"
-                    value={formData.overview}
-                    onChange={handleChange}
-                    required
-                    placeholder="Project overview (required)"
-                    rows={3}
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="content" className="py-2">
-                    Content
-                  </Label>
-                  <Textarea
-                    id="content"
-                    name="content"
-                    value={formData.content}
-                    onChange={handleChange}
-                    placeholder="Detailed project content"
-                    rows={4}
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="keyFeatures" className="py-2">
-                    Key Features
-                  </Label>
-                  <Textarea
-                    id="keyFeatures"
-                    name="keyFeatures"
-                    value={formData.keyFeatures}
-                    onChange={handleChange}
-                    placeholder="List the key features of this project, type a new line for new bullet point"
-                    rows={4}
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="category" className="py-2">
-                    Category
-                  </Label>
-                  <Select
-                    value={formData.category}
-                    onValueChange={(value) => setFormData((prev) => ({ ...prev, category: value }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a category (required)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem key={category._id} value={category.name}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="style" className="py-2">
-                    Style
-                  </Label>
-                  <Input
-                    id="style"
-                    name="style"
-                    value={formData.style}
-                    onChange={handleChange}
-                    required
-                    placeholder="Modern, Classic, etc."
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Technical Specifications Section */}
-          <Card>
+    <CreatePage title="Create project" backLabel="Projects" backHref="/dashboard?tab=projects">
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Card className="min-w-0">
             <CardHeader>
-              <CardTitle>Technical Specifications</CardTitle>
+              <CardTitle>Project details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="projectType" className="py-2">
-                    Project Type
-                  </Label>
-                  <Select
-                    value={formData.technicalSpecs.projectType}
-                    onValueChange={(value) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        technicalSpecs: { ...prev.technicalSpecs, projectType: value },
-                      }))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select project type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Residential - Luxury Villa">Residential - Luxury Villa</SelectItem>
-                      <SelectItem value="Residential - Apartment">Residential - Apartment</SelectItem>
-                      <SelectItem value="Residential - Townhouse">Residential - Townhouse</SelectItem>
-                      <SelectItem value="Commercial - Office Building">Commercial - Office Building</SelectItem>
-                      <SelectItem value="Commercial - Retail Store">Commercial - Retail Store</SelectItem>
-                      <SelectItem value="Commercial - Restaurant">Commercial - Restaurant</SelectItem>
-                      <SelectItem value="Commercial - Hotel">Commercial - Hotel</SelectItem>
-                      <SelectItem value="Industrial - Warehouse">Industrial - Warehouse</SelectItem>
-                      <SelectItem value="Industrial - Factory">Industrial - Factory</SelectItem>
-                      <SelectItem value="Outdoor - Landscape Lighting">Outdoor - Landscape Lighting</SelectItem>
-                      <SelectItem value="Outdoor - Street Lighting">Outdoor - Street Lighting</SelectItem>
-                      <SelectItem value="Outdoor - Architectural Facade">Outdoor - Architectural Facade</SelectItem>
-                      <SelectItem value="Entertainment - Theater">Entertainment - Theater</SelectItem>
-                      <SelectItem value="Entertainment - Concert Hall">Entertainment - Concert Hall</SelectItem>
-                      <SelectItem value="Healthcare - Hospital">Healthcare - Hospital</SelectItem>
-                      <SelectItem value="Healthcare - Clinic">Healthcare - Clinic</SelectItem>
-                      <SelectItem value="Educational - School">Educational - School</SelectItem>
-                      <SelectItem value="Educational - University">Educational - University</SelectItem>
-                      <SelectItem value="Religious - Mosque">Religious - Mosque</SelectItem>
-                      <SelectItem value="Religious - Church">Religious - Church</SelectItem>
-                      <SelectItem value="Sports - Stadium">Sports - Stadium</SelectItem>
-                      <SelectItem value="Sports - Gym">Sports - Gym</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="location" className="py-2">
-                    Location
-                  </Label>
-                  <Input
-                    id="location"
-                    name="location"
-                    value={formData.location}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        location: e.target.value,
-                      }))
-                    }
-                    placeholder="Islamabad, Pakistan"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="completion" className="py-2">
-                    Completion Date
-                  </Label>
-                  <Input
-                    id="completion"
-                    name="completion"
-                    value={formData.technicalSpecs.completion}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        technicalSpecs: { ...prev.technicalSpecs, completion: e.target.value },
-                      }))
-                    }
-                    placeholder="July 2025"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="duration" className="py-2">
-                    Duration
-                  </Label>
-                  <Input
-                    id="duration"
-                    name="duration"
-                    value={formData.technicalSpecs.duration}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        technicalSpecs: { ...prev.technicalSpecs, duration: e.target.value },
-                      }))
-                    }
-                    placeholder="6 Months"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <Label htmlFor="team" className="py-2">
-                    Team
-                  </Label>
-                  <Input
-                    id="team"
-                    name="team"
-                    value={formData.technicalSpecs.team}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        technicalSpecs: { ...prev.technicalSpecs, team: e.target.value },
-                      }))
-                    }
-                    placeholder="5 Lighting Designers, 3 Engineers"
-                  />
-                </div>
+              <div className="space-y-2">
+                <Label htmlFor="title">
+                  Project Title
+                </Label>
+                <Input
+                  id="title"
+                  name="title"
+                  value={formData.title}
+                  onChange={handleChange}
+                  required
+                  placeholder="Enter project title"
+                />
               </div>
-            </CardContent>
-          </Card>
 
-          {/* Client Testimonial Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle>What Our Client Says</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="testimonialText" className="py-2">
-                  Testimonial
+              <div className="space-y-2">
+                <Label htmlFor="overview">
+                  Overview
                 </Label>
                 <Textarea
-                  id="testimonialText"
-                  name="testimonialText"
-                  value={formData.clientTestimonial.text}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      clientTestimonial: { ...prev.clientTestimonial, text: e.target.value },
-                    }))
-                  }
-                  placeholder="Enter client testimonial..."
+                  id="overview"
+                  name="overview"
+                  value={formData.overview}
+                  onChange={handleChange}
+                  required
+                  placeholder="Project overview (required)"
+                  rows={3}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="content">
+                  Content
+                </Label>
+                <Textarea
+                  id="content"
+                  name="content"
+                  value={formData.content}
+                  onChange={handleChange}
+                  placeholder="Detailed project content"
                   rows={4}
                 />
               </div>
-              <div>
-                <Label htmlFor="testimonialAuthor" className="py-2">
-                  Client Name & Title
+
+              <div className="space-y-2">
+                <Label htmlFor="keyFeatures">
+                  Key Features
+                </Label>
+                <Textarea
+                  id="keyFeatures"
+                  name="keyFeatures"
+                  value={formData.keyFeatures}
+                  onChange={handleChange}
+                  placeholder="List the key features of this project, type a new line for new bullet point"
+                  rows={4}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="category">
+                  Category
+                </Label>
+                <Select
+                  value={formData.category}
+                  onValueChange={(value) => setFormData((prev) => ({ ...prev, category: value }))}
+                >
+                  <SelectTrigger id="category" className="w-full">
+                    <SelectValue placeholder="Select a category (required)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((category) => (
+                      <SelectItem key={category._id} value={category.name}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="style">
+                  Style
                 </Label>
                 <Input
-                  id="testimonialAuthor"
-                  name="testimonialAuthor"
-                  value={formData.clientTestimonial.author}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      clientTestimonial: { ...prev.clientTestimonial, author: e.target.value },
-                    }))
-                  }
-                  placeholder="Mr. Ahmed Khan, Villa Owner"
+                  id="style"
+                  name="style"
+                  value={formData.style}
+                  onChange={handleChange}
+                  required
+                  placeholder="Modern, Classic, etc."
                 />
               </div>
             </CardContent>
           </Card>
-
-          {/* SEO Meta Overrides */}
           <Card>
             <CardHeader>
-              <CardTitle>SEO Meta Overrides <span className="text-sm font-normal text-gray-500">(optional)</span></CardTitle>
+              <CardTitle>Project images</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="metaTitle" className="py-2">Meta Title</Label>
-                  <Input
-                    id="metaTitle"
-                    placeholder={formData.title ? `${formData.title} | Axion Lights` : 'Custom SEO title...'}
-                    value={formData.metaTitle}
-                    onChange={(e) => {
-                      if (e.target.value.length <= 70) {
-                        setFormData((prev) => ({ ...prev, metaTitle: e.target.value }));
-                      }
-                    }}
-                    maxLength={70}
+              {/* Multiple Image Upload */}
+              <div className="space-y-4">
+                <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer bg-muted hover:border-brand-border hover:bg-brand-tint focus-within:ring-2 focus-within:ring-brand transition-colors">
+                  <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                    <Upload className="w-8 h-8 text-gray-400 mb-2" />
+                    <p className="mb-2 text-sm text-gray-500">
+                      <span className="font-semibold">Click to upload</span> multiple images
+                    </p>
+                    <p className="text-xs text-gray-500">PNG, JPG, JPEG up to 5MB each</p>
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleMultipleImageUpload}
+                    className="sr-only"
+                    aria-label="Choose project images"
                   />
-                  <p className="text-xs text-gray-500">{formData.metaTitle.length}/70 — leave blank to use title + brand name</p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="metaDescription" className="py-2">Meta Description</Label>
-                  <Input
-                    id="metaDescription"
-                    placeholder="Custom meta description for search engines..."
-                    value={formData.metaDescription}
-                    onChange={(e) => {
-                      if (e.target.value.length <= 160) {
-                        setFormData((prev) => ({ ...prev, metaDescription: e.target.value }));
-                      }
-                    }}
-                    maxLength={160}
-                  />
-                  <p className="text-xs text-gray-500">{formData.metaDescription.length}/160 — leave blank to use the overview field</p>
-                </div>
+                </label>
+
+                {/* Action Buttons */}
+                {selectedFiles.length > 0 && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-gray-600">
+                      {selectedFiles.length} image{selectedFiles.length !== 1 ? 's' : ''} selected
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={clearAllImages}
+                      className="text-red-600 hover:text-red-700"
+                    >
+                      <X className="w-4 h-4 mr-1" />
+                      Clear All
+                    </Button>
+                  </div>
+                )}
               </div>
+
+              {/* Image Previews */}
+              {previewUrls.length > 0 && (
+                <div className="space-y-4">
+                  <h4 className="font-medium text-gray-700">Image Previews</h4>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {previewUrls.map((url, index) => (
+                      <div key={index} className="relative group">
+                        <div className="aspect-square bg-gray-100 rounded-lg border-2 border-gray-200 overflow-hidden">
+                          <Image
+                            src={url}
+                            alt={`Preview ${index + 1}`}
+                            fill
+                            className="object-cover"
+                          />
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => removeImage(index)}
+                            aria-label={`Remove image ${index + 1}`}
+                            className="absolute top-2 right-2"
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1 truncate">
+                          {selectedFiles[index]?.name}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
-          {/* Related Projects */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Related Projects <span className="text-sm font-normal text-gray-500">(optional — max 3)</span></CardTitle>
-            </CardHeader>
-            <CardContent>
-              <RelatedProjectSelector
-                allProjects={allProjects}
-                currentSlug={undefined}
-                selected={relatedProjects}
-                onChange={setRelatedProjects}
+        </div>
+
+        {/* Technical specifications Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Technical specifications</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="projectType" className="py-2">
+                  Project Type
+                </Label>
+                <Select
+                  value={formData.technicalSpecs.projectType}
+                  onValueChange={(value) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      technicalSpecs: { ...prev.technicalSpecs, projectType: value },
+                    }))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select project type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Residential - Luxury Villa">Residential - Luxury Villa</SelectItem>
+                    <SelectItem value="Residential - Apartment">Residential - Apartment</SelectItem>
+                    <SelectItem value="Residential - Townhouse">Residential - Townhouse</SelectItem>
+                    <SelectItem value="Commercial - Office Building">Commercial - Office Building</SelectItem>
+                    <SelectItem value="Commercial - Retail Store">Commercial - Retail Store</SelectItem>
+                    <SelectItem value="Commercial - Restaurant">Commercial - Restaurant</SelectItem>
+                    <SelectItem value="Commercial - Hotel">Commercial - Hotel</SelectItem>
+                    <SelectItem value="Industrial - Warehouse">Industrial - Warehouse</SelectItem>
+                    <SelectItem value="Industrial - Factory">Industrial - Factory</SelectItem>
+                    <SelectItem value="Outdoor - Landscape Lighting">Outdoor - Landscape Lighting</SelectItem>
+                    <SelectItem value="Outdoor - Street Lighting">Outdoor - Street Lighting</SelectItem>
+                    <SelectItem value="Outdoor - Architectural Facade">Outdoor - Architectural Facade</SelectItem>
+                    <SelectItem value="Entertainment - Theater">Entertainment - Theater</SelectItem>
+                    <SelectItem value="Entertainment - Concert Hall">Entertainment - Concert Hall</SelectItem>
+                    <SelectItem value="Healthcare - Hospital">Healthcare - Hospital</SelectItem>
+                    <SelectItem value="Healthcare - Clinic">Healthcare - Clinic</SelectItem>
+                    <SelectItem value="Educational - School">Educational - School</SelectItem>
+                    <SelectItem value="Educational - University">Educational - University</SelectItem>
+                    <SelectItem value="Religious - Mosque">Religious - Mosque</SelectItem>
+                    <SelectItem value="Religious - Church">Religious - Church</SelectItem>
+                    <SelectItem value="Sports - Stadium">Sports - Stadium</SelectItem>
+                    <SelectItem value="Sports - Gym">Sports - Gym</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="location" className="py-2">
+                  Location
+                </Label>
+                <Input
+                  id="location"
+                  name="location"
+                  value={formData.location}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      location: e.target.value,
+                    }))
+                  }
+                  placeholder="Islamabad, Pakistan"
+                />
+              </div>
+              <div>
+                <Label htmlFor="completion" className="py-2">
+                  Completion Date
+                </Label>
+                <Input
+                  id="completion"
+                  name="completion"
+                  value={formData.technicalSpecs.completion}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      technicalSpecs: { ...prev.technicalSpecs, completion: e.target.value },
+                    }))
+                  }
+                  placeholder="July 2025"
+                />
+              </div>
+              <div>
+                <Label htmlFor="duration" className="py-2">
+                  Duration
+                </Label>
+                <Input
+                  id="duration"
+                  name="duration"
+                  value={formData.technicalSpecs.duration}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      technicalSpecs: { ...prev.technicalSpecs, duration: e.target.value },
+                    }))
+                  }
+                  placeholder="6 Months"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <Label htmlFor="team" className="py-2">
+                  Team
+                </Label>
+                <Input
+                  id="team"
+                  name="team"
+                  value={formData.technicalSpecs.team}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      technicalSpecs: { ...prev.technicalSpecs, team: e.target.value },
+                    }))
+                  }
+                  placeholder="5 Lighting Designers, 3 Engineers"
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Client Testimonial Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Client testimonial</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <Label htmlFor="testimonialText" className="py-2">
+                Testimonial
+              </Label>
+              <Textarea
+                id="testimonialText"
+                name="testimonialText"
+                value={formData.clientTestimonial.text}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    clientTestimonial: { ...prev.clientTestimonial, text: e.target.value },
+                  }))
+                }
+                placeholder="Enter client testimonial..."
+                rows={4}
               />
-            </CardContent>
-          </Card>
+            </div>
+            <div>
+              <Label htmlFor="testimonialAuthor" className="py-2">
+                Client Name & Title
+              </Label>
+              <Input
+                id="testimonialAuthor"
+                name="testimonialAuthor"
+                value={formData.clientTestimonial.author}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    clientTestimonial: { ...prev.clientTestimonial, author: e.target.value },
+                  }))
+                }
+                placeholder="Mr. Ahmed Khan, Villa Owner"
+              />
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Actions */}
-          <div className="flex justify-end gap-4">
-            <Button type="button" variant="outline" onClick={() => router.back()}>
-              Cancel
-            </Button>
-            <Button
-              className="bg-[var(--color-logo)] text-white hover:bg-[var(--color-logo)]/90"
-              type="submit"
-              disabled={isLoading}
-            >
-              {isLoading ? 'Creating...' : 'Create Project'}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+        {/* Search appearance */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Search appearance <span className="text-sm font-normal text-gray-500">(optional)</span></CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="metaTitle" className="py-2">Meta Title</Label>
+                <Input
+                  id="metaTitle"
+                  placeholder={formData.title ? `${formData.title} | Axion Lights` : 'Custom SEO title...'}
+                  value={formData.metaTitle}
+                  onChange={(e) => {
+                    if (e.target.value.length <= 70) {
+                      setFormData((prev) => ({ ...prev, metaTitle: e.target.value }));
+                    }
+                  }}
+                  maxLength={70}
+                />
+                <p className="text-xs text-gray-500">{formData.metaTitle.length}/70 — leave blank to use title + brand name</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="metaDescription" className="py-2">Meta Description</Label>
+                <Input
+                  id="metaDescription"
+                  placeholder="Custom meta description for search engines..."
+                  value={formData.metaDescription}
+                  onChange={(e) => {
+                    if (e.target.value.length <= 160) {
+                      setFormData((prev) => ({ ...prev, metaDescription: e.target.value }));
+                    }
+                  }}
+                  maxLength={160}
+                />
+                <p className="text-xs text-gray-500">{formData.metaDescription.length}/160 — leave blank to use the overview field</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Related Projects */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Related projects <span className="text-sm font-normal text-gray-500">(optional — max 3)</span></CardTitle>
+          </CardHeader>
+          <CardContent>
+            <RelatedProjectSelector
+              allProjects={allProjects}
+              currentSlug={undefined}
+              selected={relatedProjects}
+              onChange={setRelatedProjects}
+            />
+          </CardContent>
+        </Card>
+
+        <CreateActions cancelHref="/dashboard?tab=projects" label="Create project" pending={isLoading} pendingLabel="Creating…" />
+      </form>
+    </CreatePage>
   );
 }

@@ -105,7 +105,13 @@ export default function DashboardClient({ user, initialDashboardData }: Dashboar
               onRefresh={refreshDashboardData}
             />
           )}
-          {activeSection.key === 'orders' && <OrdersManagement isOrderAdmin={!fullAdmin} />}
+          {activeSection.key === 'dashboard' && !dashboardData && (
+            <div className="rounded-xl border bg-card p-6">
+              <p className="mb-4 text-sm text-muted-foreground">Dashboard metrics are unavailable.</p>
+              <Button variant="outline" onClick={refreshDashboardData} disabled={isPending}>Retry</Button>
+            </div>
+          )}
+          {activeSection.key === 'orders' && <OrdersManagement />}
           {activeSection.key === 'products' && <ProductsManagement />}
           {activeSection.key === 'categories' && <CategoryManagement />}
           {activeSection.key === 'sales' && <SaleManagement />}

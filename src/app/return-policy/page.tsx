@@ -36,7 +36,7 @@ export default function ReturnPolicyPage() {
         {/* Quick Overview Cards */}
         <div className="grid md:grid-cols-3 gap-6 mb-12">
           <div className="bg-white rounded-lg shadow-sm border p-6 text-center">
-            <Clock className="w-12 h-12 text-blue-600 mx-auto mb-4" />
+            <Clock className="w-12 h-12 text-brand mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-gray-900 mb-2">30-Day Returns</h3>
             <p className="text-gray-600">Return most items within 30 days of delivery</p>
           </div>
@@ -74,12 +74,12 @@ export default function ReturnPolicyPage() {
                 the gift was delivered to the recipient.
               </p>
               
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+              <div className="bg-brand-tint border border-brand-border rounded-lg p-4 mb-4">
                 <div className="flex items-start">
-                  <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 mr-3 flex-shrink-0" />
+                  <AlertCircle className="w-5 h-5 text-brand mt-0.5 mr-3 flex-shrink-0" />
                   <div>
-                    <h4 className="font-semibold text-blue-900 mb-1">Important Note</h4>
-                    <p className="text-blue-800 text-sm">
+                    <h4 className="font-semibold text-brand-ink mb-1">Important Note</h4>
+                    <p className="text-brand-ink text-sm">
                       Some items have different return periods. Please check the specific product page for details.
                     </p>
                   </div>

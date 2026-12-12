@@ -105,7 +105,7 @@
 }
 
 .ProseMirror a:hover {
-  color: var(--color-blue-700);
+  color: var(--color-brand-hover);
 }
 
 .ProseMirror hr {
@@ -130,7 +130,8 @@
 
 /* Selection styles */
 .ProseMirror ::selection {
-  background-color: var(--color-blue-100);
+  background-color: var(--editor-selection);
+  color: var(--color-main-text);
 }
 
 /* Table selection */

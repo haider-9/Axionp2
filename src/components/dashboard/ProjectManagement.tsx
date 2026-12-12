@@ -150,7 +150,7 @@ const ProjectManagement: React.FC = () => {
             </div>
           </div>
           {loading ? (
-            <Loading />
+            <Loading sizeFactor={0.4} label="Loading projects" />
           ) : (
             <>
               {/* Desktop Table View */}

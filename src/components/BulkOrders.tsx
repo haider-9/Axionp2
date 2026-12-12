@@ -176,8 +176,8 @@ export default function ServicesSection() {
                 {/* Exclusive Discount */}
                 <div className="text-center space-y-3">
                   <div className="flex justify-center">
-                    <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
-                      <Tag className="w-6 h-6 text-blue-600" />
+                    <div className="w-12 h-12 bg-brand-tint rounded-lg flex items-center justify-center">
+                      <Tag className="w-6 h-6 text-brand" />
                     </div>
                   </div>
                   <h3 className="font-semibold text-lg">Exclusive Discount</h3>
@@ -190,8 +190,8 @@ export default function ServicesSection() {
                 {/* Priority Processing */}
                 <div className="text-center space-y-3">
                   <div className="flex justify-center">
-                    <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
-                      <BookOpen className="w-6 h-6 text-blue-600" />
+                    <div className="w-12 h-12 bg-brand-tint rounded-lg flex items-center justify-center">
+                      <BookOpen className="w-6 h-6 text-brand" />
                     </div>
                   </div>
                   <h3 className="font-semibold text-lg">Priority Processing</h3>
@@ -204,8 +204,8 @@ export default function ServicesSection() {
                 {/* Dedicated Support */}
                 <div className="text-center space-y-3">
                   <div className="flex justify-center">
-                    <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
-                      <Headphones className="w-6 h-6 text-blue-600" />
+                    <div className="w-12 h-12 bg-brand-tint rounded-lg flex items-center justify-center">
+                      <Headphones className="w-6 h-6 text-brand" />
                     </div>
                   </div>
                   <h3 className="font-semibold text-lg">Dedicated Support</h3>

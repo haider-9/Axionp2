@@ -14,7 +14,7 @@ const Layout = ({ children }: LayoutProps) => {
   const pathname = usePathname();
 
   const isAdminWorkspace = pathname === '/dashboard' || pathname?.startsWith('/admin/')
-    || pathname === '/projects/new' || /^\/projects\/[^/]+\/edit$/.test(pathname ?? '');
+    || pathname === '/category/new' || pathname === '/projects/new' || /^\/projects\/[^/]+\/edit$/.test(pathname ?? '');
 
   // Hide padding on home page — fallback to '/' to avoid SSR null mismatch on Vercel
   const hidePadding = (pathname ?? '/') === '/' || isAdminWorkspace;

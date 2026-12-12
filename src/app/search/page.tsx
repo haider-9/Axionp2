@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { useActiveSales } from '@/contexts/ActiveSalesContext';
-import type { ProductCardPriceRange } from '@/lib/productCardPrice';
+import type { CatalogProductCard } from '@/features/catalog/contracts';
 import { Badge } from '@/components/ui/badge';
 import {
   Select,
@@ -28,25 +28,12 @@ const QuickView = dynamic(() => import('@/components/QuickView'), {
   loading: () => (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-        <p className="text-sm text-gray-600 mt-4">Loading...</p>
+        <Loading sizeFactor={0.3} label="Loading Quick View" showLabel />
       </div>
     </div>
   )
 });
 
-
-type SearchProduct = {
-  _id: string;
-  name: string;
-  slug: string;
-  price: number;
-  images?: string[];
-  rating?: number;
-  numReviews?: number;
-  category?: { slug: string } | null;
-  priceRange: ProductCardPriceRange;
-};
 
 type SortOption = 'newest' | 'price-low' | 'price-high' | 'name' | 'rating';
 
@@ -70,7 +57,7 @@ function SearchComponent(): ReactElement {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
-  const [products, setProducts] = useState<SearchProduct[]>([]);
+  const [products, setProducts] = useState<CatalogProductCard[]>([]);
   const [totalPages, setTotalPages] = useState(0);
   const [priceRange, setPriceRange] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('newest');
@@ -253,21 +240,7 @@ function SearchComponent(): ReactElement {
             <h2 className="text-xl font-bold text-black">
               {debouncedQuery ? `Search Results for "${debouncedQuery}"` : 'All Products'}
             </h2>
-            <p className="text-gray-600 text-sm mt-1">
-              {loading ? (
-                'Searching...'
-              ) : query !== debouncedQuery ? (
-                'Typing...'
-              ) : (
-                <>
-                  {priceRange && (
-                    <span className="ml-2 text-blue-600">
-                      (1 filter applied)
-                    </span>
-                  )}
-                </>
-              )}
-            </p>
+            {query !== debouncedQuery && <p className="mt-1 text-sm text-muted-foreground">Typing…</p>}
           </div>
         </div>
 
@@ -287,15 +260,13 @@ function SearchComponent(): ReactElement {
         )}
 
         {quickViewSlug && !quickViewProduct && (
-          <p role="status" className="mb-4 text-sm text-muted-foreground">Loading product details…</p>
+          <Loading sizeFactor={0.25} label="Loading product details" showLabel />
         )}
 
         {/* Products Grid */}
         {loading ? (
-          <div className="catalog-grid">
-            {[...Array(12)].map((_, i) => (
-              <div key={i} className="bg-gray-200 rounded-xl h-80 animate-pulse"></div>
-            ))}
+          <div className="flex min-h-80 items-center justify-center">
+            <Loading sizeFactor={0.45} label="Searching products" showLabel />
           </div>
         ) : failed ? (
           <div className="text-center py-12">
@@ -344,7 +315,7 @@ function SearchComponent(): ReactElement {
               {products.map((product) => {
                 const sale = sales.find((item) =>
                   item.productIds?.includes(product._id) ||
-                  item.categorySlugs?.includes(product.category?.slug ?? ''),
+                  item.categorySlugs?.includes(typeof product.category === 'object' ? product.category?.slug ?? '' : ''),
                 );
                 return (
                   <ProductCard

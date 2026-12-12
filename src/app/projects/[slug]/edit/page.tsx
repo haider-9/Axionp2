@@ -810,7 +810,7 @@ export default function EditProjectPage() {
               type="submit"
               disabled={isLoading}
             >
-              {isLoading ? 'Updating...' : 'Update Project'}
+              {isLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Updating…</> : 'Update Project'}
             </Button>
           </div>
         </form>

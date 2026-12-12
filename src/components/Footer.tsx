@@ -105,6 +105,14 @@ const Footer = () => {
               <ul className="space-y-1 sm:space-y-2">
                 <li>
                   <Link
+                    href="/services"
+                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
+                  >
+                    Services
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/privacy-policy"
                     className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
                   >
@@ -116,7 +124,7 @@ const Footer = () => {
                     href="/terms-conditions"
                     className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
                   >
-                    Terms & Condition
+                    Terms & Conditions
                   </Link>
                 </li>
                 <li>
@@ -132,7 +140,7 @@ const Footer = () => {
                     href="/dealers"
                     className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
                   >
-                    Dealer & Distributers
+                    Dealers & Distributors
                   </Link>
                 </li>
               </ul>

@@ -282,7 +282,7 @@ export default function CouponsManagement() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Loading />
+        <Loading sizeFactor={0.4} label="Loading coupons" />
       </div>
     );
   }
@@ -492,7 +492,7 @@ export default function CouponsManagement() {
                                 }
                               }}
                               className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors ${
-                                selectedProducts.includes(product._id) ? 'bg-blue-50 border border-blue-200' : 'border border-transparent'
+                                selectedProducts.includes(product._id) ? 'bg-brand-tint border border-brand-border' : 'border border-transparent'
                               }`}
                             >
                               <Checkbox
@@ -529,7 +529,7 @@ export default function CouponsManagement() {
                     className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90"
                     disabled={submitting}
                   >
-                    {submitting ? 'Saving...' : editingCoupon ? 'Update Coupon' : 'Create Coupon'}
+                    {submitting ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Saving…</> : editingCoupon ? 'Update Coupon' : 'Create Coupon'}
                   </Button>
                 </div>
               </div>

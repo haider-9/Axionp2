@@ -38,3 +38,26 @@ export function getProductCardPriceRange(
   if (min === Infinity) return { min: price || 0, max: price || 0, hasRange: false };
   return { min, max, hasRange: min !== max };
 }
+
+export function getCatalogMinimumPrice(product: { price: number; variants?: readonly PriceOptions[] }) {
+  const base = product.price || 0;
+  let min = Infinity;
+
+  function visit({ options = [] }: PriceOptions, parentPrice: number) {
+    for (const option of options) {
+      const price = parentPrice + (option.priceModifier || 0);
+      const groups = [
+        ...(Array.isArray(option.subVariants) ? option.subVariants : []),
+        ...(option.subSubVariants ?? []),
+      ];
+      if (groups.length) {
+        for (const group of groups) visit(group, price);
+      } else if (price > 0) {
+        min = Math.min(price, min);
+      }
+    }
+  }
+
+  product.variants?.forEach((variant) => visit(variant, base));
+  return min === Infinity ? null : min;
+}

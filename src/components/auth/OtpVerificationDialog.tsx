@@ -1,8 +1,8 @@
 'use client';
 
+import Loading from '@/loading';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Loader2,  } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
@@ -125,7 +125,7 @@ export function OtpVerificationDialog({
                             >
                                 {isResending ? (
                                     <span className="inline-flex items-center">
-                                        <Loader2 className="mr-1 h-3 w-3 animate-spin" /> Sending...
+                                        <Loading inline sizeFactor={0.13} tone="inherit" decorative /> Sending...
                                     </span>
                                 ) : countdown > 0 ? (
                                     `Resend in ${countdown}s`
@@ -144,7 +144,7 @@ export function OtpVerificationDialog({
                     >
                         {isLoading ? (
                             <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                <Loading inline sizeFactor={0.13} tone="inherit" decorative />
                                 Verifying...
                             </>
                         ) : (

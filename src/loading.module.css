@@ -1,0 +1,95 @@
+.container,
+.inline {
+  align-items: center;
+  justify-content: center;
+}
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  padding-block: calc(4rem * var(--loading-size));
+}
+
+.inline {
+  display: inline-flex;
+  flex: none;
+  vertical-align: middle;
+}
+
+.dots {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: calc(200px * var(--loading-size));
+  height: calc(68px * var(--loading-size));
+  color: var(--color-logo);
+}
+
+.dots[data-tone='inherit'] {
+  color: inherit;
+}
+
+.dots > span {
+  position: absolute;
+  inset-block: 0;
+  left: 15%;
+  width: calc(20px * var(--loading-size));
+}
+
+.dots > span:nth-child(2) {
+  left: 45%;
+  --loading-delay: 0.2s;
+}
+
+.dots > span:nth-child(3) {
+  right: 15%;
+  left: auto;
+  --loading-delay: 0.3s;
+}
+
+.dots > span::before,
+.dots > span::after {
+  content: '';
+  position: absolute;
+  width: 100%;
+  border-radius: 50%;
+  animation: 0.5s ease-in-out var(--loading-delay, 0s) infinite alternate;
+}
+
+.dots > span::before {
+  bottom: calc(6px * var(--loading-size));
+  height: calc(20px * var(--loading-size));
+  background: currentColor;
+  transform-origin: bottom;
+  animation-name: bounce;
+}
+
+.dots > span::after {
+  bottom: 0;
+  height: calc(4px * var(--loading-size));
+  background: var(--loading-shadow);
+  animation-name: shadow;
+}
+
+@keyframes bounce {
+  from { transform: scale(1.4, 0.55); }
+  to { transform: translateY(calc(-42px * var(--loading-size))); }
+}
+
+@keyframes shadow {
+  from { transform: scaleX(1.4); opacity: 0.6; }
+  to { transform: scaleX(0.3); opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots > span::before {
+    bottom: calc(24px * var(--loading-size));
+    animation: none;
+  }
+
+  .dots > span::after {
+    display: none;
+  }
+}

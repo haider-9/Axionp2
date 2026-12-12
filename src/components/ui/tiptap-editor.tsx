@@ -96,7 +96,7 @@ const TiptapEditor = forwardRef(function TiptapEditor(
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
-          class: 'text-blue-600 hover:text-blue-800 underline',
+          class: 'text-brand hover:text-brand-ink underline',
         },
       }),
       CodeBlockLowlight.configure({

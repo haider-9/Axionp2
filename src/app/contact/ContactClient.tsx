@@ -1,5 +1,6 @@
 'use client';
 
+import Loading from '@/loading';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -244,7 +245,7 @@ export default function ContactClient() {
                   variant="brand"
                   className="w-full h-12"
                 >
-                  {isSubmitting ? 'Sending...' : 'Send via WhatsApp'}
+                  {isSubmitting ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Sending…</> : 'Send via WhatsApp'}
                 </Button>
               </div>
             </form>
@@ -257,9 +258,9 @@ export default function ContactClient() {
                 </p>
               </div>
 
-              <div className="space-y-6 bg-gradient-to-br from-blue-50 to-indigo-50 p-6 sm:p-8 rounded-2xl border border-blue-100">
-                <div className="flex flex-col sm:flex-row sm:items-center hover:text-blue-600 transition-colors cursor-pointer group">
-                  <Phone className="w-6 h-6 text-blue-600 mb-2 sm:mb-0 sm:mr-4 group-hover:scale-110 transition-transform" />
+              <div className="space-y-6 bg-gradient-to-br from-brand-tint to-brand-soft p-6 sm:p-8 rounded-2xl border border-brand-soft">
+                <div className="flex flex-col sm:flex-row sm:items-center hover:text-brand transition-colors cursor-pointer group">
+                  <Phone className="w-6 h-6 text-brand mb-2 sm:mb-0 sm:mr-4 group-hover:scale-110 transition-transform" />
                   <a
                     href={`tel:${phone}`}
                     className="text-base sm:text-lg font-medium break-all"
@@ -268,8 +269,8 @@ export default function ContactClient() {
                   </a>
                 </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center hover:text-blue-600 transition-colors cursor-pointer group">
-                  <Mail className="w-6 h-6 text-blue-600 mb-2 sm:mb-0 sm:mr-4 group-hover:scale-110 transition-transform" />
+                <div className="flex flex-col sm:flex-row sm:items-center hover:text-brand transition-colors cursor-pointer group">
+                  <Mail className="w-6 h-6 text-brand mb-2 sm:mb-0 sm:mr-4 group-hover:scale-110 transition-transform" />
                   <a
                     href={`mailto:${email}`}
                     className="text-base sm:text-lg font-medium break-all"
@@ -284,14 +285,14 @@ export default function ContactClient() {
                   rel="noopener noreferrer"
                   className="flex flex-col sm:flex-row sm:items-start group"
                 >
-                  <MapPin className="w-6 h-6 text-blue-600 mb-2 sm:mb-0 sm:mr-4 mt-0.5 group-hover:scale-110 transition-transform" />
+                  <MapPin className="w-6 h-6 text-brand mb-2 sm:mb-0 sm:mr-4 mt-0.5 group-hover:scale-110 transition-transform" />
                   <span className="text-base sm:text-lg font-medium leading-relaxed">
                     Office 4-6 Basement Bismillah Market I-9/4 Islamabad
                   </span>
                 </a>
 
                 <div className="flex flex-col sm:flex-row sm:items-center group">
-                  <Clock className="w-6 h-6 text-blue-600 mb-2 sm:mb-0 sm:mr-4 group-hover:scale-110 transition-transform" />
+                  <Clock className="w-6 h-6 text-brand mb-2 sm:mb-0 sm:mr-4 group-hover:scale-110 transition-transform" />
                   <span className="text-base sm:text-lg font-medium">
                     Monday - Saturday: 9:00 AM to 5:00 PM
                   </span>
@@ -310,7 +311,7 @@ export default function ContactClient() {
           </CardContent>
         </Card>
 
-        <div className="bg-gradient-to-br from-gray-50 to-blue-50 py-16 px-8 rounded-3xl border border-gray-100">
+        <div className="bg-gradient-to-br from-gray-50 to-brand-tint py-16 px-8 rounded-3xl border border-gray-100">
           <h3 className="text-3xl font-bold text-center mb-12 text-gray-900">
             Frequently Asked Questions
           </h3>

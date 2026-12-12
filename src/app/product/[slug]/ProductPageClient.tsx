@@ -1,5 +1,7 @@
 'use client';
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Loading from '@/loading';
 import React, { useState, useEffect, useCallback, JSX } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
@@ -18,8 +20,7 @@ const QuickView = dynamic(() => import('@/components/QuickView'), {
   loading: () => (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-        <p className="text-sm text-gray-600 mt-4">Loading...</p>
+        <Loading sizeFactor={0.3} label="Loading Quick View" showLabel />
       </div>
     </div>
   )
@@ -31,8 +32,7 @@ const ReviewImageUpload = dynamic(
     ssr: false,
     loading: () => (
       <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
-        <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-        <p className="text-sm text-gray-500 mt-2">Loading image upload...</p>
+        <Loading sizeFactor={0.25} label="Loading image upload" showLabel />
       </div>
     )
   }
@@ -390,7 +390,7 @@ Please provide me with a detailed quote. Thank you!`,
     return parts.map((part, i) => {
       if (urlRegex.test(part)) {
         return (
-          <a key={`url-${i}-${part}`} href={part} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-600 underline break-all">
+          <a key={`url-${i}-${part}`} href={part} target="_blank" rel="noopener noreferrer nofollow" className="text-brand underline break-all">
             {part}
           </a>
         );
@@ -436,8 +436,8 @@ Please provide me with a detailed quote. Thank you!`,
   if (!product) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] bg-white text-center px-4 py-12">
-        <div className="bg-blue-100 rounded-full w-24 h-24 flex items-center justify-center mb-6 shadow-lg">
-          <span className="text-blue-600 text-4xl font-extrabold">404</span>
+        <div className="bg-brand-soft rounded-full w-24 h-24 flex items-center justify-center mb-6 shadow-lg">
+          <span className="text-brand text-4xl font-extrabold">404</span>
         </div>
         <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">Product Not Found</h1>
         <p className="text-gray-500 mb-6 max-w-md mx-auto">
@@ -445,7 +445,7 @@ Please provide me with a detailed quote. Thank you!`,
           <br />
           Please check the URL or browse our categories for more products.
         </p>
-        <Link href="/products" className="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-full shadow transition-all">
+        <Link href="/products" className="inline-block bg-brand hover:bg-brand-strong text-white font-semibold px-6 py-3 rounded-full shadow transition-all">
           Browse Products
         </Link>
       </div>
@@ -521,7 +521,7 @@ Please provide me with a detailed quote. Thank you!`,
                     key={`thumb-${i}-${item.url}`}
                     onClick={() => setSelectedImage(item.url)}
                     className={`relative rounded-lg object-cover object-center cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${
-                      selectedImage === item.url ? 'border-blue-600 ring-2 ring-blue-300' : 'border-gray-300'
+                      selectedImage === item.url ? 'border-brand ring-2 ring-brand-border' : 'border-gray-300'
                     }`}
                     style={{ width: '70px', height: '70px' }}
                     data-selected={selectedImage === item.url}
@@ -564,7 +564,7 @@ Please provide me with a detailed quote. Thank you!`,
             <div className="mt-4 hidden">
               {salePercent > 0 ? (
                 <div className="space-y-1">
-                  <div className="text-3xl font-bold text-blue-600">Rs. {getPriceRange(product, salePercent).range}</div>
+                  <div className="text-3xl font-bold text-brand">Rs. {getPriceRange(product, salePercent).range}</div>
                   {saleName && (
                     <div className="font-medium inline-flex items-center gap-2">
                       <Tag className="size-4" /> {saleName}
@@ -572,7 +572,7 @@ Please provide me with a detailed quote. Thank you!`,
                   )}
                 </div>
               ) : (
-                <div className="text-3xl font-bold text-blue-600">Rs. {getPriceRange(product).range}</div>
+                <div className="text-3xl font-bold text-brand">Rs. {getPriceRange(product).range}</div>
               )}
             </div>
 
@@ -605,7 +605,7 @@ Please provide me with a detailed quote. Thank you!`,
                         <button
                           key={`color-${c}-${idx}`}
                           className={`w-10 h-10 rounded-full border-2 shadow-md bg-[var(--swatch-color)] hover:scale-110 transition-all duration-200 ${
-                            selectedColor === c ? 'ring-2 ring-blue-600 ring-offset-2 border-blue-600' : 'border-gray-300 hover:border-gray-400'
+                            selectedColor === c ? 'ring-2 ring-brand ring-offset-2 border-brand' : 'border-gray-300 hover:border-gray-400'
                           }`}
                           style={{ '--swatch-color': c } as React.CSSProperties}
                           onClick={() => setSelectedColor(c)}
@@ -622,7 +622,7 @@ Please provide me with a detailed quote. Thank you!`,
                       {product.sizes.map((s, idx) => (
                         <button
                           key={`size-${s}-${idx}`}
-                          className={`px-4 py-2 border rounded-lg ${selectedSize === s ? 'border-blue-600 text-blue-600' : 'border-gray-300'}`}
+                          className={`px-4 py-2 border rounded-lg ${selectedSize === s ? 'border-brand text-brand' : 'border-gray-300'}`}
                           onClick={() => setSelectedSize(s)}
                         >
                           {s}
@@ -668,7 +668,7 @@ Please provide me with a detailed quote. Thank you!`,
             <div className="flex flex-col gap-4 mt-8">
               <div className="flex gap-4">
                 <Button
-                  className="flex-1 bg-blue-900 text-white hover:bg-blue-800"
+                  className="flex-1 bg-brand text-white hover:bg-brand-strong"
                   disabled={Boolean(user?.isAdmin || user?.role === 'admin' || user?.role === 'order admin')}
                   onClick={async () => {
                     const variantValidation = validateRequiredVariants(config);
@@ -834,7 +834,7 @@ Please provide me with a detailed quote. Thank you!`,
               <button
                 key={`tab-${tab}`}
                 className={`pb-3 font-semibold capitalize ${
-                  activeTab === tab ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'
+                  activeTab === tab ? 'border-b-2 border-brand text-brand' : 'text-gray-600'
                 }`}
                 onClick={() => setActiveTab(tab)}
               >
@@ -884,16 +884,21 @@ Please provide me with a detailed quote. Thank you!`,
                       <span className="font-medium"> {product.numReviews} Reviews</span>
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <label className="text-sm text-gray-600">Sort</label>
-                    <select value={sortBy} onChange={(e) => setSortBy(e.target.value as 'recent' | 'highest' | 'lowest')} className="border rounded-lg px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                      <option value="recent">Most Recent</option>
-                      <option value="highest">Highest Rated</option>
-                      <option value="lowest">Lowest Rated</option>
-                    </select>
-                    <button onClick={() => setShowReviewModal(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm">
-                      Write a Review
-                    </button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label htmlFor="review-sort" className="text-sm text-gray-600">Sort</label>
+                    <Select value={sortBy} onValueChange={(value) => setSortBy(value as typeof sortBy)}>
+                      <SelectTrigger id="review-sort">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="recent">Most recent</SelectItem>
+                        <SelectItem value="highest">Highest rated</SelectItem>
+                        <SelectItem value="lowest">Lowest rated</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button type="button" variant="brand" onClick={() => setShowReviewModal(true)}>
+                      Write a review
+                    </Button>
                   </div>
                 </div>
 
@@ -918,7 +923,7 @@ Please provide me with a detailed quote. Thank you!`,
                               setIsReviewDialogOpen(true);
                             }
                           }}
-                          className="bg-white rounded-xl p-5 border border-gray-200 shadow-sm cursor-pointer transition-transform hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="bg-white rounded-xl p-5 border border-gray-200 shadow-sm cursor-pointer transition-transform hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand"
                         >
                           <div className="flex items-start justify-between">
                             <div className="flex items-center gap-3">
@@ -996,7 +1001,7 @@ Please provide me with a detailed quote. Thank you!`,
                     <li>We request you to allow for slight deviation in measurement data.</li>
                   </ol>
                   <p className="mt-4">If you have any query regarding your orders or you are having trouble dealing with a parcel/shipment, you can contact us at <span className="font-semibold">{process.env.NEXT_PUBLIC_WHATSAPP}</span>.</p>
-                  <p className="mt-4">For the full policy, see our <Link href="/shipping-policy" className="text-blue-600 underline">Shipping and Return Policy</Link> page.</p>
+                  <p className="mt-4">For the full policy, see our <Link href="/shipping-policy" className="text-brand underline">Shipping and Return Policy</Link> page.</p>
                 </div>
               </div>
             )}
@@ -1099,7 +1104,7 @@ Please provide me with a detailed quote. Thank you!`,
                   <textarea
                     id="review-comment"
                     rows={4}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-brand"
                     placeholder="Share your experience with this product..."
                     value={reviewData.comment}
                     onChange={(e) => setReviewData({ ...reviewData, comment: e.target.value })}
@@ -1126,7 +1131,7 @@ Please provide me with a detailed quote. Thank you!`,
                   <button onClick={() => setShowReviewModal(false)} className="flex-1 px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium text-gray-700">
                     Cancel
                   </button>
-                  <button onClick={handleSubmitReview} className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-lg hover:shadow-xl">
+                  <button onClick={handleSubmitReview} className="flex-1 px-6 py-3 bg-brand text-white rounded-lg hover:bg-brand-strong transition-colors font-medium shadow-lg hover:shadow-xl">
                     Submit Review
                   </button>
                 </div>

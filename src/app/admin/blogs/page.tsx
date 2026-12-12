@@ -81,7 +81,7 @@ export default function BlogsPage() {
             </div>
             <Button 
               onClick={() => router.push('/admin/blogs/new')}
-              className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
+              className="bg-brand hover:bg-brand-strong w-full sm:w-auto"
             >
               <Plus className="w-4 h-4 mr-2" />
               New Post
@@ -118,7 +118,7 @@ export default function BlogsPage() {
               {!searchQuery && (
                 <Button 
                   onClick={() => router.push('/admin/blogs/new')}
-                  className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
+                  className="bg-brand hover:bg-brand-strong w-full sm:w-auto"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   New Post

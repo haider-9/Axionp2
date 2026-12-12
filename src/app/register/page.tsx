@@ -1,5 +1,6 @@
 'use client';
 
+import Loading from '@/loading';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -318,10 +319,11 @@ export default function RegisterPage() {
                   isVerifyingOtp
                 }
               >
+                {(isLoading || isVerifyingOtp) && <Loading inline sizeFactor={0.13} tone="inherit" decorative />}
                 {isLoading
-                  ? 'Sending OTP...'
+                  ? 'Sending OTP…'
                   : isVerifyingOtp
-                    ? 'Creating User...'
+                    ? 'Creating user…'
                     : 'Register User'}
               </Button>
             </form>
@@ -341,9 +343,9 @@ export default function RegisterPage() {
               onResend={handleOtpResend}
             />
 
-            <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
-              <h4 className="font-medium text-blue-900 mb-2">Registration with OTP Verification</h4>
-              <p className="text-sm text-blue-700">
+            <div className="mt-6 p-4 bg-brand-tint border border-brand-border rounded-md">
+              <h4 className="font-medium text-brand-ink mb-2">Registration with OTP Verification</h4>
+              <p className="text-sm text-brand-strong">
                 Registration now includes email verification via OTP. You&apos;ll receive a 6-digit code
                 to verify your email address before the account is created. This ensures secure
                 account registration and email validation.

@@ -39,6 +39,9 @@ export default function LineChart({
   color = "var(--color-black)", // Default to black like reference image
   className = "",
 }: LineChartProps) {
+  const currency = new Intl.NumberFormat('en-PK', {
+    style: 'currency', currency: 'PKR', maximumFractionDigits: 0,
+  })
   const processedData = React.useMemo(() => {
     if (!data || !Array.isArray(data)) return []
 
@@ -94,8 +97,8 @@ export default function LineChart({
                   <div className="bg-card border border-border rounded-lg p-3 shadow-lg">
                     <p className="font-medium text-foreground mb-2">{label}</p>
                     <div className="flex items-center justify-between gap-4">
-                      <span className="text-sm text-muted-foreground">Value:</span>
-                      <span className="font-semibold text-foreground">{data.value}</span>
+                      <span className="text-sm text-muted-foreground">Paid:</span>
+                      <span className="font-semibold text-foreground">{currency.format(data.value)}</span>
                     </div>
                   </div>
                 )
@@ -107,14 +110,10 @@ export default function LineChart({
             type="monotone"
             dataKey="value"
             stroke={color}
-            strokeWidth={4}
-            dot={{
-              fill: color,
-              strokeWidth: 0,
-              r: 8,
-            }}
+            strokeWidth={2}
+            dot={false}
             activeDot={{
-              r: 10,
+              r: 4,
               stroke: color,
               strokeWidth: 2,
               fill: color,

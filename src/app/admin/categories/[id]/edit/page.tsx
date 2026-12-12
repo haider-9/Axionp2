@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Save, Loader2, Upload, X, Tag, AlertTriangle, Pencil, Check } from 'lucide-react';
+import { ArrowLeft, Save, Upload, X, Tag, AlertTriangle, Pencil, Check } from 'lucide-react';
 import Image from 'next/image';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
@@ -308,7 +308,7 @@ export default function EditCategoryPage() {
                   )}
                 </div>
                 {imagePreview && (
-                  <label className="mt-2 flex items-center gap-2 text-sm text-blue-600 cursor-pointer hover:underline">
+                  <label className="mt-2 flex items-center gap-2 text-sm text-brand cursor-pointer hover:underline">
                     <Upload className="w-4 h-4" />
                     Replace image
                     <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
@@ -384,7 +384,7 @@ export default function EditCategoryPage() {
 
                         if (isEditing) {
                           return (
-                            <span key={sub} className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 border border-blue-400 text-blue-700 rounded-full text-sm">
+                            <span key={sub} className="inline-flex items-center gap-1 px-2 py-1 bg-brand-tint border border-brand text-brand-strong rounded-full text-sm">
                               <input
                                 autoFocus
                                 className="bg-transparent outline-none w-28 text-sm"
@@ -398,7 +398,7 @@ export default function EditCategoryPage() {
                               <button type="button" onClick={commitRenameSubcategory} className="text-green-600 hover:text-green-800">
                                 <Check className="w-3 h-3" />
                               </button>
-                              <button type="button" onClick={() => { setEditingSubcategory(null); setEditingSubcategoryValue(''); }} className="hover:text-blue-900">
+                              <button type="button" onClick={() => { setEditingSubcategory(null); setEditingSubcategoryValue(''); }} className="hover:text-brand-ink">
                                 <X className="w-3 h-3" />
                               </button>
                             </span>
@@ -408,7 +408,7 @@ export default function EditCategoryPage() {
                         return (
                           <span
                             key={sub}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 border rounded-full text-sm ${wasRenamed ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-blue-50 border-blue-200 text-blue-700'}`}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 border rounded-full text-sm ${wasRenamed ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-brand-tint border-brand-border text-brand-strong'}`}
                           >
                             {sub}
                             {wasRenamed && <span className="text-xs text-amber-500 italic">renamed</span>}
@@ -418,7 +418,7 @@ export default function EditCategoryPage() {
                                 {count}
                               </span>
                             )}
-                            <button type="button" onClick={() => startRenameSubcategory(sub)} className="hover:text-blue-900" title="Rename">
+                            <button type="button" onClick={() => startRenameSubcategory(sub)} className="hover:text-brand-ink" title="Rename">
                               <Pencil className="w-3 h-3" />
                             </button>
                             <button type="button" onClick={() => removeSubcategory(sub)} className="hover:text-red-600" title="Remove">
@@ -496,10 +496,10 @@ export default function EditCategoryPage() {
             <Button
               type="submit"
               disabled={saving || !formData.name.trim()}
-              className="bg-blue-600 hover:bg-blue-700"
+              className="bg-brand hover:bg-brand-strong"
             >
               {saving ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                <Loading inline sizeFactor={0.13} tone="inherit" decorative />
               ) : (
                 <Save className="w-4 h-4 mr-2" />
               )}

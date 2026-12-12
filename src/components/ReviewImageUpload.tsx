@@ -1,5 +1,6 @@
 'use client';
 
+import Loading from '@/loading';
 import { useState } from 'react';
 import Image from 'next/image';
 import { Trash2, Upload } from 'lucide-react';
@@ -120,7 +121,7 @@ export function ReviewImageUpload({
             />
             <div className="text-center p-2">
               {isUploading ? (
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-gray-900 mx-auto"></div>
+                <Loading inline sizeFactor={0.18} label="Uploading images" />
               ) : (
                 <>
                   <Upload className="w-4 h-4 mx-auto mb-1 text-gray-500" />

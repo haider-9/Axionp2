@@ -186,7 +186,7 @@ export default function BlogsManagement() {
           </div>
 
           {loading ? (
-            <Loading />
+            <Loading sizeFactor={0.4} label="Loading blogs" />
           ) : (
             <div className="overflow-x-auto">
               {/* Desktop Table */}

@@ -105,7 +105,7 @@ export default function ProfilePage() {
                   <div className="space-y-4">
                     {loadingOrders ? (
                       <div className="flex items-center justify-center py-4">
-                        <Loading />
+                        <Loading sizeFactor={0.3} label="Loading recent orders" />
                       </div>
                     ) : failed ? (
                       <Button variant="outline" onClick={retry}>Retry loading orders</Button>
@@ -136,7 +136,7 @@ export default function ProfilePage() {
                             </div>
                             <div className="text-right">
                               <div
-                                className={`text-xs font-medium ${o.status === 'Delivered' ? 'text-green-600' : o.status === 'Processing' ? 'text-amber-600' : 'text-blue-600'}`}
+                                className={`text-xs font-medium ${o.status === 'Delivered' ? 'text-green-600' : o.status === 'Processing' ? 'text-amber-600' : 'text-brand'}`}
                               >
                                 {o.status}
                               </div>
@@ -150,7 +150,7 @@ export default function ProfilePage() {
                         <div className="text-sm text-gray-500 mb-2">No orders yet</div>
                         <Link 
                           href="/products" 
-                          className="text-xs text-blue-600 hover:underline"
+                          className="text-xs text-brand hover:underline"
                         >
                           Start shopping
                         </Link>
@@ -201,10 +201,10 @@ export default function ProfilePage() {
                   <div className="space-y-3">
                     <Link
                       href="/dashboard"
-                      className="block p-4 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition-colors"
+                      className="block p-4 bg-brand-tint hover:bg-brand-soft rounded-lg border border-brand-border transition-colors"
                     >
-                      <div className="font-medium text-blue-900">Go to Dashboard</div>
-                      <div className="text-sm text-blue-700">Manage orders, products, and more</div>
+                      <div className="font-medium text-brand-ink">Go to Dashboard</div>
+                      <div className="text-sm text-brand-strong">Manage orders, products, and more</div>
                     </Link>
                   </div>
                 </div>

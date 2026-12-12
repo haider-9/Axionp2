@@ -22,7 +22,7 @@ import type { Product, Category, Filters } from '@/types/product';
 // Dynamic import for QuickView - only loads when needed
 const QuickView = dynamic(() => import('@/components/QuickView'), {
   ssr: false,
-  loading: () => <div className="flex items-center justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div></div>
+  loading: () => <Loading sizeFactor={0.3} label="Loading Quick View" />
 });
 
 interface ProductsClientProps {
@@ -244,8 +244,7 @@ export default function ProductsClient({
               </div>
 
               <div className="flex flex-wrap items-center gap-4 md:gap-5 w-full md:w-auto">
-                {/* Category - Only show when there's NO category parameter in URL */}
-                {!initialFilters.category && !pageTitle && (
+                {!pageTitle && (
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-gray-700">Category:</span>
                     <Select
@@ -310,7 +309,7 @@ export default function ProductsClient({
           <div>
             {loading && !useInitialProducts ? (
               <div className="flex justify-center items-center h-64">
-                <Loading />
+                <Loading sizeFactor={0.45} label="Loading products" />
               </div>
             ) : (
               <>

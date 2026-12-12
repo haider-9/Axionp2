@@ -405,7 +405,7 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
                       onClick={() => setSelectedImage(index)}
                       className={`relative aspect-square rounded-md overflow-hidden border-2 transition-all ${
                         selectedImage === index
-                          ? 'border-blue-500'
+                          ? 'border-brand'
                           : 'border-transparent hover:border-gray-300'
                       }`}
                       aria-label={`View image ${index + 1} of ${product.images.length}`}
@@ -447,7 +447,7 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
                   {product.saleInfo ? (
                     <>
                       <div className="flex items-baseline gap-2">
-                        <span className="text-2xl sm:text-3xl font-bold text-blue-600">
+                        <span className="text-2xl sm:text-3xl font-bold text-brand">
                           Rs. {finalPrice.toFixed(0)}
                         </span>
                         <span className="text-sm text-gray-500 line-through">
@@ -462,7 +462,7 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
                       </div>
                     </>
                   ) : (
-                    <div className="text-2xl sm:text-3xl font-bold text-blue-600">
+                    <div className="text-2xl sm:text-3xl font-bold text-brand">
                       Rs. {finalPrice.toFixed(0)}
                     </div>
                   )}

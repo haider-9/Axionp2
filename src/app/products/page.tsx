@@ -5,7 +5,7 @@ import ProductsClient from './ProductsClient';
 import Loading from '@/loading';
 import { Metadata } from 'next';
 import Link from 'next/link';
-import type { Product, Category } from '@/types/product';
+import { getStorefrontProducts, getStorefrontCategories } from '@/features/catalog/server/storefront';
 
 interface PageProps {
   searchParams: Promise<{
@@ -13,100 +13,6 @@ interface PageProps {
     subcategory?: string;
     page?: string;
   }>;
-}
-
-interface ProductsResponse {
-  success: boolean;
-  data: Product[];
-  pagination?: {
-    currentPage: number;
-    totalPages: number;
-    totalItems: number;
-    itemsPerPage: number;
-  };
-}
-
-interface CategoriesResponse {
-  success: boolean;
-  data: Category[];
-}
-
-// Fetch products from API (server-side)
-async function getProducts(
-  category?: string,
-  subcategory?: string,
-  page: number = 1,
-): Promise<{ products: Product[]; totalPages: number; totalItems: number }> {
-  try {
-    const headersList = await headers();
-    const host = headersList.get('host') || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
-    const baseUrl = `${protocol}://${host}`;
-
-    const params = new URLSearchParams();
-    params.append('page', page.toString());
-    params.append('limit', '12');
-
-    if (category && category !== 'all') {
-      params.append('category', category);
-    }
-
-    if (subcategory && subcategory !== 'all') {
-      params.append('subcategory', subcategory);
-    }
-
-    const res = await fetch(`${baseUrl}/api/products?${params.toString()}`, {
-      next: { revalidate: 3600 }, // Cache for 1 hour
-    });
-
-    if (!res.ok) {
-      return { products: [], totalPages: 1, totalItems: 0 };
-    }
-
-    const result: ProductsResponse = await res.json();
-
-    if (!result.success || !Array.isArray(result.data)) {
-      return { products: [], totalPages: 1, totalItems: 0 };
-    }
-
-    return {
-      products: result.data,
-      totalPages: result.pagination?.totalPages || 1,
-      totalItems: result.pagination?.totalItems || 0,
-    };
-  } catch (error) {
-    console.error('[getProducts] error:', error);
-    return { products: [], totalPages: 1, totalItems: 0 };
-  }
-}
-
-// Fetch categories from API (server-side)
-async function getCategories(): Promise<Category[]> {
-  try {
-    const headersList = await headers();
-    const host = headersList.get('host') || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
-    const baseUrl = `${protocol}://${host}`;
-
-    const res = await fetch(`${baseUrl}/api/categories`, {
-      next: { revalidate: 3600 }, // Cache for 1 hour
-    });
-
-    if (!res.ok) {
-      return [];
-    }
-
-    const result: CategoriesResponse = await res.json();
-
-    if (!result.success || !Array.isArray(result.data)) {
-      return [];
-    }
-
-    return result.data;
-  } catch (error) {
-    console.error('[getCategories] error:', error);
-    return [];
-  }
 }
 
 // Generate metadata for SEO
@@ -123,7 +29,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const ogDescription = 'Strip lights, profiles, solar, fiber optic and decorative lights, delivered across Pakistan.';
 
   if (category) {
-    const categories = await getCategories();
+    const categories = await getStorefrontCategories();
     const cat = categories.find(c => c.slug === category);
     if (cat) {
       title = `${cat.name} | Axion Lights`;
@@ -142,17 +48,11 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const protocol = host.includes('localhost') ? 'http' : 'https';
   const baseUrl = `${protocol}://${host}`;
 
-  // Build canonical URL
-  let canonicalUrl = `${baseUrl}/products`;
-  if (category) {
-    // Canonical points to the clean category URL since we redirect there
-    canonicalUrl = `${baseUrl}/category/${category}`;
-    if (subcategory) {
-      canonicalUrl += `?subcategory=${subcategory}`;
-    }
-  } else if (page > 1) {
-    canonicalUrl += `?page=${page}`;
-  }
+  const canonical = new URL('/products', baseUrl);
+  if (category && category !== 'all') canonical.searchParams.set('category', category);
+  if (subcategory && subcategory !== 'all') canonical.searchParams.set('subcategory', subcategory);
+  if (page > 1) canonical.searchParams.set('page', String(page));
+  const canonicalUrl = canonical.href;
 
   return {
     title,
@@ -205,8 +105,8 @@ export default async function ProductsPage({ searchParams }: PageProps) {
 
   // Fetch data on server
   const [productsData, categories] = await Promise.all([
-    getProducts(category, subcategory, page),
-    getCategories(),
+    getStorefrontProducts(category, subcategory, page),
+    getStorefrontCategories(),
   ]);
 
   // Get base URL for schema

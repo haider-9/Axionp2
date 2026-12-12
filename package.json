@@ -14,7 +14,8 @@
     "start": "next start",
     "lint": "eslint .",
     "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,json,md}\"",
-    "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx,json,md}\""
+    "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx,json,md}\"",
+    "test:catalog": "node --test tests/catalog.test.mjs"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.7",

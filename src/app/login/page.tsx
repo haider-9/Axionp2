@@ -1,5 +1,6 @@
 'use client';
 
+import Loading from '@/loading';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -88,7 +89,7 @@ export default function LoginPage() {
   const getPasswordStrengthColor = () => {
     if (passwordStrength <= 1) return 'bg-red-500';
     if (passwordStrength <= 2) return 'bg-yellow-500';
-    if (passwordStrength <= 3) return 'bg-blue-500';
+    if (passwordStrength <= 3) return 'bg-brand';
     if (passwordStrength === 4) return 'bg-green-400';
     return 'bg-green-500';
   };
@@ -382,7 +383,7 @@ export default function LoginPage() {
                   <input
                     type="email"
                     required
-                    className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
                     placeholder="Email"
                     value={loginData.email}
                     onChange={(e) => setLoginData((prev) => ({ ...prev, email: e.target.value }))}
@@ -393,7 +394,7 @@ export default function LoginPage() {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
-                    className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
                     placeholder="Password"
                     value={loginData.password}
                     onChange={(e) =>
@@ -411,7 +412,7 @@ export default function LoginPage() {
                 <div className="flex justify-end w-full">
                   <a
                     href="/forgot-password"
-                    className="text-xs text-gray-500 hover:text-blue-600 hover:underline mb-4"
+                    className="text-xs text-gray-500 hover:text-brand hover:underline mb-4"
                   >
                     Forgot Password?
                   </a>
@@ -421,7 +422,7 @@ export default function LoginPage() {
                   disabled={isLoading}
                   className="w-full bg-[var(--color-logo)] text-white py-3 px-4 rounded-lg font-medium hover:bg-[var(--color-logo)]/90 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                  {isLoading ? 'Signing in...' : 'Get Started'}
+                  {isLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Signing in…</> : 'Get Started'}
                 </button>
               </form>
 
@@ -467,7 +468,7 @@ export default function LoginPage() {
                   <input
                     type="text"
                     required
-                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
                     placeholder="Full name"
                     value={signupData.name}
                     onChange={(e) => setSignupData((prev) => ({ ...prev, name: e.target.value }))}
@@ -479,7 +480,7 @@ export default function LoginPage() {
                     <input
                       type="email"
                       required
-                      className="flex-1 pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      className="flex-1 pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
                       placeholder="Email"
                       value={signupData.email}
                       onChange={(e) => setSignupData((prev) => ({ ...prev, email: e.target.value }))}
@@ -509,7 +510,7 @@ export default function LoginPage() {
                       <input
                         type="text"
                         required
-                        className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                        className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
                         placeholder="Enter OTP"
                         value={otp}
                         onChange={(e) => setOtp(e.target.value)}
@@ -520,7 +521,7 @@ export default function LoginPage() {
                         disabled={!otp || otpVerified || otpLoading}
                         className="px-4 py-3 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        {otpLoading ? 'Verifying...' : 'Verify OTP'}
+                        {otpLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Verifying…</> : 'Verify OTP'}
                       </button>
                     </div>
                     {otpVerified && (
@@ -540,7 +541,7 @@ export default function LoginPage() {
                           ? 'border-red-500'
                           : 'border-green-500'
                         : 'border-gray-200'
-                      } rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm`}
+                      } rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm`}
                     placeholder="Password"
                     value={signupData.password}
                     onChange={(e) => handlePasswordChange(e.target.value)}
@@ -614,7 +615,7 @@ export default function LoginPage() {
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     required
-                    className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
                     placeholder="Confirm Password"
                     value={signupData.confirmPassword}
                     onChange={(e) =>
@@ -634,7 +635,7 @@ export default function LoginPage() {
                   disabled={isLoading || otpLoading}
                   className="w-full bg-[var(--color-logo)] text-white py-3 px-4 rounded-lg font-medium hover:bg-[var(--color-logo)]/90 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                  {otpLoading ? 'Sending OTP...' : 'Get Started'}
+                  {otpLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Sending OTP…</> : 'Get Started'}
                 </button>
               </form>
             </div>

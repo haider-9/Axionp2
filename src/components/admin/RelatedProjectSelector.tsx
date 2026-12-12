@@ -74,13 +74,13 @@ export default function RelatedProjectSelector({
             return (
               <span
                 key={slug}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 border border-blue-200 text-blue-700 rounded-full text-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand-tint border border-brand-border text-brand-strong rounded-full text-sm"
               >
                 {project?.title ?? slug}
                 <button
                   type="button"
                   onClick={() => toggle(slug)}
-                  className="hover:text-blue-900"
+                  className="hover:text-brand-ink"
                   aria-label={`Remove ${project?.title ?? slug}`}
                 >
                   <X className="w-3 h-3" />
@@ -130,10 +130,10 @@ export default function RelatedProjectSelector({
                   className={[
                     'relative text-left rounded-xl border-2 overflow-hidden transition-all',
                     isSelected
-                      ? 'border-blue-500 ring-2 ring-blue-200'
+                      ? 'border-brand ring-2 ring-brand-border'
                       : isDisabled
                       ? 'border-gray-200 opacity-40 cursor-not-allowed'
-                      : 'border-gray-200 hover:border-blue-300 cursor-pointer',
+                      : 'border-gray-200 hover:border-brand-border cursor-pointer',
                   ].join(' ')}
                 >
                   {/* Thumbnail */}
@@ -150,7 +150,7 @@ export default function RelatedProjectSelector({
                       <div className="w-full h-full bg-gray-200" />
                     )}
                     {isSelected && (
-                      <div className="absolute top-2 right-2 bg-blue-500 rounded-full p-0.5">
+                      <div className="absolute top-2 right-2 bg-brand rounded-full p-0.5">
                         <CheckCircle2 className="w-4 h-4 text-white" />
                       </div>
                     )}

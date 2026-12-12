@@ -359,7 +359,7 @@ export default function CategoryManagement() {
           </div>
 
           {loading ? (
-            <Loading />
+            <Loading sizeFactor={0.4} label="Loading categories" />
           ) : filteredCategories.length === 0 ? (
             <div className="py-12 text-center text-gray-500">
               <Tag className="w-12 h-12 mx-auto mb-4 text-gray-300" />
@@ -505,7 +505,7 @@ export default function CategoryManagement() {
                 )}
               </div>
               {imagePreview && (
-                <label className="text-sm text-blue-600 cursor-pointer hover:underline flex items-center gap-1">
+                <label className="text-sm text-brand cursor-pointer hover:underline flex items-center gap-1">
                   <Upload className="w-3 h-3" /> Replace image
                   <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
                 </label>
@@ -552,7 +552,7 @@ export default function CategoryManagement() {
 
                     if (isEditing) {
                       return (
-                        <span key={sub} className="inline-flex items-center gap-1 px-2 py-1 bg-blue-50 border border-blue-400 text-blue-700 rounded-full text-sm">
+                        <span key={sub} className="inline-flex items-center gap-1 px-2 py-1 bg-brand-tint border border-brand text-brand-strong rounded-full text-sm">
                           <input
                             autoFocus
                             className="bg-transparent outline-none w-28 text-sm"
@@ -566,7 +566,7 @@ export default function CategoryManagement() {
                           <button type="button" onClick={commitRenameSubcategory} className="text-green-600 hover:text-green-800">
                             <Check className="w-3 h-3" />
                           </button>
-                          <button type="button" onClick={() => { setEditingSubcategory(null); setEditingSubcategoryValue(''); }} className="hover:text-blue-900">
+                          <button type="button" onClick={() => { setEditingSubcategory(null); setEditingSubcategoryValue(''); }} className="hover:text-brand-ink">
                             <X className="w-3 h-3" />
                           </button>
                         </span>
@@ -574,7 +574,7 @@ export default function CategoryManagement() {
                     }
 
                     return (
-                      <span key={sub} className={`inline-flex items-center gap-1.5 px-2.5 py-1 border rounded-full text-sm ${wasRenamed ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-blue-50 border-blue-200 text-blue-700'}`}>
+                      <span key={sub} className={`inline-flex items-center gap-1.5 px-2.5 py-1 border rounded-full text-sm ${wasRenamed ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-brand-tint border-brand-border text-brand-strong'}`}>
                         {sub}
                         {wasRenamed && <span className="text-xs text-amber-500 italic">renamed</span>}
                         {count > 0 && (
@@ -582,7 +582,7 @@ export default function CategoryManagement() {
                             <AlertTriangle className="w-3 h-3" />{count}
                           </span>
                         )}
-                        <button type="button" onClick={() => startRenameSubcategory(sub)} className="hover:text-blue-900" title="Rename">
+                        <button type="button" onClick={() => startRenameSubcategory(sub)} className="hover:text-brand-ink" title="Rename">
                           <Pencil className="w-3 h-3" />
                         </button>
                         <button type="button" onClick={() => removeSubcategory(sub)} className="hover:text-red-600" title="Remove">
@@ -626,7 +626,7 @@ export default function CategoryManagement() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditDialogOpen(false)}>Cancel</Button>
             <Button onClick={handleSave} disabled={saving || !formData.name.trim()} className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90">
-              {saving ? 'Saving...' : editingCategory ? 'Save Changes' : 'Create Category'}
+              {saving ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Saving…</> : editingCategory ? 'Save Changes' : 'Create Category'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -644,7 +644,7 @@ export default function CategoryManagement() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
             <Button variant="destructive" onClick={() => handleDelete(false)} disabled={deleteLoading}>
-              {deleteLoading ? 'Deleting...' : 'Delete'}
+              {deleteLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Deleting…</> : 'Delete'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -913,7 +913,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
             configurations
           </p>
           {hasVariants && (
-            <div className="text-sm mt-1 text-blue-600">
+            <div className="text-sm mt-1 text-brand">
               Total Stock: {totalStock} units across all variant levels
             </div>
           )}

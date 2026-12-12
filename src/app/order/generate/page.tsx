@@ -253,7 +253,7 @@ const OrderGeneratePage = () => {
                   name="name"
                   value={customerDetails.name}
                   onChange={handleInputChange}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                   placeholder="Enter your full name"
                 />
               </div>
@@ -265,7 +265,7 @@ const OrderGeneratePage = () => {
                   name="email"
                   value={customerDetails.email}
                   onChange={handleInputChange}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                   placeholder="Enter your email"
                 />
               </div>
@@ -277,7 +277,7 @@ const OrderGeneratePage = () => {
                   name="phone"
                   value={customerDetails.phone}
                   onChange={handleInputChange}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                   placeholder="Enter your phone number"
                 />
               </div>
@@ -289,7 +289,7 @@ const OrderGeneratePage = () => {
                   value={customerDetails.address}
                   onChange={handleInputChange}
                   rows={3}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                   placeholder="Enter your complete address"
                 />
               </div>
@@ -302,7 +302,7 @@ const OrderGeneratePage = () => {
                     name="city"
                     value={customerDetails.city}
                     onChange={handleInputChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                     placeholder="City"
                   />
                 </div>
@@ -314,7 +314,7 @@ const OrderGeneratePage = () => {
                     name="postalCode"
                     value={customerDetails.postalCode}
                     onChange={handleInputChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                     placeholder="Postal Code"
                   />
                 </div>

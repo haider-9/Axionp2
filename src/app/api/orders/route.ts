@@ -1,5 +1,6 @@
 import { auth } from '@/lib/auth';
-import { isStaff, unauthorized } from '@/lib/adminAuth';
+import { getOrderWorkload } from '@/lib/orderWorkload';
+import { forbidden, isStaff, unauthorized } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Order from '@/models/Order';
@@ -145,6 +146,10 @@ export async function GET(request: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) return unauthorized();
 
+  const { searchParams } = new URL(request.url);
+  const includeWorkload = searchParams.get('includeWorkload') === 'true';
+  if (includeWorkload && !isStaff(session.user.role)) return forbidden();
+
   try {
     // Enhanced connection with retry mechanism
     let retries = 3;
@@ -165,7 +170,6 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const { searchParams } = new URL(request.url);
     const userId = isStaff(session.user.role) ? searchParams.get('userId') : session.user.id;
     const status = searchParams.get('status');
     const limit = searchParams.get('limit');
@@ -227,7 +231,7 @@ export async function GET(request: NextRequest) {
 
     try {
       // Get orders with improved error handling for population
-      const [orders, total] = await Promise.all([
+      const [orders, total, workload] = await Promise.all([
         (async () => {
           try {
             // First try with population
@@ -326,11 +330,13 @@ export async function GET(request: NextRequest) {
           }
         })(),
         Order.countDocuments(query),
+        includeWorkload ? getOrderWorkload() : undefined,
       ]);
 
       return NextResponse.json({
         success: true,
         data: orders,
+        workload,
         pagination: {
           page,
           limit: limitNum,

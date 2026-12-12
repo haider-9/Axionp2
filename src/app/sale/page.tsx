@@ -492,7 +492,7 @@ export default function SalePage() {
                                     }
                                     className={`relative border rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition ${
                                       checked
-                                        ? 'ring-2 ring-[var(--color-logo)] bg-blue-50'
+                                        ? 'ring-2 ring-[var(--color-logo)] bg-brand-tint'
                                         : 'bg-white'
                                     }`}
                                   >
@@ -555,7 +555,7 @@ export default function SalePage() {
                           submitting || selectedProductIds.length === 0 || !endsAt || !name.trim()
                         }
                       >
-                        {submitting ? 'Saving...' : isEditing ? 'Update Sale' : 'Save Sale'}
+                        {submitting ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Saving…</> : isEditing ? 'Update Sale' : 'Save Sale'}
                       </Button>
                     </div>
                   </div>
@@ -618,7 +618,7 @@ export default function SalePage() {
 
       <div className="mt-8">
         {loading ? (
-          <Loading />
+          <Loading sizeFactor={0.4} label="Loading sale products" />
         ) : productsFailed && targets ? (
           <Button variant="outline" onClick={() => {
             setLoadedTargets(null);

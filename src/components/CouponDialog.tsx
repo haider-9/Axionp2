@@ -1,5 +1,6 @@
 'use client';
 
+import Loading from '@/loading';
 import { useState } from 'react';
 import {
   Dialog,
@@ -13,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Ticket, Check, X, Loader2 } from 'lucide-react';
+import { Ticket, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface CouponDialogProps {
@@ -127,7 +128,7 @@ export default function CouponDialog({
                     className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90"
                   >
                     {validating ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Applying…</>
                     ) : (
                       'Apply'
                     )}

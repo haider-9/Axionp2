@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ArrowLeft, Upload, X, FileText, Save, Loader2 } from 'lucide-react';
+import { ArrowLeft, Upload, X, FileText, Save } from 'lucide-react';
 import { getImageUrl } from '@/lib/utils';
 import { TiptapEditor } from '@/components/ui/tiptap-editor';
 import { useAuth } from '@/contexts/AuthContext';
@@ -496,14 +496,14 @@ export default function EditBlogPage() {
                           {tags.map((tag, index) => (
                             <div
                               key={index}
-                              className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm border border-blue-200"
+                              className="inline-flex items-center gap-2 px-3 py-1 bg-brand-tint text-brand-strong rounded-full text-sm border border-brand-border"
                             >
                               <span>#{tag.text}</span>
-                              <span className="text-xs text-blue-500">→ {tag.link}</span>
+                              <span className="text-xs text-brand">→ {tag.link}</span>
                               <button
                                 type="button"
                                 onClick={() => setTags(tags.filter((_, i) => i !== index))}
-                                className="hover:text-blue-900"
+                                className="hover:text-brand-ink"
                               >
                                 <X className="w-3 h-3" />
                               </button>
@@ -610,10 +610,10 @@ export default function EditBlogPage() {
             <Button
               type="submit"
               disabled={saving || !formData.title || !formData.content}
-              className="bg-blue-600 hover:bg-blue-700"
+              className="bg-brand hover:bg-brand-strong"
             >
               {saving ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                <Loading inline sizeFactor={0.13} tone="inherit" decorative />
               ) : (
                 <Save className="w-4 h-4 mr-2" />
               )}

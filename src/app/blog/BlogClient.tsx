@@ -43,11 +43,11 @@ export default function BlogClient({ initialBlogs, initialTagFilter }: BlogClien
         {initialTagFilter && (
           <div className="mt-6 flex items-center gap-2">
             <span className="text-sm text-gray-600">Filtered by:</span>
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-sm font-medium border border-blue-200">
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-brand-tint text-brand-strong rounded-full text-sm font-medium border border-brand-border">
               #{initialTagFilter}
               <button
                 onClick={clearTagFilter}
-                className="ml-1 hover:text-blue-900 transition-colors"
+                className="ml-1 hover:text-brand-ink transition-colors"
                 aria-label="Clear filter"
               >
                 ×
@@ -62,7 +62,7 @@ export default function BlogClient({ initialBlogs, initialTagFilter }: BlogClien
             {initialTagFilter && (
               <button
                 onClick={clearTagFilter}
-                className="block mx-auto mt-4 text-blue-600 hover:text-blue-800 underline"
+                className="block mx-auto mt-4 text-brand hover:text-brand-ink underline"
               >
                 View all blogs
               </button>
