@@ -1,4 +1,5 @@
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
+import { getCategoryCanonical } from '@/lib/categoryCanonical';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
 import ProductsClient from './ProductsClient';
@@ -28,14 +29,11 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const ogTitle = 'Shop LED Lighting Online | Axion Lights Pakistan';
   const ogDescription = 'Strip lights, profiles, solar, fiber optic and decorative lights, delivered across Pakistan.';
 
-  if (category) {
-    const categories = await getStorefrontCategories();
-    const cat = categories.find(c => c.slug === category);
-    if (cat) {
-      title = `${cat.name} | Axion Lights`;
-      description = `Explore our ${cat.name.toLowerCase()} collection. Premium lighting solutions for your space. High-quality, energy-efficient products.`;
-      keywords = `${cat.name.toLowerCase()}, ${cat.name.toLowerCase()} lighting, LED ${cat.name.toLowerCase()}, ${keywords}`;
-    }
+  const cat = category ? (await getStorefrontCategories()).find(c => c.slug === category) : undefined;
+  if (cat) {
+    title = `${cat.name} | Axion Lights`;
+    description = `Explore our ${cat.name.toLowerCase()} collection. Premium lighting solutions for your space. High-quality, energy-efficient products.`;
+    keywords = `${cat.name.toLowerCase()}, ${cat.name.toLowerCase()} lighting, LED ${cat.name.toLowerCase()}, ${keywords}`;
   }
 
   // Add pagination to title if not on first page
@@ -52,7 +50,9 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   if (category && category !== 'all') canonical.searchParams.set('category', category);
   if (subcategory && subcategory !== 'all') canonical.searchParams.set('subcategory', subcategory);
   if (page > 1) canonical.searchParams.set('page', String(page));
-  const canonicalUrl = canonical.href;
+  const canonicalUrl = cat && category !== 'all'
+    ? getCategoryCanonical(cat.slug, page, subcategory)
+    : canonical.href;
 
   return {
     title,
@@ -65,7 +65,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       title: ogTitle || title,
       description: ogDescription || description,
       type: 'website',
-      url: canonicalUrl,
+      url: canonical.href,
       siteName: 'Axion Lights Pakistan',
       images: [
         {

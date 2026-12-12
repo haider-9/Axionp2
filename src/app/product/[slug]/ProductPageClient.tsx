@@ -58,6 +58,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import {
   Dialog,
   DialogContent,
+  DialogTrigger,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogDescription,
@@ -896,9 +898,65 @@ Please provide me with a detailed quote. Thank you!`,
                         <SelectItem value="lowest">Lowest rated</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Button type="button" variant="brand" onClick={() => setShowReviewModal(true)}>
-                      Write a review
-                    </Button>
+                    <Dialog open={showReviewModal} onOpenChange={setShowReviewModal}>
+                      <DialogTrigger asChild>
+                        <Button type="button" variant="brand">Write a review</Button>
+                      </DialogTrigger>
+                      <DialogContent
+                        overlayClassName="bg-slate-950/20 backdrop-blur-sm"
+                        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+                      >
+                        <DialogHeader>
+                          <DialogTitle>Write a review</DialogTitle>
+                          <DialogDescription className="sr-only">Rate the product and share your experience.</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-6">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Your Rating</label>
+                            <div className="flex items-center">
+                              {[1, 2, 3, 4, 5].map((star) => (
+                                <button key={star} type="button" onClick={() => setReviewData({ ...reviewData, rating: star })} aria-label={`${star} of 5 stars`} aria-pressed={reviewData.rating === star} className="rounded-sm focus-visible:ring-2 focus-visible:ring-brand">
+                                  <Star className={`w-8 h-8 ${star <= reviewData.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
+                                </button>
+                              ))}
+                              <span className="ml-2 text-sm text-gray-500">{reviewData.rating} out of 5</span>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label htmlFor="review-comment" className="block text-sm font-medium text-gray-700 mb-1">Your Review</label>
+                            <textarea
+                              id="review-comment"
+                              rows={4}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-brand"
+                              placeholder="Share your experience with this product..."
+                              value={reviewData.comment}
+                              onChange={(e) => setReviewData({ ...reviewData, comment: e.target.value })}
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Add Photos (Optional)</label>
+                            <ReviewImageUpload onImagesChange={(images: string[]) => setReviewData({ ...reviewData, images })} maxImages={5} initialImages={reviewData.images} />
+                          </div>
+
+                          {user && (
+                            <div className="bg-gray-50 rounded-lg p-3 flex items-center gap-3">
+                              {user.image && (
+                                <Image src={user.image} alt={user.name || 'User'} width={32} height={32} className="w-8 h-8 rounded-full object-cover" />
+                              )}
+                              <p className="text-sm text-gray-600">
+                                <span className="font-medium">Posting as:</span> {user.name}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                        <DialogFooter>
+                          <Button type="button" variant="outline" onClick={() => setShowReviewModal(false)}>Cancel</Button>
+                          <Button type="button" variant="brand" onClick={handleSubmitReview}>Submit review</Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                 </div>
 
@@ -1008,7 +1066,7 @@ Please provide me with a detailed quote. Thank you!`,
 
             {/* Review Detail Dialog */}
             <Dialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
-              <DialogContent className="sm:max-w-xl max-h-[80vh] p-0">
+              <DialogContent overlayClassName="bg-slate-950/20 backdrop-blur-sm" className="sm:max-w-xl max-h-[80vh] p-0">
                 {selectedReview && (
                   <ScrollArea className="max-h-[80vh] p-6">
                     <div className="space-y-4">
@@ -1070,75 +1128,6 @@ Please provide me with a detailed quote. Thank you!`,
           <QuickView product={quickViewProduct} onClose={() => setShowQuickView(false)} />
         )}
 
-        {/* ─── Review Modal ───────────────────────────────────────────────────── */}
-        {showReviewModal && (
-          <div
-            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-            onClick={(e) => { if (e.target === e.currentTarget) setShowReviewModal(false); }}
-          >
-            <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-lg mx-4 transform transition-all">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-bold text-gray-900">Write a Review</h3>
-                <button onClick={() => setShowReviewModal(false)} className="text-gray-400 hover:text-gray-600 transition-colors p-1 rounded-full hover:bg-gray-100">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Your Rating</label>
-                  <div className="flex items-center">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button key={star} type="button" onClick={() => setReviewData({ ...reviewData, rating: star })} className="focus:outline-none">
-                        <Star className={`w-8 h-8 ${star <= reviewData.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
-                      </button>
-                    ))}
-                    <span className="ml-2 text-sm text-gray-500">{reviewData.rating} out of 5</span>
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="review-comment" className="block text-sm font-medium text-gray-700 mb-1">Your Review</label>
-                  <textarea
-                    id="review-comment"
-                    rows={4}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-brand"
-                    placeholder="Share your experience with this product..."
-                    value={reviewData.comment}
-                    onChange={(e) => setReviewData({ ...reviewData, comment: e.target.value })}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Add Photos (Optional)</label>
-                  <ReviewImageUpload onImagesChange={(images: string[]) => setReviewData({ ...reviewData, images })} maxImages={5} initialImages={reviewData.images} />
-                </div>
-
-                {user && (
-                  <div className="bg-gray-50 rounded-lg p-3 flex items-center gap-3">
-                    {user.image && (
-                      <Image src={user.image} alt={user.name || 'User'} width={32} height={32} className="w-8 h-8 rounded-full object-cover" />
-                    )}
-                    <p className="text-sm text-gray-600">
-                      <span className="font-medium">Posting as:</span> {user.name}
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex space-x-3 pt-2">
-                  <button onClick={() => setShowReviewModal(false)} className="flex-1 px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium text-gray-700">
-                    Cancel
-                  </button>
-                  <button onClick={handleSubmitReview} className="flex-1 px-6 py-3 bg-brand text-white rounded-lg hover:bg-brand-strong transition-colors font-medium shadow-lg hover:shadow-xl">
-                    Submit Review
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </>
   );

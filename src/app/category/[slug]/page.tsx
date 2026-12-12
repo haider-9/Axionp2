@@ -1,4 +1,5 @@
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
+import { getCategoryCanonical } from '@/lib/categoryCanonical';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
@@ -90,7 +91,7 @@ async function getAllCategories(baseUrl: string): Promise<Category[]> {
 // Generate metadata using category SEO fields with fallbacks
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const { page: pageParam } = await searchParams;
+  const { page: pageParam, subcategory } = await searchParams;
   const page = parseInt(pageParam || '1', 10);
 
   const headersList = await headers();
@@ -121,20 +122,16 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const keywords = category.metaKeywords
     || `${category.name.toLowerCase()} Pakistan, ${category.name.toLowerCase()} LED lights, buy ${category.name.toLowerCase()} Pakistan, Axion Lights`;
 
-  const canonicalUrl = page > 1
-    ? `https://axionlights.com/category/${slug}?page=${page}`
-    : `https://axionlights.com/category/${slug}`;
-
   return {
     title,
     description,
     keywords,
-    alternates: { canonical: canonicalUrl },
+    alternates: { canonical: getCategoryCanonical(slug, page, subcategory) },
     openGraph: {
       title,
       description,
       type: 'website',
-      url: canonicalUrl,
+      url: getCategoryCanonical(slug, page),
       siteName: 'Axion Lights Pakistan',
       images: category.image
         ? [{ url: category.image, width: 1200, height: 630, alt: category.name }]
