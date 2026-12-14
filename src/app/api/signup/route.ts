@@ -77,8 +77,7 @@ export async function POST(request: NextRequest) {
     const saltRounds = 12;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
-    const otpRequired = process.env.NEXT_PUBLIC_OTP_ENABLED === 'true';
-    if (otpRequired && !await consumeVerifiedOtp(email, otp)) {
+    if (!await consumeVerifiedOtp(email, otp)) {
       return NextResponse.json({ success: false, error: 'Verify your email with a valid OTP before signing up' }, { status: 400 });
     }
 

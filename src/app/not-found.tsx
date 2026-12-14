@@ -1,27 +1,37 @@
-import React from "react";
-import Image from "next/image";
-import Link from "next/link";
+import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
-const NotFound = () => {
+export default function NotFound() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen ">
-      <Image
-        src="/404-error-page.jpg"
-        alt="404 Error"
-        width={600}
-        height={300}
-        className="rounded-lg shadow-lg"
-        priority
-      />
-      <h1 className="text-3xl font-bold mt-6 text-gray-800">Page Not Found</h1>
-      <p className="text-gray-600 mt-2">
-        The page you are looking for doesn&apos;t exist or has been moved.
-      </p>
-      <Link href="/" className="mt-6 px-6 py-3 text-white rounded-lg bg-[var(--color-logo)] transition">
-        Go Home
-      </Link>
-    </div>
+    <section className="catalog-container grid items-center gap-8 py-12 sm:py-16 md:grid-cols-2 md:gap-12 lg:py-20" aria-labelledby="not-found-heading">
+      <div className="max-w-md">
+        <p className="mb-3 text-sm font-semibold text-brand">Error 404</p>
+        <h1 id="not-found-heading" className="text-4xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-5xl">
+          Page not found
+        </h1>
+        <p className="mt-4 max-w-sm text-base leading-relaxed text-slate-600">
+          The link may have changed. You can browse our lighting catalog or return to the homepage.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button asChild variant="brand" size="lg">
+            <Link href="/products">Browse products <ArrowRight aria-hidden="true" /></Link>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <Link href="/">Back to home</Link>
+          </Button>
+        </div>
+      </div>
+      <div className="relative aspect-video overflow-hidden rounded-lg bg-brand-tint md:aspect-[4/3]">
+        <Image
+          src="/landscapping.webp"
+          alt="Warm landscape lighting along a garden path at dusk"
+          fill
+          sizes="(max-width: 767px) 100vw, (max-width: 1439px) 50vw, 650px"
+          className="object-cover"
+        />
+      </div>
+    </section>
   );
-};
-
-export default NotFound;
+}

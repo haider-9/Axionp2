@@ -10,6 +10,8 @@ interface PaginationProps {
   onPageChange: (page: number) => void;
 }
 
+const inactivePageClass = 'px-3 py-1 rounded bg-white text-black hover:border-brand-border hover:bg-brand-tint hover:text-brand-ink';
+
 const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPageChange }) => {
   // Always show pagination, even with one page or no pages
   const displayTotalPages = Math.max(1, totalPages);
@@ -17,9 +19,10 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
   return (
     <div className="flex items-center justify-center space-x-2 mt-8">
       <Button
+        variant="outline"
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage === 1}
-        className="px-3 py-1 border rounded bg-white text-black disabled:opacity-50"
+        className={inactivePageClass}
         aria-label="Previous page"
       >
         <ArrowLeft />
@@ -30,12 +33,9 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
         return (
           <Button
             key={page}
+            variant={page === currentPage ? 'brand' : 'outline'}
             onClick={() => onPageChange(page)}
-            className={`px-3 py-1 border rounded ${
-              page === currentPage
-                ? 'bg-[var(--color-logo)] text-white hover:bg-[var(--color-logo)]'
-                : 'bg-white text-black hover:bg-[var(--color-logo)] hover:text-white'
-            }`}
+            className={page === currentPage ? 'px-3 py-1 rounded border border-brand' : inactivePageClass}
             aria-current={page === currentPage ? 'page' : undefined}
           >
             {page}
@@ -44,9 +44,10 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
       })}
 
       <Button
+        variant="outline"
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage === displayTotalPages}
-        className="px-3 py-1 border rounded bg-white text-black disabled:opacity-50"
+        className={inactivePageClass}
         aria-label="Next page"
       >
         <ArrowRight />

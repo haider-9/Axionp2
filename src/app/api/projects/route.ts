@@ -3,15 +3,39 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Project from '@/models/Project';
+import { parseProjectProductIds, parseProjectProductTitles } from '@/lib/projectProducts';
+import { isProjectApplication, withProjectApplication, type ProjectApplication } from '@/lib/projectApplications';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     await dbConnect();
+    if (request.nextUrl.searchParams.get('view') === 'menu') {
+      const projects = await Project.find({}, { slug: 1, title: 1, images: { $slice: 1 }, application: 1, category: 1 })
+        .sort({ createdAt: -1, _id: -1 })
+        .lean<{ slug: string; title: string; images?: string[]; application?: string; category?: string }[]>();
+
+      const counts = new Map<ProjectApplication, number>();
+      const cards = projects.flatMap((project, index) => {
+        const { application } = withProjectApplication(project);
+        const count = application ? counts.get(application) ?? 0 : 0;
+        if (application) counts.set(application, count + 1);
+        if (index >= 3 && (!application || count >= 3)) return [];
+        return [{
+          name: project.title,
+          href: `/projects/${encodeURIComponent(project.slug)}`,
+          image: project.images?.[0],
+          application,
+        }];
+      });
+
+      return NextResponse.json({ success: true, data: cards });
+    }
+
     const projects = await Project.find({}).sort({ createdAt: -1 });
 
     return NextResponse.json({
       success: true,
-      data: projects.map((project) => project.toObject()),
+      data: projects.map((project) => withProjectApplication(project.toObject())),
     });
   } catch (error) {
     console.error('Error fetching projects:', error);
@@ -29,14 +53,31 @@ export async function POST(request: NextRequest) {
   try {
     await dbConnect();
     const body = await request.json();
+    if (!isProjectApplication(body.application)) {
+      return NextResponse.json({ success: false, error: 'Select a valid application' }, { status: 400 });
+    }
 
     // Generate slug from title if not provided
     const slug = body.slug || body.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
+    const productIds = body.productIds === undefined ? undefined : parseProjectProductIds(body.productIds);
+    if (productIds === null) {
+      return NextResponse.json({ success: false, error: 'Invalid project product selection' }, { status: 400 });
+    }
+
+    const productTitles = body.productTitles === undefined
+      ? undefined
+      : parseProjectProductTitles(body.productTitles, productIds ?? []);
+    if (productTitles === null) {
+      return NextResponse.json({ success: false, error: 'Invalid project product titles' }, { status: 400 });
+    }
+
     const projectData = {
       title: body.title,
       slug: slug,
-      category: body.category,
+      application: body.application,
+      ...(productIds !== undefined && { productIds }),
+      ...(productTitles !== undefined && { productTitles }),
       style: body.style,
       overview: body.overview,
       content: body.content || '',
@@ -73,11 +114,12 @@ export async function POST(request: NextRequest) {
     const project = await Project.create(projectData);
 
     // Bust ISR cache on listing page immediately
-    revalidatePath('/projects');
+    revalidatePath('/api/projects');
+    revalidatePath('/projects', 'layout');
 
     return NextResponse.json({
       success: true,
-      data: project.toObject(),
+      data: withProjectApplication(project.toObject()),
     });
   } catch (error) {
     console.error('Error creating project:', error);

@@ -1,9 +1,12 @@
-import { sanitizeRichText } from '@/lib/sanitizeRichText';
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import ProductPageClient, { Product } from './ProductPageClient';
 import { Metadata } from 'next';
 import { headers } from 'next/headers';
-import { generateProductSchema, shouldUseProductGroup, getVariantCount } from '@/lib/generateProductGroupSchema';
+import { unstable_cache } from 'next/cache';
+import { cache, Suspense } from 'react';
+import YouMayAlsoLike from '@/components/YouMayAlsoLike';
+import { readProductDetail } from '@/features/catalog/server/productDetail';
+import { generateProductSchema } from '@/lib/generateProductGroupSchema';
 import { getLeafPriceRange } from '@/lib/variantLeafCombinations';
 
 interface PageProps {
@@ -12,31 +15,21 @@ interface PageProps {
   }>;
 }
 
-// Fetch via the existing API route — guaranteed to work in all environments
-async function getProduct(slug: string): Promise<Product | null> {
+const readCachedProductDetail = unstable_cache(async (slug: string) => {
+  const result = await readProductDetail(slug);
+  return result ? JSON.parse(JSON.stringify(result.data)) : null;
+}, ['storefront-product-detail'], { revalidate: 60 });
+
+const getProduct = cache(async (slug: string): Promise<Product | null> => {
   try {
-    // Derive base URL from request headers (works on Vercel + localhost)
-    const headersList = await headers();
-    const host = headersList.get('host') || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
-    const baseUrl = `${protocol}://${host}`;
-
-    const res = await fetch(`${baseUrl}/api/products/${slug}`, {
-      next: { revalidate: 3600 }, // Cache for 1 hour
-    });
-
-    if (!res.ok) return null;
-
-    const result = await res.json();
-    if (!result.success || !result.data) return null;
-
-    const d = result.data;
+    const d = await readCachedProductDetail(slug);
+    if (!d) return null;
 
     const product: Product = {
       _id: String(d._id),
       slug: d.slug,
       name: d.name,
-      description: sanitizeRichText(d.description || ''),
+      description: d.description || '',
       price: d.price,
       oldPrice: d.oldPrice,
       discount: d.discount,
@@ -99,7 +92,7 @@ async function getProduct(slug: string): Promise<Product | null> {
     console.error('[getProduct] error:', error);
     return null;
   }
-}
+});
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -190,17 +183,7 @@ export default async function ProductPage({ params }: PageProps) {
       reviewBody: review.comment,
     }));
 
-    // Add reviews to schema
-    if ('@type' in productSchema) {
-      if (productSchema['@type'] === 'ProductGroup') {
-        // For ProductGroup, reviews are already added via aggregateRating in generator
-        // Add individual reviews at ProductGroup level
-        (productSchema as any).review = reviewsSchema;
-      } else if (productSchema['@type'] === 'Product') {
-        // For single Product, add reviews
-        (productSchema as any).review = reviewsSchema;
-      }
-    }
+    Object.assign(productSchema, { review: reviewsSchema });
   }
 
   return (
@@ -212,7 +195,15 @@ export default async function ProductPage({ params }: PageProps) {
       />
       
       {/* Product Page Component */}
-      <ProductPageClient slug={slug} initialProduct={product} />
+      <ProductPageClient
+        slug={slug}
+        initialProduct={product}
+        relatedProducts={(
+          <Suspense fallback={null}>
+            <YouMayAlsoLike currentProductId={product._id} categorySlug={product.category} />
+          </Suspense>
+        )}
+      />
     </>
   );
 }

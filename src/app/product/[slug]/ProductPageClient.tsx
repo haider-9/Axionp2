@@ -2,7 +2,7 @@
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Loading from '@/loading';
-import React, { useState, useEffect, useCallback, JSX } from 'react';
+import React, { useState, useEffect, useMemo, useRef, JSX } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
@@ -13,18 +13,6 @@ import useWishlist from '@/contexts/WishlistContext';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { trackViewItem, trackAddToCart } from '@/lib/analytics';
-
-// Dynamic imports - load only when needed
-const QuickView = dynamic(() => import('@/components/QuickView'), {
-  ssr: false,
-  loading: () => (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-8">
-        <Loading sizeFactor={0.3} label="Loading Quick View" showLabel />
-      </div>
-    </div>
-  )
-});
 
 const ReviewImageUpload = dynamic(
   () => import('@/components/ReviewImageUpload').then(mod => ({ default: mod.ReviewImageUpload })),
@@ -38,7 +26,7 @@ const ReviewImageUpload = dynamic(
   }
 );
 import { AnimatePresence, motion } from 'framer-motion';
-import YouMayAlsoLike from '@/components/YouMayAlsoLike';
+import { useActiveSales } from '@/contexts/ActiveSalesContext';
 import VariantSelector from '@/components/VariantSelector';
 import AddonSelector from '@/components/AddonSelector';
 import PriceSummary from '@/components/PriceSummary';
@@ -139,6 +127,7 @@ export interface Product {
 export interface ProductPageClientProps {
   slug: string;
   initialProduct: Product | null;
+  relatedProducts?: React.ReactNode;
 }
 
 interface WishlistItemType {
@@ -200,7 +189,33 @@ function buildInitialVariants(product: Product): SelectedVariant[] {
   return result;
 }
 
-const ProductPageClient = ({ slug, initialProduct }: ProductPageClientProps) => {
+function ProductSaleCountdown({ endsAt: saleEndsAt }: { endsAt: string }) {
+  const [saleTimeLeft, setSaleTimeLeft] = useState<string | null>(null);
+  useEffect(() => {
+    if (!saleEndsAt) { setSaleTimeLeft(null); return; }
+    const update = () => {
+      const diff = new Date(saleEndsAt).getTime() - Date.now();
+      if (isNaN(diff) || diff <= 0) { setSaleTimeLeft('00:00:00'); return; }
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hh = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
+      const mm = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
+      const ss = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+      setSaleTimeLeft(days > 1 ? `${days}d ${hh}:${mm}:${ss}` : `${hh}:${mm}:${ss}`);
+    };
+    update();
+    const t = setInterval(update, 1000);
+    return () => clearInterval(t);
+  }, [saleEndsAt]);
+
+  if (!saleTimeLeft) return null;
+  return (
+    <div className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-red-600">
+      <ClockFading className="size-4" aria-hidden="true" /> Ends in {saleTimeLeft}
+    </div>
+  );
+}
+
+const ProductPageClient = ({ slug, initialProduct, relatedProducts }: ProductPageClientProps) => {
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { user } = useAuth();
@@ -220,16 +235,16 @@ Please provide me with a detailed quote. Thank you!`,
   );
   const bulkOrderWhatsappLink = `https://wa.me/${bulkOrderNumber}?text=${bulkOrderMessage}`;
 
-  // ─── Core product state: seeded from server prop, refreshed after review POST ───
-  const [product, setProduct] = useState<Product | null>(initialProduct);
-
-  // ─── UI interaction state only ───────────────────────────────────────────────
-  const [selectedImage, setSelectedImage] = useState<string>(
-    () => (initialProduct?.images?.[0] ? getImageUrl(initialProduct.images[0]) : ''),
-  );
+  const product = initialProduct;
   const [selectedVariants, setSelectedVariants] = useState<SelectedVariant[]>(
-    () => (initialProduct ? buildInitialVariants(initialProduct) : []),
+    () => (product ? buildInitialVariants(product) : []),
   );
+  const [selectedImage, setSelectedImage] = useState(() => {
+    if (!product) return '';
+    const image = getVariantImage({ variants: product.variants ?? [], selectedVariants }, product.images);
+    return image ? getImageUrl(image) : '';
+  });
+  const initialSelectedImage = useRef(selectedImage).current;
   const [selectedAddons, setSelectedAddons] = useState<SelectedAddon[]>([]);
   const [selectedColor, setSelectedColor] = useState<string>(
     () =>
@@ -243,8 +258,6 @@ Please provide me with a detailed quote. Thank you!`,
   const [activeTab, setActiveTab] = useState('description');
   const [sortBy, setSortBy] = useState<'recent' | 'highest' | 'lowest'>('recent');
   const [showReviewModal, setShowReviewModal] = useState(false);
-  const [showQuickView, setShowQuickView] = useState(false);
-  const [quickViewProduct] = useState<Product | null>(null);
   const [reviewData, setReviewData] = useState<{ rating: number; comment: string; images: string[] }>({
     rating: 5,
     comment: '',
@@ -253,15 +266,19 @@ Please provide me with a detailed quote. Thank you!`,
   const [selectedReview, setSelectedReview] = useState<ReviewType | null>(null);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
 
-  // ─── Sale state (still fetched client-side because sales are dynamic/live) ────
-  const [salePercent, setSalePercent] = useState(0);
-  const [saleName, setSaleName] = useState<string | null>(null);
-  const [saleEndsAt, setSaleEndsAt] = useState<string | null>(null);
-  const [saleTimeLeft, setSaleTimeLeft] = useState<string | null>(null);
-
-  // ─── Note: Reviews are now included in the initial product data via SSR ─────
-  // No need to fetch reviews separately - they're calculated in the product API
-
+  const { sales, loading: salesLoading } = useActiveSales();
+  const bestSale = sales.reduce<(typeof sales)[number] | undefined>((best, sale) => {
+    const applies = sale.productIds?.includes(product?._id ?? '') || sale.categorySlugs?.includes(product?.category ?? '');
+    if (!applies) return best;
+    if (!best || sale.discountPercent > best.discountPercent) return sale;
+    if (sale.discountPercent === best.discountPercent && Date.parse(sale.endsAt) < Date.parse(best.endsAt)) return sale;
+    return best;
+  }, undefined);
+  const initialSale = salesLoading ? product?.saleInfo : undefined;
+  const salePercent = bestSale?.discountPercent ?? initialSale?.discountPercent ?? 0;
+  const saleName = bestSale?.name ?? initialSale?.saleName ?? null;
+  const saleEndsAt = bestSale?.endsAt ?? initialSale?.endsAt ?? null;
+  const discount = product?.saleInfo ? salePercent : Math.max(product?.discount ?? 0, salePercent);
   // ─── GA4: fire view_item once when the product is confirmed available ─────────
   useEffect(() => {
     if (!product) return;
@@ -274,108 +291,27 @@ Please provide me with a detailed quote. Thank you!`,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?._id]); // stable on product identity, not every re-render
 
-  // ─── Fetch applicable sale (purely client-side live data) ─────────────────────
-  useEffect(() => {
-    if (!product) {
-      setSalePercent(0); setSaleEndsAt(null); setSaleName(null);
-      return;
-    }
-    const productId = String(product._id ?? '');
-    const categorySlug = String(product.category ?? '');
-    (async () => {
-      try {
-        const res = await fetch('/api/sale?mode=all');
-        const j = await res.json();
-        if (!j?.success || !Array.isArray(j.data)) {
-          setSalePercent(0); setSaleEndsAt(null); setSaleName(null);
-          return;
-        }
-        type SaleEntry = { _id: string; productIds?: string[]; categorySlugs?: string[]; discountPercent?: number; endsAt: string; name?: string };
-        const activeSales = j.data as SaleEntry[];
-        let best: { percent: number; endsAt: string; name?: string } | null = null;
-        for (const s of activeSales) {
-          const appliesById = Array.isArray(s.productIds) && s.productIds.includes(productId);
-          const appliesByCat = Array.isArray(s.categorySlugs) && s.categorySlugs.includes(categorySlug);
-          if (!appliesById && !appliesByCat) continue;
-          const pct = typeof s.discountPercent === 'number' ? s.discountPercent : 0;
-          if (!best || pct > best.percent || (pct === best.percent && new Date(s.endsAt) < new Date(best.endsAt))) {
-            best = { percent: pct, endsAt: s.endsAt, name: s.name };
-          }
-        }
-        if (best) {
-          setSalePercent(best.percent); setSaleEndsAt(best.endsAt); setSaleName(best.name ?? null);
-        } else {
-          setSalePercent(0); setSaleEndsAt(null); setSaleName(null);
-        }
-      } catch {
-        setSalePercent(0); setSaleEndsAt(null); setSaleName(null);
-      }
-    })();
-  }, [product]);
-
-  // ─── Sale countdown timer ──────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!saleEndsAt) { setSaleTimeLeft(null); return; }
-    const update = () => {
-      const diff = new Date(saleEndsAt).getTime() - Date.now();
-      if (isNaN(diff) || diff <= 0) { setSaleTimeLeft('00:00:00'); return; }
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hh = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
-      const mm = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
-      const ss = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
-      setSaleTimeLeft(days > 1 ? `${days}d ${hh}:${mm}:${ss}` : `${hh}:${mm}:${ss}`);
-    };
-    update();
-    const t = setInterval(update, 1000);
-    return () => clearInterval(t);
-  }, [saleEndsAt]);
-
   // ─── Clamp quantity to available stock when variants/addons change ─────────────
-  const createProductConfiguration = useCallback(
-    (p: Product): ProductConfiguration => {
-      const forcedAddons = (p.addons || []).map((a) => ({ ...a, required: true }));
-      return {
-        variants: (p.variants || []).map((v) => ({
-          ...v,
-          options: v.options.map((o) => ({
-            ...o,
-            selected: selectedVariants.some((sv) => sv.variantName === v.name && sv.optionValue === o.value),
-          })),
-        })),
-        addons: forcedAddons.map((addon) => ({
-          ...addon,
-          options: addon.options.map((option) => ({
-            ...option,
-            selected: selectedAddons.some((sa) => sa.addonName === addon.name && sa.optionLabel === option.label && sa.quantity > 0),
-            quantity: selectedAddons.find((sa) => sa.addonName === addon.name && sa.optionLabel === option.label)?.quantity || 0,
-          })),
-        })),
-        basePrice: p.price,
-        selectedVariants,
-        selectedAddons,
-      };
-    },
-    [selectedVariants, selectedAddons],
-  );
+  const config = useMemo<ProductConfiguration>(() => ({
+    variants: product?.variants ?? [],
+    addons: (product?.addons ?? []).map((addon) => ({ ...addon, required: true })),
+    basePrice: product?.price ?? 0,
+    selectedVariants,
+    selectedAddons,
+  }), [product, selectedVariants, selectedAddons]);
+  const availableStock = useMemo(() => calculateAvailableStock(config), [config]);
+
+  useEffect(() => {
+    if (quantity > availableStock && availableStock > 0) setQuantity(availableStock);
+    else if (availableStock === 0 && quantity > 0) setQuantity(0);
+    else if (quantity === 0 && availableStock > 0) setQuantity(1);
+  }, [availableStock, quantity]);
 
   useEffect(() => {
     if (!product) return;
-    const config = createProductConfiguration(product);
-    const available = calculateAvailableStock(config);
-    if (quantity > available && available > 0) setQuantity(available);
-    else if (available === 0 && quantity > 0) setQuantity(0);
-    else if (quantity === 0 && available > 0) setQuantity(1);
-  }, [selectedVariants, selectedAddons, product, quantity, createProductConfiguration]);
-
-  // ─── Update selected image when variant changes ────────────────────────────────
-  useEffect(() => {
-    if (!product) return;
-    const config = createProductConfiguration(product);
-    const variantImg = getVariantImage(config, product.images);
-    if (variantImg) {
-      setSelectedImage(getImageUrl(variantImg));
-    }
-  }, [selectedVariants, product, createProductConfiguration]);
+    const image = getVariantImage({ variants: product.variants ?? [], selectedVariants }, product.images);
+    if (image) setSelectedImage(getImageUrl(image));
+  }, [product, selectedVariants]);
 
   const handleAddonChange = (addonName: string, optionLabel: string, qty: number) => {
     setSelectedAddons((prev) => {
@@ -460,8 +396,10 @@ Please provide me with a detailed quote. Thank you!`,
     ...galleryImages.map((img) => ({ type: 'image', url: img })),
     ...(product.video ? [{ type: 'video', url: getImageUrl(product.video) }] : []),
   ];
-  const config = createProductConfiguration(product);
-  const availableStock = calculateAvailableStock(config);
+  const gallerySource = selectedImage || galleryImages[0] || getImageUrl('');
+  const showingVideo = galleryItems.some((item) => item.type === 'video' && item.url === gallerySource);
+  const initialGallerySource = initialSelectedImage || galleryImages[0];
+
 
   return (
     <>
@@ -486,33 +424,40 @@ Please provide me with a detailed quote. Thank you!`,
           {/* ─── Left: Gallery ─────────────────────────────────────────────────── */}
           <div>
             <div className="flex flex-col items-center">
-              <div className="flex items-center justify-center w-full">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl shadow-lg">
                 <AnimatePresence mode="wait">
-                  {selectedImage && selectedImage.startsWith('http') && selectedImage.includes('.mp4') ? (
+                  {!showingVideo ? (
+                    <motion.div
+                      key={gallerySource}
+                      initial={false}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.3 }}
+                      className="absolute inset-0"
+                    >
+                      <Image
+                        src={gallerySource}
+                        alt={product.name || 'Product image'}
+                        fill
+                        sizes="(max-width: 639px) calc(100vw - 64px), (max-width: 767px) calc(100vw - 48px), (max-width: 1023px) calc(50vw - 44px), (max-width: 1455px) calc(50vw - 92px), 636px"
+                        loading="eager"
+                        fetchPriority={gallerySource === initialGallerySource ? 'high' : 'auto'}
+                        className="object-cover"
+                      />
+                    </motion.div>
+                  ) : (
                     <motion.video
-                      key={selectedImage}
-                      src={selectedImage}
+                      key={gallerySource}
+                      src={gallerySource}
                       controls autoPlay loop muted
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.3 }}
-                      className="rounded-xl shadow-lg object-cover mx-auto w-full aspect-[4/3]"
+                      className="h-full w-full object-cover"
                     >
                       Your browser does not support the video tag.
                     </motion.video>
-                  ) : (
-                    <motion.img
-                      key={selectedImage}
-                      src={selectedImage || galleryImages[0]}
-                      alt={product.name || 'Product image'}
-                      fetchPriority="high"
-                      initial={false}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.3 }}
-                      className="rounded-xl shadow-lg object-cover mx-auto w-full aspect-[4/3]"
-                    />
                   )}
                 </AnimatePresence>
               </div>
@@ -530,14 +475,11 @@ Please provide me with a detailed quote. Thank you!`,
                     data-product-thumbnail
                   >
                     {item.type === 'video' ? (
-                      <>
-                        <video src={item.url} className="w-full h-full object-cover rounded-lg" muted />
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-lg">
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-lg">
                           <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
                             <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
                           </svg>
-                        </div>
-                      </>
+                      </div>
                     ) : (
                       <Image src={item.url} alt={`thumb-${i}`} width={70} height={70} className="rounded-lg object-cover object-center w-full h-full" />
                     )}
@@ -578,11 +520,7 @@ Please provide me with a detailed quote. Thank you!`,
               )}
             </div>
 
-            {saleEndsAt && saleTimeLeft && (
-              <div className="mt-2 text-sm text-red-600 font-medium inline-flex items-center gap-2">
-                <ClockFading className="w-4 h-4" /> Ends in {saleTimeLeft}
-              </div>
-            )}
+            {saleEndsAt && <ProductSaleCountdown endsAt={saleEndsAt} />}
 
             {Array.isArray(product.subcategories) && product.subcategories.length > 1 && (
               <div className="mt-4">
@@ -647,7 +585,7 @@ Please provide me with a detailed quote. Thank you!`,
             {((product.variants && product.variants.length > 0) || (product.addons && product.addons.length > 0)) && (
               <PriceSummary
                 configuration={config}
-                discountPercent={Math.max(product.discount || 0, salePercent || 0)}
+                discountPercent={discount}
                 saleInfo={salePercent > 0 ? { discountPercent: salePercent, appliesToVariants: true } : undefined}
                 className="mt-6"
               />
@@ -717,7 +655,7 @@ Please provide me with a detailed quote. Thank you!`,
 
                     const finalPrice = calculateFinalPrice(config);
                     const variantImage = getVariantImage(config, product.images);
-                    const pct = Math.max(product.discount || 0, salePercent || 0);
+                    const pct = discount;
                     const summaryForCart = pct > 0 ? finalPrice * (1 - pct / 100) : finalPrice;
 
                     const variantsForCart = selectedVariants.map((sv) => {
@@ -1117,17 +1055,7 @@ Please provide me with a detailed quote. Thank you!`,
           </div>
         </div>
 
-        {/* ─── You May Also Like ─────────────────────────────────────────────── */}
-        <YouMayAlsoLike
-          currentProductId={product._id}
-          categorySlug={typeof product.category === 'string' ? product.category : product.category}
-          limit={4}
-        />
-
-        {showQuickView && (
-          <QuickView product={quickViewProduct} onClose={() => setShowQuickView(false)} />
-        )}
-
+        {relatedProducts}
       </div>
     </>
   );

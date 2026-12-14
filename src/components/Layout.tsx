@@ -20,19 +20,17 @@ const Layout = ({ children }: LayoutProps) => {
   const hidePadding = (pathname ?? '/') === '/' || isAdminWorkspace;
 
   return (
-    <div className={`relative min-h-screen w-full ${hidePadding ? '' : 'lg:px-12'}`}>
+    <div className={`relative flex min-h-dvh w-full flex-col ${hidePadding ? '' : 'lg:px-12'}`}>
       {/* Conditionally render Header */}
       {!isAdminWorkspace && <Header />}
       <motion.div
-      initial={false}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-      className="w-full"
+        initial={false}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
+        className="flex w-full flex-1 flex-col"
       >
-
-      {/* Main Content */}
-      <main className="relative w-full overflow-x-hidden">{children}</main>
+        <main className="relative w-full flex-1 overflow-x-hidden">{children}</main>
       </motion.div>
       {!isAdminWorkspace && <Footer />}
     </div>

@@ -3,16 +3,33 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { serializeJsonLd } from '@/lib/serializeJsonLd';
+import { getSiteUrl } from '@/lib/sitemap';
+
+const title = 'Lighting Services in Islamabad | Axion Lights';
+const description = 'Plan your lighting project with Axion Lights in Islamabad. Ask about lighting consultation, installation, landscape lighting, and bulk orders.';
+const previewImage = { url: '/landscapping.webp', width: 800, height: 1200, alt: 'Landscape lighting' };
+const siteUrl = getSiteUrl();
+const servicesUrl = `${siteUrl}/services`;
 
 export const metadata: Metadata = {
-  title: 'Lighting Services | Axion Lights',
-  description:
-    'Plan your lighting project with Axion Lights. Ask about lighting consultation, installation, landscape lighting, and bulk orders.',
-  alternates: { canonical: '/services' },
+  title,
+  description,
+  keywords: ['lighting services Islamabad', 'lighting installation Pakistan', 'lighting consultation', 'landscape lighting', 'Axion Lights'],
+  alternates: { canonical: servicesUrl },
   openGraph: {
-    title: 'Lighting Services | Axion Lights',
-    description: 'Lighting consultation, installation, and supply for your next project.',
-    images: [{ url: '/landscapping.webp', alt: 'Landscape lighting' }],
+    title,
+    description,
+    type: 'website',
+    siteName: 'Axion Lights Pakistan',
+    url: servicesUrl,
+    images: [previewImage],
+  },
+  twitter: { card: 'summary_large_image', title, description, images: [previewImage.url] },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-video-preview': -1, 'max-image-preview': 'large', 'max-snippet': -1 },
   },
 };
 
@@ -47,6 +64,17 @@ export default function ServicesPage() {
 
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd({
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+            { '@type': 'ListItem', position: 2, name: 'Services', item: servicesUrl },
+          ],
+        }) }}
+      />
       <section className="border-b border-brand-soft bg-brand-tint">
         <div className="catalog-container grid items-center gap-7 py-8 sm:gap-10 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16 lg:py-14">
           <div className="max-w-xl">

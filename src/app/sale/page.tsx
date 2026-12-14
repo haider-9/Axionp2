@@ -18,6 +18,7 @@ import PageHeader from '@/components/PageHeader';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Loading from '@/loading';
 import ProductCard from '@/components/ProductCard';
+import Pagination from '@/components/Pagination';
 import SaleBanner from '@/components/SaleBanner';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
@@ -25,6 +26,7 @@ import { toast } from 'sonner';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 
 const QuickView = dynamic(() => import('@/components/QuickView'));
+const PRODUCTS_PER_PAGE = 12;
 
 interface ProductVariant {
   name: string;
@@ -79,14 +81,18 @@ export default function SalePage() {
 
   const { sales, loading: salesLoading, refresh } = useActiveSales();
   const [products, setProducts] = useState<Product[]>([]);
-  const [loadedTargets, setLoadedTargets] = useState<string | null>(null);
+  const [loadedPage, setLoadedPage] = useState<string | null>(null);
+  const [selection, setSelection] = useState({ targets: '', page: 1 });
+  const [totalPages, setTotalPages] = useState(1);
   const [productsFailed, setProductsFailed] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const targets = [...new Set(sales.flatMap((sale) => [
     ...(sale.productIds ?? []).map((id) => `product:${id}`),
     ...(sale.categorySlugs ?? []).map((slug) => `category:${slug}`),
   ]))].sort().join(',');
-  const loading = salesLoading || Boolean(targets && loadedTargets !== targets);
+  const page = selection.targets === targets ? selection.page : 1;
+  const pageKey = JSON.stringify([targets, page]);
+  const loading = salesLoading || Boolean(targets && loadedPage !== pageKey);
   const [quickViewProduct, setQuickViewProduct] = useState<{
     slug: string;
     _id: string;
@@ -174,20 +180,32 @@ export default function SalePage() {
   useEffect(() => {
     if (!targets) {
       setProducts([]);
-      setLoadedTargets(null);
+      setLoadedPage(null);
       setProductsFailed(false);
       return;
     }
 
     const request = new AbortController();
     setProductsFailed(false);
-    fetch('/api/products?scope=active-sales', { signal: request.signal })
+    const params = new URLSearchParams({
+      scope: 'active-sales',
+      page: String(page),
+      limit: String(PRODUCTS_PER_PAGE),
+    });
+    fetch(`/api/products?${params}`, { signal: request.signal })
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok || !result.success || !Array.isArray(result.data)) {
           throw new Error('Could not load sale products');
         }
-        if (!request.signal.aborted) setProducts(result.data);
+        if (request.signal.aborted) return;
+        const lastPage = Math.max(1, result.pagination?.totalPages ?? 1);
+        if (page > lastPage) {
+          setSelection({ targets, page: lastPage });
+          return;
+        }
+        setTotalPages(lastPage);
+        setProducts(result.data);
       })
       .catch((error) => {
         if (request.signal.aborted) return;
@@ -195,11 +213,11 @@ export default function SalePage() {
         setProductsFailed(true);
       })
       .finally(() => {
-        if (!request.signal.aborted) setLoadedTargets(targets);
+        if (!request.signal.aborted) setLoadedPage(pageKey);
       });
 
     return () => request.abort();
-  }, [targets, retryCount]);
+  }, [targets, page, pageKey, retryCount]);
 
   // Filter products based on query
   const filteredProducts = useMemo(() => {
@@ -621,7 +639,7 @@ export default function SalePage() {
           <Loading sizeFactor={0.4} label="Loading sale products" />
         ) : productsFailed && targets ? (
           <Button variant="outline" onClick={() => {
-            setLoadedTargets(null);
+            setLoadedPage(null);
             setRetryCount((count) => count + 1);
           }}>Retry loading sale products</Button>
         ) : !targets || products.length === 0 ? (
@@ -672,6 +690,13 @@ export default function SalePage() {
               );
             })}
           </div>
+        )}
+        {!loading && !productsFailed && targets && totalPages > 1 && (
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={(nextPage) => setSelection({ targets, page: nextPage })}
+          />
         )}
       </div>
 

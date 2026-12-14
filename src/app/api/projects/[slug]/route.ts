@@ -3,6 +3,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Project from '@/models/Project';
+import { getProjectProducts } from '@/lib/getProjectProducts';
+import { parseProjectProductIds, parseProjectProductTitles } from '@/lib/projectProducts';
+import { isProjectApplication, withProjectApplication } from '@/lib/projectApplications';
 
 export async function GET(
   request: NextRequest,
@@ -20,9 +23,21 @@ export async function GET(
       );
     }
 
+    const data = withProjectApplication(project.toObject({ flattenMaps: true }));
+    const productsUsed = await getProjectProducts(data.productIds).catch((error: unknown) => {
+      console.error('Error fetching products used in project:', error);
+      return [];
+    });
+
     return NextResponse.json({
       success: true,
-      data: project.toObject(),
+      data: {
+        ...data,
+        productsUsed: productsUsed.map((product) => ({
+          ...product,
+          displayTitle: project.productTitles?.get(product._id),
+        })),
+      },
     });
   } catch (error) {
     console.error('Error fetching project:', error);
@@ -44,12 +59,29 @@ export async function PUT(
     await dbConnect();
     const { slug } = await params;
     const body = await request.json();
+    if (!isProjectApplication(body.application)) {
+      return NextResponse.json({ success: false, error: 'Select a valid application' }, { status: 400 });
+    }
+
+    const productIds = body.productIds === undefined ? undefined : parseProjectProductIds(body.productIds);
+    if (productIds === null) {
+      return NextResponse.json({ success: false, error: 'Invalid project product selection' }, { status: 400 });
+    }
+
+    const productTitles = body.productTitles === undefined
+      ? undefined
+      : parseProjectProductTitles(body.productTitles, productIds ?? []);
+    if (productTitles === null) {
+      return NextResponse.json({ success: false, error: 'Invalid project product titles' }, { status: 400 });
+    }
 
     const updateData = {
       title: body.title,
       // Only update slug if a non-empty value was submitted
       ...(body.slug?.trim() && { slug: body.slug.trim() }),
-      category: body.category,
+      application: body.application,
+      ...(productIds !== undefined && { productIds }),
+      ...(productTitles !== undefined && { productTitles }),
       style: body.style,
       overview: body.overview,
       content: body.content,
@@ -97,16 +129,19 @@ export async function PUT(
     }
 
     // Bust ISR cache immediately so changes show without hard refresh
+    revalidatePath(`/api/projects/${slug}`);
     revalidatePath(`/projects/${slug}`);
     const savedSlug = project.slug as string;
     if (savedSlug && savedSlug !== slug) {
+      revalidatePath(`/api/projects/${savedSlug}`);
       revalidatePath(`/projects/${savedSlug}`);
     }
-    revalidatePath('/projects');
+    revalidatePath('/api/projects');
+    revalidatePath('/projects', 'layout');
 
     return NextResponse.json({
       success: true,
-      data: project.toObject(),
+      data: withProjectApplication(project.toObject()),
     });
   } catch (error) {
     console.error('Error updating project:', error);
@@ -135,6 +170,9 @@ export async function DELETE(
         { status: 404 }
       );
     }
+
+    revalidatePath('/api/projects');
+    revalidatePath('/projects', 'layout');
 
     return NextResponse.json({
       success: true,

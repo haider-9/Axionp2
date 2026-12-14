@@ -2,9 +2,12 @@ import type { MetadataRoute } from 'next';
 import dbConnect from '@/lib/db';
 import Project from '@/models/Project';
 import { makeUrl, toSitemapDate } from '@/lib/sitemap';
+import { projectApplicationPath, withProjectApplication } from '@/lib/projectApplications';
 
 type ProjectSitemapDoc = {
   slug: string;
+  category?: string;
+  application?: string;
   updatedAt?: Date;
   createdAt?: Date;
 };
@@ -16,12 +19,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const projects = await Project.find(
     {},
-    { slug: 1, updatedAt: 1, createdAt: 1, _id: 0 },
+    { slug: 1, application: 1, category: 1, updatedAt: 1, createdAt: 1, _id: 0 },
   )
     .sort({ createdAt: -1 })
     .lean<ProjectSitemapDoc[]>();
 
-  return projects
+  const projectEntries: MetadataRoute.Sitemap = projects
     .filter((p) => Boolean(p.slug))
     .map((project) => ({
       url: makeUrl(`/projects/${project.slug}`),
@@ -29,4 +32,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'weekly',
       priority: 0.7,
     }));
+
+  const applicationPaths = new Set(projects.flatMap((project) => {
+    const { application } = withProjectApplication(project);
+    return application ? [projectApplicationPath(application)] : [];
+  }));
+  const applicationEntries = [...applicationPaths].map((path) => ({ url: makeUrl(path) }));
+
+  return [...projectEntries, ...applicationEntries];
 }

@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { sendVerificationEmail } from '@/lib/email';
-import { createOtp, hasRecentOtp } from '@/models/Otp';
+import Otp, { createOtp, hasRecentOtp } from '@/models/Otp';
 
 export async function POST(request: Request) {
   try {
@@ -23,15 +23,16 @@ export async function POST(request: Request) {
     const otp = String(randomInt(100000, 1000000));
     
     // Store OTP in database
-    await createOtp(email, otp);
+    const issuedCode = await createOtp(email, otp);
     
     // Send verification email
     const { success, error } = await sendVerificationEmail(email, otp);
     
     if (!success) {
+      await Otp.deleteOne({ _id: issuedCode._id, verified: false });
       return NextResponse.json(
         { error: error || 'Failed to send OTP' },
-        { status: 500 }
+        { status: 503 }
       );
     }
 

@@ -9,22 +9,24 @@ import PageHeader from '@/components/PageHeader';
 import { Project } from '@/types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getImageUrl } from '@/lib/utils';
+import type { ProjectProductPreview } from '@/lib/projectProducts';
 
 interface RelatedProject {
   slug: string;
   title: string;
   images?: string[];
   overview?: string;
-  category?: string;
+  application?: string;
   location?: string;
 }
 
 interface ProjectDetailClientProps {
   project: Project;
   relatedProjects?: RelatedProject[];
+  productsUsed?: ProjectProductPreview[];
 }
 
-const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, relatedProjects = [] }) => {
+const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, relatedProjects = [], productsUsed = [] }) => {
   const router = useRouter();
 
   // Track selected main image
@@ -173,6 +175,28 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
           </section>
         )}
 
+        {productsUsed.length > 0 && (
+          <section className="mt-12 sm:mt-16" aria-labelledby="project-products-heading">
+            <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-slate-600">What we installed</p>
+            <h2 id="project-products-heading" className="mb-6 text-2xl font-semibold tracking-tight text-slate-900 sm:mb-8 sm:text-3xl">
+              Fixtures used in this project
+            </h2>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {productsUsed.map((product) => (
+                <li key={product._id}>
+                  <Link
+                    href={`/product/${encodeURIComponent(product.slug)}`}
+                    className="flex h-full min-h-20 items-center justify-between gap-4 border border-slate-200 px-5 py-4 text-base font-semibold text-slate-900 transition-colors hover:border-brand-border hover:bg-brand-tint hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  >
+                    <h3 className="text-base font-semibold">{product.displayTitle || product.name}</h3>
+                    <ArrowUpRight className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {/* CTA Section */}
         <div className="relative rounded-xl overflow-hidden mt-16">
           <Image
@@ -220,9 +244,9 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
                     ) : (
                       <div className="w-full h-full bg-gray-200" />
                     )}
-                    {related.category && (
+                    {related.application && (
                       <span className="absolute top-3 left-3 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
-                        {related.category}
+                        {related.application}
                       </span>
                     )}
                   </div>

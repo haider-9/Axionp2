@@ -80,6 +80,9 @@ interface ProductCardProps {
   onQuickView?: () => void;
   onAddToCart?: () => void;
   hideActions?: boolean;
+  prefetch?: boolean;
+  prioritizeImage?: boolean;
+  imageSizes?: string;
   product?: {
     price: number;
     variants?: Variant[];
@@ -104,6 +107,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
   priceRange: suppliedPriceRange,
   onQuickView,
   hideActions = false,
+  prefetch,
+  prioritizeImage = false,
+  imageSizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
 }) => {
   const [timeLeft, setTimeLeft] = useState<string | null>(null);
   const [hovered, setHovered] = useState(false);
@@ -164,6 +170,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <Link
       href={href}
+      prefetch={prefetch}
       className="bg-white rounded-xl shadow-sm group border border-gray-200 overflow-hidden flex flex-col  transition-shadow"
     >
       <div
@@ -176,7 +183,9 @@ const ProductCard: React.FC<ProductCardProps> = ({
           alt={name}
           fill
           className="object-cover transition-all duration-300 ease-in-out group-hover:scale-105"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          sizes={imageSizes}
+          loading={prioritizeImage && !hovered ? 'eager' : undefined}
+          fetchPriority={prioritizeImage && !hovered ? 'high' : undefined}
         />
         {timeLeft && (
           <div className="mt-1 absolute right-2 top-1 z-10">

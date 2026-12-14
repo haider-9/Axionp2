@@ -21,7 +21,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 import { getImageUrl } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
-import { ChevronRight } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -41,11 +40,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from '@/components/ui/hover-card';
+import ProductsMenu from './ProductsMenu';
+import ProjectsMenu from './ProjectsMenu';
 
 const Header = () => {
   const [profileOpen, setProfileOpen] = useState(false);
@@ -114,7 +110,7 @@ const Header = () => {
   const pillTarget = hovered ?? pathname;
 
   return (
-    <header className="w-full bg-white border-b">
+    <header className="relative w-full bg-white border-b">
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         {/* Logo */}
         <div className="h-10 w-auto flex items-center justify-center">
@@ -132,92 +128,16 @@ const Header = () => {
         </div>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:block">
-          <ul className="flex items-center gap-6">
+        <nav className="hidden h-full md:block">
+          <ul className="flex h-full items-center gap-6">
             {(verifiedAdmin || isOrderAdmin ? adminLinks : navLinks).map((link) => {
               const isTarget = pillTarget === link.href;
 
-              // Special handling for Products link
               if (link.name === 'Products') {
-                return (
-                  <li
-                    key={link.name}
-                    className="relative"
-                    onMouseEnter={() => setHovered(link.href)}
-                    onMouseLeave={() => setHovered(null)}
-                  >
-                    <HoverCard openDelay={100} closeDelay={100}>
-                      <HoverCardTrigger asChild>
-                        <Link
-                          href={link.href}
-                          className={`relative px-1 py-2 flex items-center gap-1 transition-colors ${isTarget
-                              ? 'text-[var(--color-logo)] font-semibold'
-                              : 'text-slate-700 hover:text-[var(--color-logo)]'
-                            }`}
-                        >
-                          {link.name}
-                          <ChevronDown size={16} className="mt-0.5" />
-                        </Link>
-                      </HoverCardTrigger>
-                      <HoverCardContent 
-                        className="w-[800px] max-h-[70vh] p-0 bg-white shadow-xl border border-gray-200 rounded-lg overflow-hidden" 
-                        align="start"
-                        sideOffset={12}
-                      >
-                        <div className="p-4 pb-0">
-                          <ScrollArea className="h-[50vh] w-full">
-                            <div className="grid grid-cols-4 gap-6 pr-4 pb-4">
-                              {categories.length > 0 ? (
-                                categories
-                                  .filter(category => category.subcategories && category.subcategories.length > 0)
-                                  .filter(category => category.slug !== 'fancy-items')
-                                  .map((category) => (
-                                  <div key={category._id} className="space-y-2">
-                                    <Link
-                                      href={`/category/${category.slug}`}
-                                      className="font-semibold text-[var(--color-logo)] hover:text-[var(--color-logo)] block transition-colors text-sm mb-3 pb-1 border-b border-gray-100"
-                                    >
-                                      {category.name}
-                                    </Link>
-                                    {category.subcategories && category.subcategories.length > 0 && (
-                                      <ul className="space-y-1 pl-0">
-                                        {category.subcategories.slice(0, 8).map((subcategory: string, idx: number) => (
-                                          <li key={idx}>
-                                            <Link
-                                              href={`/category/${category.slug}?subcategory=${subcategory.toLowerCase().replace(/\s+/g, '-')}`}
-                                              className="text-xs text-slate-600 hover:text-[var(--color-logo)] hover:bg-gray-50 block transition-all duration-200 px-2 py-1.5 rounded-md"
-                                            >
-                                              {subcategory}
-                                            </Link>
-                                          </li>
-                                        ))}
-                                      </ul>
-                                    )}
-                                  </div>
-                                ))
-                              ) : (
-                                <div className="col-span-4 text-center text-gray-500 py-8">
-                                  No categories available
-                                </div>
-                              )}
-                            </div>
-                          </ScrollArea>
-                        </div>
-                        {categories.length > 0 && (
-                          <div className="p-4 pt-0 border-t border-gray-200 bg-gray-50">
-                            <Link
-                              href="/products"
-                              className="text-sm font-medium text-[var(--color-logo)] hover:text-[var(--color-logo)] flex items-center justify-center gap-1 transition-colors py-2 hover:bg-white rounded-md"
-                            >
-                              View All Products
-                              <ChevronRight size={14} />
-                            </Link>
-                          </div>
-                        )}
-                      </HoverCardContent>
-                    </HoverCard>
-                  </li>
-                );
+                return <ProductsMenu key={link.name} categories={categories} active={isTarget} />;
+              }
+              if (link.name === 'Projects') {
+                return <ProjectsMenu key={link.name} active={isTarget || Boolean(pathname?.startsWith('/projects/'))} />;
               }
 
               return (

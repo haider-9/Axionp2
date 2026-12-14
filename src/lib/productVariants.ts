@@ -396,7 +396,7 @@ export function validateRequiredAddons(config: ProductConfiguration): {
 /**
  * Get the image URL for selected variant (if available)
  */
-export function getVariantImage(config: ProductConfiguration, baseImages: string[]): string | null {
+export function getVariantImage(config: Pick<ProductConfiguration, 'variants' | 'selectedVariants'>, baseImages: string[]): string | null {
   for (const selectedVariant of config.selectedVariants) {
     const variant = config.variants.find((v) => v.name === selectedVariant.variantName);
     if (variant) {

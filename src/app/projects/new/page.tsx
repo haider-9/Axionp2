@@ -17,17 +17,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { isProjectApplication, PROJECT_APPLICATIONS } from '@/lib/projectApplications';
 import Image from 'next/image';
 import { Upload, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { isStaff } from '@/lib/roles';
+import ProjectProductSelector from '@/components/admin/ProjectProductSelector';
 import RelatedProjectSelector, { ProjectOption } from '@/components/admin/RelatedProjectSelector';
-
-interface Category {
-  _id: string;
-  name: string;
-  slug: string;
-}
 
 export default function NewProjectPage() {
   const { user, loading } = useAuth();
@@ -36,7 +32,8 @@ export default function NewProjectPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [productIds, setProductIds] = useState<string[]>([]);
+  const [productTitles, setProductTitles] = useState<Record<string, string>>({});
   const [relatedProjects, setRelatedProjects] = useState<string[]>([]);
   const [allProjects, setAllProjects] = useState<ProjectOption[]>([]);
   const [formData, setFormData] = useState({
@@ -55,7 +52,7 @@ export default function NewProjectPage() {
       text: '',
       author: '',
     },
-    category: '',
+    application: '',
     style: '',
     location: '',
     date: new Date().toISOString().split('T')[0], // Set today's date automatically
@@ -63,25 +60,6 @@ export default function NewProjectPage() {
     metaTitle: '',
     metaDescription: '',
   });
-
-  // Fetch categories from API
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const response = await fetch('/api/categories');
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success) {
-            setCategories(result.data || []);
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching categories:', error);
-      }
-    };
-
-    fetchCategories();
-  }, []);
 
   // Load all projects for the related-project selector (lightweight)
   useEffect(() => {
@@ -95,7 +73,7 @@ export default function NewProjectPage() {
               title: p.title,
               images: p.images,
               overview: p.overview,
-              category: p.category,
+              application: p.application,
             }))
           );
         }
@@ -246,6 +224,10 @@ export default function NewProjectPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isProjectApplication(formData.application)) {
+      toast.error('Select an application.');
+      return;
+    }
     setIsLoading(true);
 
     const promise = async () => {
@@ -265,6 +247,8 @@ export default function NewProjectPage() {
           images: uploadedImageUrls,
           date: formData.date,
           relatedProjects,
+          productIds,
+          productTitles: Object.fromEntries(productIds.map((id) => [id, productTitles[id] ?? ''])),
         }),
       });
 
@@ -375,20 +359,20 @@ export default function NewProjectPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="category">
-                  Category
+                <Label htmlFor="application">
+                  Application
                 </Label>
                 <Select
-                  value={formData.category}
-                  onValueChange={(value) => setFormData((prev) => ({ ...prev, category: value }))}
+                  value={formData.application}
+                  onValueChange={(value) => setFormData((prev) => ({ ...prev, application: value }))}
                 >
-                  <SelectTrigger id="category" className="w-full">
-                    <SelectValue placeholder="Select a category (required)" />
+                  <SelectTrigger id="application" className="w-full">
+                    <SelectValue placeholder="Select an application (required)" />
                   </SelectTrigger>
                   <SelectContent>
-                    {categories.map((category) => (
-                      <SelectItem key={category._id} value={category.name}>
-                        {category.name}
+                    {PROJECT_APPLICATIONS.map((application) => (
+                      <SelectItem key={application} value={application}>
+                        {application}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -713,6 +697,8 @@ export default function NewProjectPage() {
             />
           </CardContent>
         </Card>
+
+        <ProjectProductSelector selected={productIds} onChange={setProductIds} titles={productTitles} onTitlesChange={setProductTitles} />
 
         <CreateActions cancelHref="/dashboard?tab=projects" label="Create project" pending={isLoading} pendingLabel="Creating…" />
       </form>

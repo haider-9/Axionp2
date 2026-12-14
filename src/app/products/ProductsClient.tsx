@@ -316,7 +316,7 @@ export default function ProductsClient({
                 {currentProducts.length > 0 ? (
                   <>
                     <div className="catalog-grid">
-                      {currentProducts.map((product) => (
+                      {currentProducts.map((product, index) => (
                         <ProductCard
                           key={product._id}
                           id={product._id.toString()}
@@ -331,6 +331,9 @@ export default function ProductsClient({
                           variants={product?.variants}
                           onQuickView={() => handleQuickView(product)}
                           product={product}
+                          prefetch={false}
+                          prioritizeImage={index === 0}
+                          imageSizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(50vw - 36px), (max-width: 1455px) calc(33.33vw - 64px), 422px"
                         />
                       ))}
                     </div>
@@ -380,12 +383,13 @@ export default function ProductsClient({
         </div>
       </div>
 
-      {/* Quick View Component */}
-      <QuickView
-        key={quickViewProduct?._id}
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-      />
+      {quickViewProduct && (
+        <QuickView
+          key={quickViewProduct._id}
+          product={quickViewProduct}
+          onClose={() => setQuickViewProduct(null)}
+        />
+      )}
     </div>
   );
 }

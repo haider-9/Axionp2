@@ -12,7 +12,7 @@ export interface ProjectOption {
   title: string;
   images?: string[];
   overview?: string;
-  category?: string;
+  application?: string;
 }
 
 interface RelatedProjectSelectorProps {
@@ -48,7 +48,7 @@ export default function RelatedProjectSelector({
       (p) =>
         p.title.toLowerCase().includes(q) ||
         p.slug.toLowerCase().includes(q) ||
-        p.category?.toLowerCase().includes(q)
+        p.application?.toLowerCase().includes(q)
     );
   }, [options, search]);
 
@@ -100,7 +100,7 @@ export default function RelatedProjectSelector({
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
         <Input
-          placeholder="Search projects by title or category..."
+          placeholder="Search projects by title or application..."
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -154,9 +154,9 @@ export default function RelatedProjectSelector({
                         <CheckCircle2 className="w-4 h-4 text-white" />
                       </div>
                     )}
-                    {project.category && (
+                    {project.application && (
                       <span className="absolute bottom-2 left-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">
-                        {project.category}
+                        {project.application}
                       </span>
                     )}
                   </div>

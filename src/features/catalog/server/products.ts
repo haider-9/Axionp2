@@ -316,6 +316,7 @@ export async function listCatalogProducts(searchParams: URLSearchParams): Promis
 
     async function prepareResults(
       allProducts: Awaited<ReturnType<typeof createCatalogQuery>>,
+      catalogCount: number | null,
       withoutCategory = false,
     ) {
       const processedProducts = allProducts.map((product) => {
@@ -385,11 +386,7 @@ export async function listCatalogProducts(searchParams: URLSearchParams): Promis
       }
 
       // Get total count for pagination
-      let totalCount = filteredProducts.length;
-      if (page && limit && !minPrice && !maxPrice) {
-        // Only use database count if no client-side filtering was applied
-        totalCount = await Product.countDocuments(query);
-      }
+      const totalCount = catalogCount ?? filteredProducts.length;
 
       // Apply pagination to filtered products
       let paginatedProducts = filteredProducts;
@@ -418,16 +415,21 @@ export async function listCatalogProducts(searchParams: URLSearchParams): Promis
       });
     }
 
+    const catalogCount = page && limit && !minPrice && !maxPrice
+      ? Product.countDocuments(query).then((count) => count)
+      : Promise.resolve(null);
     try {
-      const allProducts = await createCatalogQuery().populate({
+      const allProducts = createCatalogQuery().populate({
         path: 'category',
         select: 'name slug',
         options: { strictPopulate: false },
       });
-      return await prepareResults(allProducts);
+      const [products, count] = await Promise.all([allProducts, catalogCount]);
+      return await prepareResults(products, count);
     } catch (queryError) {
       console.warn('Query with population failed, trying without:', queryError);
-      return await prepareResults(await createCatalogQuery(), true);
+      const [products, count] = await Promise.all([createCatalogQuery(), catalogCount]);
+      return await prepareResults(products, count, true);
     }
   } catch (error) {
     console.error('Error fetching products:', error);

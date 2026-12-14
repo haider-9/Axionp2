@@ -3,8 +3,9 @@
 import { Button } from '@/components/ui/button';
 import { Download } from 'lucide-react';
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import { OrderData } from '@/types';
+import autoTable, { type RowInput } from 'jspdf-autotable';
+import type { OrderData } from '@/types';
+import { formatInvoiceOptions, getOrderVariantOptions } from '../orderVariants';
 
 interface DownloadPDFButtonProps {
   order: OrderData;
@@ -82,48 +83,35 @@ export default function DownloadPDFButton({ order, orderId }: DownloadPDFButtonP
       shipping.forEach((line, i) => doc.text(line, 40, 215 + i * 15));
       const totalShippingPrice = order.shippingPrice;
       // Products Table
-      const tableData =
-        order.orderItems?.map((item) => {
-          // Build multiline details: variants -> subVariants -> subSubVariants, and addons if present
-          const details: string[] = [];
-          try {
-            if (Array.isArray(item.variants) && item.variants.length > 0) {
-              for (const v of item.variants) {
-                const vLabel = v.optionLabel || v.optionValue;
-                details.push(`- ${v.variantName}: ${vLabel}`);
-                if (Array.isArray(v.subVariants) && v.subVariants.length > 0) {
-                  for (const sv of v.subVariants) {
-                    const svLabel = sv.optionLabel || sv.optionValue;
-                    details.push(`  • ${sv.subVariantName}: ${svLabel}`);
-                    if (Array.isArray(sv.subSubVariants) && sv.subSubVariants.length > 0) {
-                      for (const ssv of sv.subSubVariants) {
-                        const ssvLabel = ssv.optionLabel || ssv.optionValue;
-                        details.push(`    ◦ ${ssv.subSubVariantName}: ${ssvLabel}`);
-                      }
-                    }
-                  }
-                }
-              }
-            }
-            // Optional addons support (if API includes it)
-            // @ts-expect-error: addons may not exist on OrderItem type but could be present at runtime
-            if (Array.isArray(item.addons) && item.addons.length > 0) {
-              // @ts-expect-error: addons shape is { addonName, optionLabel, quantity }
-              for (const ad of item.addons) {
-                details.push(`+ Add-on: ${ad.addonName} - ${ad.optionLabel} x${ad.quantity}`);
-              }
-            }
-          } catch {}
+      const tableData: RowInput[] = [];
+      for (const item of order.orderItems ?? []) {
+        tableData.push([
+          { content: item.name, styles: { fontStyle: 'bold' } },
+          item.qty.toString(),
+          `Rs. ${item.price?.toLocaleString()}`,
+          `Rs. ${totalShippingPrice.toLocaleString()}`,
+          `Rs. ${(item.price * item.qty)?.toLocaleString()}`,
+        ]);
 
-          const nameWithDetails = [item.name, ...details].join('\n');
-          return [
-            nameWithDetails,
-            item.qty.toString(),
-            `Rs. ${item.price?.toLocaleString()}`,
-            `Rs. ${totalShippingPrice.toLocaleString()}`,
-            `Rs. ${(item.price * item.qty)?.toLocaleString()}`,
-          ];
-        }) || [];
+        const options = formatInvoiceOptions(getOrderVariantOptions(item.variants));
+        const addOns = Array.isArray(item.addons)
+          ? item.addons.map(({ addonName, optionLabel, quantity }) =>
+              `Add-on: ${addonName} - ${optionLabel} x${quantity}`
+            )
+          : [];
+        if (options.length || addOns.length) {
+          tableData.push([{
+            colSpan: 5,
+            content: [...(options.length ? ['Selected options', ...options] : []), ...addOns],
+            styles: {
+              fillColor: [239, 248, 253],
+              textColor: secondary,
+              fontSize: 9,
+              cellPadding: { top: 10, right: 14, bottom: 10, left: 14 },
+            },
+          }]);
+        }
+      }
 
       autoTable(doc, {
         startY: 280,
@@ -131,18 +119,9 @@ export default function DownloadPDFButton({ order, orderId }: DownloadPDFButtonP
         body: tableData,
         theme: 'grid',
         headStyles: { fillColor: brand, textColor: onBrand },
-        didParseCell: (data) => {
-          if (data.section === 'body') {
-            // Alternate row colors
-            if (data.row.index % 2 === 0) {
-              data.cell.styles.fillColor = [249, 249, 249]; // light gray
-            } else {
-              data.cell.styles.fillColor = [255, 255, 255]; // white
-            }
-          }
-        },
+        alternateRowStyles: { fillColor: [249, 249, 249] },
         columnStyles: {
-          0: { cellWidth: 220 },
+          0: { cellWidth: pageWidth - 380 },
           1: { cellWidth: 60, halign: 'center' },
           2: { cellWidth: 80, halign: 'right' },
           3: { cellWidth: 80, halign: 'right' },
@@ -151,7 +130,11 @@ export default function DownloadPDFButton({ order, orderId }: DownloadPDFButtonP
       });
 
       // Total Amount
-      const finalY = doc.lastAutoTable?.finalY || 300;
+      let finalY = doc.lastAutoTable?.finalY || 300;
+      if (finalY + 90 > doc.internal.pageSize.getHeight() - 40) {
+        doc.addPage();
+        finalY = 40;
+      }
       doc.setFontSize(14);
       doc.setTextColor(brand);
       doc.text(

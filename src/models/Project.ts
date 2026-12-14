@@ -1,10 +1,11 @@
 import mongoose from 'mongoose';
+import { PROJECT_APPLICATIONS } from '@/lib/projectApplications';
 
 const projectSchema = new mongoose.Schema(
   {
     title: { type: String, required: true },
     slug: { type: String, required: true, unique: true },
-    category: { type: String, required: true },
+    application: { type: String, enum: PROJECT_APPLICATIONS, required: true },
     style: { type: String, required: true },
     overview: { type: String, required: true },
     content: { type: String, default: '' },
@@ -29,6 +30,8 @@ const projectSchema = new mongoose.Schema(
     metaDescription: { type: String },
     // Related projects — stores up to 3 slugs; resolved at render time
     relatedProjects: { type: [String], default: [] },
+    productIds: { type: [String], default: [] },
+    productTitles: { type: Map, of: String, default: {} },
   },
   { timestamps: true },
 );

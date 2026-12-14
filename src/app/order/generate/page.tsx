@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import Loading from '@/loading';
+import OrderItemVariants from '../OrderItemVariants';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface CustomerDetails {
@@ -339,7 +340,7 @@ const OrderGeneratePage = () => {
                     height={60}
                     className="rounded-lg object-cover"
                   />
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1 self-stretch">
                     <h3 className="font-medium text-sm line-clamp-2">{item.name}</h3>
                     <div className="text-sm text-gray-600 space-y-1">
                       {/* Show sale info (if applied) */}
@@ -354,153 +355,7 @@ const OrderGeneratePage = () => {
 
                       {/* Enhanced variant and addon details */}
                       <div className="mt-2">
-                        {/* Enhanced variants with sub and subsub variants - Order page style */}
-                        {item.variants && item.variants.length > 0 && (
-                          <div className="space-y-2 border rounded-2xl p-2 border-l-gray-700 border-l-4 mb-2">
-                            {item.variants.map((variant, idx) => (
-                              <div key={idx} className="py-2">
-                                {/* Main Variant */}
-                                <div className="flex flex-wrap items-center gap-2 mb-2">
-                                  <span className="text-sm font-medium  text-gray-600">
-                                    {variant.variantName}:
-                                  </span>
-                                  <span className="text-sm font-semibold text-white p-1 rounded-md bg-gray-700">
-                                    {variant.optionValue}
-                                  </span>
-                                  {typeof variant.optionDetails?.priceModifier === 'number' &&
-                                    variant.optionDetails.priceModifier !== 0 && (
-                                      <span className="text-xs text-gray-600">
-                                        (
-                                        {(variant.optionDetails?.priceModifier ?? 0) > 0 ? '+' : ''}
-                                        Rs.{Math.abs(variant.optionDetails?.priceModifier)})
-                                      </span>
-                                    )}
-                                  {variant.optionDetails?.sku && (
-                                    <span className="text-xs text-gray-500">
-                                      • SKU: {variant.optionDetails.sku}
-                                    </span>
-                                  )}
-                                </div>
-
-                                {/* Custom Properties */}
-                                {variant.optionDetails?.customProperties &&
-                                  Object.keys(variant.optionDetails.customProperties).length >
-                                  0 && (
-                                    <div className="flex flex-wrap gap-2 mb-2">
-                                      {Object.entries(variant.optionDetails.customProperties).map(
-                                        ([key, value]: [string, unknown]) => (
-                                          <div
-                                            key={key}
-                                            className="bg-white px-2 py-1 rounded border border-gray-300 text-xs"
-                                          >
-                                            <span className="font-medium text-gray-700">
-                                              {key.replace(/_/g, ' ')}:
-                                            </span>{' '}
-                                            <span className="text-gray-600">
-                                              {typeof value === 'string'
-                                                ? value
-                                                : JSON.stringify(value)}
-                                            </span>
-                                          </div>
-                                        ),
-                                      )}
-                                    </div>
-                                  )}
-
-                                {/* Sub-variants */}
-                                {variant.subVariants && variant.subVariants.length > 0 && (
-                                  <div className="mt-2 ml-4 space-y-2">
-                                    {variant.subVariants.map((subVariant, subIdx) => (
-                                      <div
-                                        key={subIdx}
-                                        className="bg-white rounded-lg p-2 border border-gray-300 border-l-4 border-l-gray-600"
-                                      >
-                                        <div className="flex flex-wrap items-center gap-2 mb-1">
-                                          <span className="text-xs font-semibold text-gray-700 uppercase">
-                                            {subVariant.subVariantName}:
-                                          </span>
-                                          <span className="bg-gray-700 text-white px-2 py-0.5 rounded text-sm font-medium">
-                                            {subVariant.optionValue}
-                                          </span>
-                                          {typeof subVariant.optionDetails?.priceModifier ===
-                                            'number' &&
-                                            subVariant.optionDetails.priceModifier !== 0 && (
-                                              <span
-                                                className={`px-2 py-0.5 rounded text-xs font-semibold ${(subVariant.optionDetails?.priceModifier ?? 0) > 0
-                                                  ? 'bg-orange-100 text-orange-700'
-                                                  : 'bg-cyan-100 text-cyan-700'
-                                                  }`}
-                                              >
-                                                {(subVariant.optionDetails?.priceModifier ?? 0) > 0
-                                                  ? '+'
-                                                  : ''}
-                                                Rs.
-                                                {Math.abs(subVariant.optionDetails?.priceModifier)}
-                                              </span>
-                                            )}
-                                          {subVariant.optionDetails?.sku && (
-                                            <span className="text-xs text-gray-500 bg-gray-50 px-2 py-0.5 rounded border border-gray-300">
-                                              SKU: {subVariant.optionDetails.sku}
-                                            </span>
-                                          )}
-                                        </div>
-
-                                        {/* Sub-sub-variants */}
-                                        {subVariant.subSubVariants &&
-                                          subVariant.subSubVariants.length > 0 && (
-                                            <div className="mt-2 ml-4 space-y-1">
-                                              {subVariant.subSubVariants.map(
-                                                (subSubVariant, subSubIdx) => (
-                                                  <div
-                                                    key={subSubIdx}
-                                                    className="bg-gray-50 rounded px-2 py-1 border border-gray-300 border-l-2 border-l-gray-500 flex flex-wrap items-center gap-2"
-                                                  >
-                                                    <span className="text-xs font-semibold text-gray-700">
-                                                      {subSubVariant.subSubVariantName}:
-                                                    </span>
-                                                    <span className="bg-gray-600 text-white px-2 py-0.5 rounded text-xs font-medium">
-                                                      {subSubVariant.optionValue}
-                                                    </span>
-                                                    {typeof subSubVariant.optionDetails
-                                                      ?.priceModifier === 'number' &&
-                                                      subSubVariant.optionDetails.priceModifier !==
-                                                      0 && (
-                                                        <span
-                                                          className={`px-1.5 py-0.5 rounded text-xs font-semibold ${(subSubVariant.optionDetails
-                                                            ?.priceModifier ?? 0) > 0
-                                                            ? 'bg-pink-100 text-pink-700'
-                                                            : 'bg-teal-100 text-teal-700'
-                                                            }`}
-                                                        >
-                                                          {(subSubVariant.optionDetails
-                                                            ?.priceModifier ?? 0) > 0
-                                                            ? '+'
-                                                            : ''}
-                                                          Rs.
-                                                          {Math.abs(
-                                                            subSubVariant.optionDetails
-                                                              ?.priceModifier,
-                                                          )}
-                                                        </span>
-                                                      )}
-                                                    {subSubVariant.optionDetails?.sku && (
-                                                      <span className="text-xs text-gray-500 bg-white px-1.5 py-0.5 rounded">
-                                                        SKU: {subSubVariant.optionDetails.sku}
-                                                      </span>
-                                                    )}
-                                                  </div>
-                                                ),
-                                              )}
-                                            </div>
-                                          )}
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                        <OrderItemVariants variants={item.variants} />
 
                         {/* Add-ons */}
                         {item.addons && item.addons.length > 0 && (

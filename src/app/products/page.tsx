@@ -200,7 +200,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
           <ul>
             {productsData.products.map((product) => (
               <li key={product._id}>
-                <Link href={`/product/${product.slug}`}>
+                <Link href={`/product/${product.slug}`} prefetch={false}>
                   {product.name} - Rs. {product.price}
                 </Link>
               </li>

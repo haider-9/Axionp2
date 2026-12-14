@@ -1,46 +1,7 @@
-'use client';
-
-import Loading from '@/loading';
-import React, { useEffect, useState } from 'react';
+import { unstable_cache } from 'next/cache';
 import ProductCard from '@/components/ProductCard';
-
-interface ProductVariant {
-  name: string;
-  type: 'color' | 'text' | 'size' | 'dropdown';
-  required: boolean;
-  options: Array<{
-    label: string;
-    value: string;
-    priceModifier: number;
-    stock: number;
-    specifications: Array<{ name: string; value: string }>;
-    _id: string;
-    image?: string;
-    type: 'color' | 'text' | 'size' | 'dropdown';
-  }>;
-  _id: string;
-}
-
-interface Product {
-  _id: string;
-  name: string;
-  description: string;
-  price: number;
-  images: string[];
-  slug: string;
-  rating: number;
-  numReviews?: number;
-  category?: {
-    name: string;
-    slug: string;
-  } | null;
-  variants?: ProductVariant[];
-  saleInfo?: {
-    discountPercent: number;
-    endsAt: string;
-    saleName: string;
-  };
-}
+import { listCatalogProducts } from '@/features/catalog/server/products';
+import type { CatalogProductCard } from '@/features/catalog/contracts';
 
 interface YouMayAlsoLikeProps {
   currentProductId: string;
@@ -48,105 +9,55 @@ interface YouMayAlsoLikeProps {
   limit?: number;
 }
 
-const YouMayAlsoLike: React.FC<YouMayAlsoLikeProps> = ({
-  currentProductId,
-  categorySlug,
-  limit = 4,
-}) => {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+const getCards = unstable_cache(async (limit: number, category?: string) => {
+  const params = new URLSearchParams({ view: 'card', limit: String(limit) });
+  if (category) params.set('category', category);
+  const { body } = await listCatalogProducts(params);
+  if (!body.success) throw new Error(body.error);
+  return JSON.parse(JSON.stringify(body.data)) as CatalogProductCard[];
+}, ['catalog-recommendation-cards'], { revalidate: 300 });
 
-  useEffect(() => {
-    const fetchRelatedProducts = async () => {
-      try {
-        setLoading(true);
-        
-        // First try to get products from the same category
-        let url = '/api/products?';
-        if (categorySlug) {
-          url += `category=${encodeURIComponent(categorySlug)}&`;
-        }
-        url += `limit=${limit + 5}`; // Get extra to filter out current product
-        
-        const response = await fetch(url);
-        const result = await response.json();
-        
-        if (result.success && Array.isArray(result.data)) {
-          // Filter out the current product and limit results
-          const filteredProducts = result.data
-            .filter((product: Product) => product._id !== currentProductId)
-            .slice(0, limit);
-          
-          // If we don't have enough products from the same category, get more from all products
-          if (filteredProducts.length < limit) {
-            const additionalResponse = await fetch(`/api/products?limit=${limit * 2}`);
-            const additionalResult = await additionalResponse.json();
-            
-            if (additionalResult.success && Array.isArray(additionalResult.data)) {
-              const additionalProducts = additionalResult.data
-                .filter((product: Product) => 
-                  product._id !== currentProductId && 
-                  !filteredProducts.some((fp: Product) => fp._id === product._id)
-                )
-                .slice(0, limit - filteredProducts.length);
-              
-              setProducts([...filteredProducts, ...additionalProducts]);
-            } else {
-              setProducts(filteredProducts);
-            }
-          } else {
-            setProducts(filteredProducts);
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching related products:', error);
-        setProducts([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchRelatedProducts();
-  }, [currentProductId, categorySlug, limit]);
-
-  if (loading) {
-    return (
-      <div className="mt-12">
-        <h2 className="text-2xl font-bold mb-6">You May Also Like</h2>
-        <div className="flex min-h-56 items-center justify-center">
-          <Loading sizeFactor={0.35} label="Loading related products" />
-        </div>
-      </div>
-    );
+export default async function YouMayAlsoLike({ currentProductId, categorySlug, limit = 4 }: YouMayAlsoLikeProps) {
+  let related: CatalogProductCard[];
+  try {
+    const cards = await getCards(limit + 1, categorySlug);
+    related = cards.filter((product) => product._id !== currentProductId).slice(0, limit);
+  } catch (error) {
+    console.error('Error loading related products:', error);
+    related = [];
   }
 
-  if (products.length === 0) {
-    return null;
+  if (categorySlug && related.length < limit) {
+    const excluded = new Set([currentProductId, ...related.map((product) => product._id)]);
+    try {
+      const extra = await getCards(limit + 1);
+      related.push(...extra.filter((product) => !excluded.has(product._id)).slice(0, limit - related.length));
+    } catch (error) {
+      console.error('Error loading fallback products:', error);
+    }
   }
+
+  if (!related.length) return null;
 
   return (
-    <div className="mt-12">
-      <h2 className="text-2xl font-bold mb-6">You May Also Like</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {products.map((product) => (
+    <section className="mt-12" aria-labelledby="related-products-heading">
+      <h2 id="related-products-heading" className="mb-6 text-2xl font-bold">You May Also Like</h2>
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {related.map((product) => (
           <ProductCard
             key={product._id}
             id={product._id}
             name={product.name}
             price={product.price}
-            img={product.images}
+            img={product.images ?? []}
             rating={product.rating}
             numReviews={product.numReviews}
             href={`/product/${product.slug}`}
-            variants={product.variants}
-            discount={product.saleInfo?.discountPercent}
-            saleEndsAt={product.saleInfo?.endsAt}
-            product={product}
+            priceRange={product.priceRange}
+            prefetch={false}
           />
         ))}
       </div>
-    </div>
+    </section>
   );
-};
-
-export default YouMayAlsoLike;
+}

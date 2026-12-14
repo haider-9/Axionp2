@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { Eye, EyeOff, Mail, Lock, Check, X } from 'lucide-react';
+import { sendSignupCode } from '@/lib/sendSignupCode';
 import { OtpVerificationDialog } from '@/components/auth/OtpVerificationDialog';
 
 export default function LoginPage() {
@@ -20,14 +21,8 @@ export default function LoginPage() {
     password: '',
   });
   // OTP verification state
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(false);
-  const [otpLoading, setOtpLoading] = useState(false);
-  const [otpError, setOtpError] = useState('');
   const [otpEmail, setOtpEmail] = useState('');
   const [isOtpDialogOpen, setIsOtpDialogOpen] = useState(false);
-  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   useEffect(() => {
     if (user) {
       router.replace('/'); // prevent going back to login page
@@ -134,7 +129,6 @@ export default function LoginPage() {
 
   const handleOtpSuccess = async (verifiedCode: string) => {
     // After OTP is verified, complete the signup
-    setIsVerifyingOtp(true);
     try {
       // Create user account
       const response = await fetch('/api/signup', {
@@ -144,7 +138,7 @@ export default function LoginPage() {
         },
         body: JSON.stringify({
           name: signupData.name,
-          email: signupData.email,
+          email: otpEmail,
           password: signupData.password,
           otp: verifiedCode,
           ...(signupData.avatar && { avatar: signupData.avatar }),
@@ -158,13 +152,15 @@ export default function LoginPage() {
       }
 
       // Auto-login after successful signup
-      const result = await signIn(signupData.email, signupData.password);
+      const result = await signIn(otpEmail, signupData.password);
       if (result?.success) {
         toast.success('Account created and logged in successfully!');
         router.push('/');
         router.refresh();
       } else {
-        throw new Error('Account created but failed to log in automatically');
+        toast.success('Account created. Sign in with your new account.');
+        setLoginData({ email: otpEmail, password: '' });
+        setIsSignUp(false);
       }
     } catch (error) {
       console.error('Signup after OTP error:', error);
@@ -172,69 +168,8 @@ export default function LoginPage() {
       toast.error(errorMessage);
       // Don't close the dialog on error
       return false;
-    } finally {
-      setIsVerifyingOtp(false);
     }
     return true;
-  };
-
-  const handleOtpResend = async () => {
-    if (otpLoading) return false;
-    
-    try {
-      setOtpLoading(true);
-      const response = await fetch('/api/otp/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: otpEmail })
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to resend OTP');
-      }
-
-      toast.success('New OTP sent to your email!');
-      return true;
-    } catch (error) {
-      console.error('Resend OTP error:', error);
-      toast.error('Failed to resend OTP. Please try again.');
-      return false;
-    } finally {
-      setOtpLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!otp) {
-      toast.error('Please enter the OTP');
-      return;
-    }
-
-    try {
-      const response = await fetch('/api/otp/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          email: signupData.email, 
-          otp: otp 
-        })
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to verify OTP');
-      }
-
-      setOtpVerified(true);
-      toast.success('Email verified successfully!');
-    } catch (error) {
-      console.error('OTP verification failed:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to verify OTP');
-    }
   };
 
   const handleSignupSubmit = async (e: React.FormEvent) => {
@@ -249,59 +184,13 @@ export default function LoginPage() {
 
     setIsLoading(true);
 
-    // OTP is disabled — create account directly
-    if (process.env.NEXT_PUBLIC_OTP_ENABLED !== 'true') {
-      try {
-        const response = await fetch('/api/signup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: signupData.name,
-            email: signupData.email,
-            password: signupData.password,
-          }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Failed to create account');
-
-        const result = await signIn(signupData.email, signupData.password);
-        if (result?.success) {
-          toast.success('Account created successfully!');
-          router.push('/');
-          router.refresh();
-        } else {
-          throw new Error('Account created but failed to log in automatically');
-        }
-      } catch (error) {
-        console.error('Signup error:', error);
-        toast.error(error instanceof Error ? error.message : 'Failed to create account');
-      } finally {
-        setIsLoading(false);
-      }
-      return;
-    }
-
-    // OTP enabled — send OTP and open dialog
-    setOtpEmail(signupData.email);
+    const email = signupData.email.trim().toLowerCase();
     try {
-      const response = await fetch('/api/otp/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: signupData.email })
-      });
-      
-      const result = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to send OTP');
-      }
-      
-      setOtpSent(true);
+      await sendSignupCode(email);
+      setOtpEmail(email);
       setIsOtpDialogOpen(true);
     } catch (error) {
-      console.error('Error sending OTP:', error);
-      toast.error('Failed to send OTP. Please try again.');
-      setIsOtpDialogOpen(false);
+      toast.error(error instanceof Error ? error.message : 'Could not send the verification code.');
     } finally {
       setIsLoading(false);
     }
@@ -315,15 +204,20 @@ export default function LoginPage() {
   const switchToLogin = () => {
     setIsSignUp(false);
     setSignupData({ name: '', email: '', password: '', confirmPassword: '', avatar: null });
-    setOtp('');
-    setOtpSent(false);
-    setOtpVerified(false);
+    setOtpEmail('');
     setShowPassword(false);
     setShowConfirmPassword(false);
   };
 
   return (
     <>
+      {isOtpDialogOpen && (
+        <OtpVerificationDialog
+          email={otpEmail}
+          onOpenChange={setIsOtpDialogOpen}
+          onSuccess={handleOtpSuccess}
+        />
+      )}
     <div className="min-h-screen  flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="bg-white rounded-3xl shadow-md p-8">
@@ -484,51 +378,9 @@ export default function LoginPage() {
                       placeholder="Email"
                       value={signupData.email}
                       onChange={(e) => setSignupData((prev) => ({ ...prev, email: e.target.value }))}
-                      disabled={otpSent}
                     />
                   </div>
                 </div>
-                <OtpVerificationDialog
-                  open={isOtpDialogOpen}
-                  onOpenChange={(open) => {
-                    setIsOtpDialogOpen(open);
-                    if (!open) {
-                      // Reset OTP state when dialog is closed
-                      setOtp('');
-                      setOtpSent(false);
-                      setOtpVerified(false);
-                      setOtpError('');
-                    }
-                  }}
-                  email={otpEmail}
-                  onSuccess={handleOtpSuccess}
-                  onResend={handleOtpResend}
-                />
-                {otpSent && !otpVerified && (
-                  <div className="relative">
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        required
-                        className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
-                        placeholder="Enter OTP"
-                        value={otp}
-                        onChange={(e) => setOtp(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        onClick={handleVerifyOtp}
-                        disabled={!otp || otpVerified || otpLoading}
-                        className="px-4 py-3 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {otpLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Verifying…</> : 'Verify OTP'}
-                      </button>
-                    </div>
-                    {otpVerified && (
-                      <p className="mt-1 text-xs text-green-600">Email verified successfully!</p>
-                    )}
-                  </div>
-                )}
                 <div className="relative">
                   {/* Icon locked in center */}
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
@@ -632,10 +484,10 @@ export default function LoginPage() {
                 </div>
                 <button
                   type="submit"
-                  disabled={isLoading || otpLoading}
+                  disabled={isLoading}
                   className="w-full bg-[var(--color-logo)] text-white py-3 px-4 rounded-lg font-medium hover:bg-[var(--color-logo)]/90 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                  {otpLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Sending OTP…</> : 'Get Started'}
+                  {isLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Sending OTP…</> : 'Get Started'}
                 </button>
               </form>
             </div>
