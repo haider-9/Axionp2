@@ -16,10 +16,10 @@ const Footer = () => {
             {/* Column 1: Brand Information */}
             <div className="space-y-4 sm:space-y-6 flex flex-col items-start col-span-1 sm:col-span-2 lg:col-span-1">
               <div className="size-20 sm:size-24 lg:size-28 overflow-hidden flex items-center justify-start">
-                <Link href={'/'}>
+                <Link href={'/'} aria-label="Axion Lights home">
                   <Image
                     src={'/Logo.svg'}
-                    alt={'logo'}
+                    alt="Axion Lights"
                     width={100}
                     height={100}
                     className="object-cover object-center "

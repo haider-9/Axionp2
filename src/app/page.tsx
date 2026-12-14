@@ -15,6 +15,7 @@ import {
   TestimonialsSection,
 } from '@/features/landing-page';
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
@@ -54,6 +55,16 @@ export const metadata: Metadata = {
   },
 };
 
+function SectionFallback({ label }: { label: string }) {
+  return (
+    <div className="px-4 sm:px-5 py-10 sm:py-12" aria-busy="true" aria-live="polite">
+      <div className="max-w-[85rem] mx-auto px-4 text-center text-sm text-slate-500">
+        Loading {label}...
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <>
@@ -63,15 +74,21 @@ export default function App() {
         <ExploreSection />
         <Collections />
       </div>
-      <Featured />
-      <SaleSection />
+      <Suspense fallback={<SectionFallback label="featured products" />}>
+        <Featured />
+      </Suspense>
+      <Suspense fallback={<SectionFallback label="sale products" />}>
+        <SaleSection />
+      </Suspense>
       <TestimonialsSection />
       <ClientsMarquee />
       <HowItWorksSection />
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
         <BulkOrder />
       </div>
-      <BlogSection />
+      <Suspense fallback={<SectionFallback label="blog posts" />}>
+        <BlogSection />
+      </Suspense>
       {/* <TeamSection /> */}
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
         <NewsletterSection />

@@ -56,9 +56,9 @@ function ProjectsPreview({ application, open, close }: {
   const cards = projects?.filter((project) => !application || project.application === application).slice(0, 3);
   return (
     <>
-      <h2 className="mb-3 text-sm font-semibold text-slate-900">
+      <p className="mb-3 text-sm font-semibold text-slate-900">
         {application ? `${application} projects` : 'Latest projects'}
-      </h2>
+      </p>
       {projects === null ? (
         open && <Loading sizeFactor={0.35} label="Loading projects" />
       ) : cards?.length ? (

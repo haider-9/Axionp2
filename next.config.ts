@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
+    // Prevent preview *.vercel.app deployments from being indexed.
+    // Production (including the primary vercel.app deployment) stays indexable.
+    if (process.env.VERCEL_ENV === 'production') return [];
     return [{
       source: '/:path*',
       has: [{ type: 'host', value: '.*\\.vercel\\.app' }],

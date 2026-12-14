@@ -1,5 +1,5 @@
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { getSiteUrl } from '@/lib/sitemap';
 import { Poppins } from 'next/font/google';
 import { GoogleAnalytics } from '@next/third-parties/google';
@@ -21,33 +21,41 @@ const poppins = Poppins({
   adjustFontFallback: true,
 });
 
+export const viewport: Viewport = {
+  themeColor: '#0f172a',
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: 'Axion Lights',
+  title: {
+    default: 'Axion Lights Pakistan | LED Lights for Home & Projects',
+    template: '%s | Axion Lights Pakistan',
+  },
   description:
-    'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
-  keywords: 'lighting, indoor lighting, outdoor lighting, premium, modern, luxury, axion',
+    'Premium indoor and outdoor lighting solutions in Pakistan. Modern, trustworthy, and luxurious designs with a warm touch.',
+  applicationName: 'Axion Lights',
+  manifest: '/manifest.webmanifest',
   openGraph: {
-    title: 'Axion Lights',
+    title: 'Axion Lights Pakistan | LED Lights for Home & Projects',
     description:
-      'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
+      'Premium indoor and outdoor lighting solutions in Pakistan. Modern, trustworthy, and luxurious designs with a warm touch.',
     type: 'website',
     locale: 'en_US',
     url: getSiteUrl(),
-    siteName: 'Axion Lights',
+    siteName: 'Axion Lights Pakistan',
     images: [
       {
         url: '/Logo.png',
         width: 1200,
         height: 630,
-        alt: 'Axion Lights',
+        alt: 'Axion Lights Pakistan',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Axion Lights',
-    description: 'Premium indoor and outdoor lighting solutions.',
+    title: 'Axion Lights Pakistan | LED Lights for Home & Projects',
+    description: 'Premium indoor and outdoor lighting solutions in Pakistan.',
     images: ['/Logo.png'],
   },
   icons: {
@@ -120,6 +128,7 @@ export default function RootLayout({
                 style={{ display: 'none' }}
                 src="https://www.facebook.com/tr?id=1622734469498699&ev=PageView&noscript=1"
                 alt=""
+                aria-hidden="true"
               />
             </noscript>
           </>

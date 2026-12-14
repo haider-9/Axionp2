@@ -128,7 +128,7 @@ const Header = () => {
         </div>
 
         {/* Desktop Navigation */}
-        <nav className="hidden h-full md:block">
+        <nav className="hidden h-full md:block" aria-label="Primary">
           <ul className="flex h-full items-center gap-6">
             {(verifiedAdmin || isOrderAdmin ? adminLinks : navLinks).map((link) => {
               const isTarget = pillTarget === link.href;
@@ -175,7 +175,7 @@ const Header = () => {
         </nav>
 
         {/* Mobile Navigation */}
-        <nav className="md:hidden">
+        <nav className="md:hidden" aria-label="Mobile">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
               <button type="button" aria-label="Open navigation menu" className="p-2 sm:p-3 rounded-md transition-all duration-300 hover:bg-slate-100">

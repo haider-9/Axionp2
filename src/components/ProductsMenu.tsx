@@ -65,7 +65,7 @@ function ProductsPreview({ category, open, close }: {
     <>
       {category ? (
         <>
-          <h2 className="mb-3 text-sm font-semibold text-slate-900">{category.name}</h2>
+          <p className="mb-3 text-sm font-semibold text-slate-900">{category.name}</p>
           {Boolean(category.subcategories?.length) && (
             <ul className="grid grid-cols-2 gap-x-4 gap-y-1">
               {category.subcategories?.map((subcategory) => (
@@ -94,7 +94,7 @@ function ProductsPreview({ category, open, close }: {
         </>
       ) : (
         <>
-          <h2 className="mb-3 text-sm font-semibold text-slate-900">Featured products</h2>
+          <p className="mb-3 text-sm font-semibold text-slate-900">Featured products</p>
           {featured === null ? (
             open && <Loading sizeFactor={0.35} label="Loading featured products" />
           ) : featured.length > 0 ? (
