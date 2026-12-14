@@ -81,8 +81,10 @@ export default function Collections() {
             <Image
               src={collection.image}
               alt={collection.name}
-              width={800}
-              height={600}
+              fill
+              sizes={collection.span.includes('col-span-2')
+                ? '(max-width: 767px) calc(100vw - 32px), (max-width: 1279px) 48vw, 608px'
+                : '(max-width: 767px) calc(100vw - 32px), (max-width: 1279px) 24vw, 300px'}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent group-hover:from-black/80 group-hover:via-black/40 transition-all duration-300"></div>

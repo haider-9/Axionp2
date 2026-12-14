@@ -176,7 +176,7 @@ const TestimonialsSection = () => {
                       <span className="font-bold">{currentTestimonial.name.charAt(0)}</span>
                     </div>
                     <div>
-                      <h4 className="font-semibold text-sm md:text-base">{currentTestimonial.name}</h4>
+                      <h3 className="font-semibold text-sm md:text-base">{currentTestimonial.name}</h3>
                       <p className="text-xs md:text-sm text-white/80">{currentTestimonial.title}</p>
                     </div>
                   </div>
@@ -224,9 +224,13 @@ const TestimonialsSection = () => {
             <button
               key={index}
               onClick={() => goToTestimonial(index)}
-              className={`${index === currentIndex ? 'bg-[var(--color-logo)] w-3 h-3' : 'bg-gray-300 w-2 h-2 hover:bg-gray-400'} rounded-full transition-all`}
+              type="button"
+              className="group grid size-8 place-items-center rounded-full"
               aria-label={`Go to testimonial ${index + 1}`}
-            />
+              aria-current={index === currentIndex ? 'true' : undefined}
+            >
+              <span aria-hidden="true" className={`rounded-full transition-colors ${index === currentIndex ? 'size-3 bg-brand' : 'size-2 bg-gray-400 group-hover:bg-gray-600'}`} />
+            </button>
           ))}
         </div>
       </div>

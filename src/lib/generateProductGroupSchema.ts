@@ -8,12 +8,19 @@ interface Product {
   name: string;
   slug: string;
   price: number;
+  stock?: number;
+  saleInfo?: { discountPercent?: number; endsAt?: string };
   description: string;
   images: string[];
   rating?: number;
   numReviews?: number;
-  variants?: any[];
+  variants?: Parameters<typeof getLeafVariantCombinations>[0]['variants'];
   category?: string | { name: string; slug: string };
+}
+
+export function getOfferPrice(price: number, sale: Product['saleInfo']) {
+  const active = sale?.endsAt && Date.parse(sale.endsAt) > Date.now();
+  return active ? price * (1 - (sale.discountPercent ?? 0) / 100) : price;
 }
 
 interface ProductGroupSchema {
@@ -30,6 +37,11 @@ interface ProductGroupSchema {
   image: string[];
   variesBy: string[];
   hasVariant: ProductSchema[];
+  offers?: Omit<ProductSchema['offers'], 'price'> & {
+    lowPrice: string;
+    highPrice: string;
+    offerCount: number;
+  };
   aggregateRating?: {
     '@type': string;
     ratingValue: string;
@@ -54,6 +66,7 @@ interface ProductSchema {
     name: string;
     value: string;
   }>;
+  aggregateRating?: ProductGroupSchema['aggregateRating'];
   offers: {
     '@type': string;
     price: string;
@@ -182,7 +195,7 @@ export function generateProductGroupSchema(
       additionalProperty: additionalProperty,
       offers: {
         '@type': 'Offer',
-        price: combination.price.toFixed(2),
+        price: getOfferPrice(combination.price, product.saleInfo).toFixed(2),
         priceCurrency: 'PKR',
         availability: getAvailability(combination.stock),
         url: productUrl,
@@ -228,12 +241,12 @@ export function generateProductGroupSchema(
   }
 
   // Add aggregate offer with price range for the product group
-  const prices = leafCombinations.map(c => c.price);
+  const prices = leafCombinations.map(({ price }) => getOfferPrice(price, product.saleInfo));
   const minPrice = Math.min(...prices);
   const maxPrice = Math.max(...prices);
   const hasStock = leafCombinations.some(c => c.stock > 0);
   
-  (productGroupSchema as any).offers = {
+  productGroupSchema.offers = {
     '@type': 'AggregateOffer',
     lowPrice: minPrice.toFixed(2),
     highPrice: maxPrice.toFixed(2),
@@ -269,8 +282,8 @@ export function generateSingleProductSchema(
   const combination = leafCombinations[0];
 
   // Use combination data if available, otherwise use product data
-  const finalPrice = combination ? combination.price : product.price;
-  const finalStock = combination ? combination.stock : 0;
+  const finalPrice = getOfferPrice(combination?.price ?? product.price, product.saleInfo);
+  const finalStock = combination?.stock ?? product.stock ?? 0;
   const finalSku = combination
     ? combination.sku
     : product.slug.toUpperCase().replace(/-/g, '_');
@@ -314,6 +327,16 @@ export function generateSingleProductSchema(
       },
     },
   };
+
+  if (product.numReviews && product.numReviews > 0 && product.rating) {
+    schema.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: product.rating.toFixed(1),
+      reviewCount: product.numReviews,
+      bestRating: 5,
+      worstRating: 1,
+    };
+  }
 
   return schema;
 }

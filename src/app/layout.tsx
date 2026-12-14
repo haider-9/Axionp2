@@ -1,5 +1,6 @@
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import type { Metadata } from 'next';
+import { getSiteUrl } from '@/lib/sitemap';
 import { Poppins } from 'next/font/google';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import Script from 'next/script';
@@ -21,10 +22,7 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://axionlights.com'),
-  alternates: {
-    canonical: '/',
-  },
+  metadataBase: new URL(getSiteUrl()),
   title: 'Axion Lights',
   description:
     'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
@@ -35,7 +33,7 @@ export const metadata: Metadata = {
       'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
     type: 'website',
     locale: 'en_US',
-    url: 'https://axionlights.com',
+    url: getSiteUrl(),
     siteName: 'Axion Lights',
     images: [
       {
@@ -69,8 +67,8 @@ export default function RootLayout({
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'Axion Lights',
-    url: 'https://axionlights.com',
-    logo: 'https://axionlights.com/Logo.png',
+    url: getSiteUrl(),
+    logo: `${getSiteUrl()}/Logo.png`,
     description:
       'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
     contactPoint: {
@@ -91,33 +89,41 @@ export default function RootLayout({
     },
   };
 
+  const trackingEnabled = process.env.NODE_ENV === 'production'
+    && process.env.VERCEL_ENV !== 'preview'
+    && process.env.AXION_DISABLE_ANALYTICS !== 'true';
+
   return (
     <html lang="en">
       <body className={`${poppins.variable} font-poppins`}>
-        {/* Meta Pixel */}
-        <Script id="meta-pixel" strategy="afterInteractive">
-          {`
-            !function(f,b,e,v,n,t,s)
-            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)}(window, document,'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '1622734469498699');
-            fbq('track', 'PageView');
-          `}
-        </Script>
-        <noscript>
-          <img
-            height="1"
-            width="1"
-            style={{ display: 'none' }}
-            src="https://www.facebook.com/tr?id=1622734469498699&ev=PageView&noscript=1"
-            alt=""
-          />
-        </noscript>
+        {trackingEnabled && (
+          <>
+            <Script id="meta-pixel" strategy="lazyOnload">
+              {`
+                !function(f,b,e,v,n,t,s)
+                {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+                n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+                if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+                n.queue=[];t=b.createElement(e);t.async=!0;
+                t.src=v;s=b.getElementsByTagName(e)[0];
+                s.parentNode.insertBefore(t,s)}(window, document,'script',
+                'https://connect.facebook.net/en_US/fbevents.js');
+                fbq('init', '1622734469498699');
+                fbq('track', 'PageView');
+              `}
+            </Script>
+            <noscript>
+              {/* eslint-disable-next-line @next/next/no-img-element -- Tracking beacon for browsers with JavaScript disabled. */}
+              <img
+                height="1"
+                width="1"
+                style={{ display: 'none' }}
+                src="https://www.facebook.com/tr?id=1622734469498699&ev=PageView&noscript=1"
+                alt=""
+              />
+            </noscript>
+          </>
+        )}
         {/* Organization Schema */}
         <script
           type="application/ld+json"
@@ -128,7 +134,7 @@ export default function RootLayout({
           <Layout>{children}</Layout>
         </Providers>
         <FloatingIcon />
-        {process.env.NEXT_PUBLIC_GA_ID && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />}
+        {trackingEnabled && process.env.NEXT_PUBLIC_GA_ID && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />}
       </body>
     </html>
   );

@@ -34,9 +34,9 @@ export async function readProductDetail(slug: string) {
       active: true,
       endsAt: { $gt: new Date() },
       $or: [{ productIds: productId }, ...(categorySlug ? [{ categorySlugs: categorySlug }] : [])],
-    }).sort({ createdAt: -1 }),
+    }).sort({ discountPercent: -1, endsAt: 1, createdAt: -1 }),
     Review.aggregate<{ dbReviewCount: number; dbTotalRating: number }>([
-      { $match: { productId } },
+      { $match: { productId: { $in: [data._id, productId] } } },
       { $group: { _id: '$productId', dbReviewCount: { $sum: 1 }, dbTotalRating: { $sum: '$rating' } } },
     ]),
   ]);
@@ -56,7 +56,7 @@ export async function readProductDetail(slug: string) {
       rating,
       numReviews,
       inStock: data.inStock === undefined ? true : data.inStock,
-      stock: data.stock === undefined ? 100 : data.stock,
+      stock: data.stock ?? 0,
       ...(sale ? {
         discount: sale.discountPercent,
         saleInfo: {

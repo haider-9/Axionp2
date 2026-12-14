@@ -18,12 +18,12 @@ interface ProjectsResponse {
 
 // Fetch projects from API (server-side)
 const getProjects = cache(async () => {
-  try {
-    const headersList = await headers();
-    const host = headersList.get('host') || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
-    const baseUrl = `${protocol}://${host}`;
+  const headersList = await headers();
+  const host = headersList.get('host') || 'localhost:3000';
+  const protocol = host.includes('localhost') ? 'http' : 'https';
+  const baseUrl = `${protocol}://${host}`;
 
+  try {
     const res = await fetch(`${baseUrl}/api/projects`, {
       next: { revalidate: 3600 }, // Cache for 1 hour
     });
@@ -67,10 +67,7 @@ function filterProjects(projects: Project[], application: ProjectApplication) {
 
 // Generate metadata for SEO
 export async function getProjectsMetadata(application?: ProjectApplication): Promise<Metadata> {
-  const headersList = await headers();
-  const host = headersList.get('host') || 'axionlights.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
+  const baseUrl = getSiteUrl();
 
   const title = 'Lighting Projects in Pakistan | Axion Lights Portfolio';
   const description = 'Explore Axion\'s lighting projects across Pakistan: homes, offices and commercial spaces with architectural, decorative and fiber optic lighting.';
@@ -78,10 +75,11 @@ export async function getProjectsMetadata(application?: ProjectApplication): Pro
   const ogTitle = 'Our Lighting Projects | Axion Lights';
   const ogDescription = 'See how Axion lighting transforms homes, offices and commercial spaces.';
 
-  const url = application ? `${getSiteUrl()}${projectApplicationPath(application)}` : `${baseUrl}/projects`;
+  const url = `${baseUrl}${application ? projectApplicationPath(application) : '/projects'}`;
   const applicationTitle = application ? `${application} Lighting Projects in Pakistan | Axion Lights` : undefined;
   const applicationSummary = application ? applicationDescription(application) : undefined;
   const matchingProjects = application ? filterProjects(await getProjects(), application) : [];
+  const index = !application || matchingProjects.length > 0;
   const coverProject = matchingProjects.find((project) => project.images?.[0]);
   const cover = coverProject?.images?.[0];
   const socialImage = cover
@@ -114,10 +112,10 @@ export async function getProjectsMetadata(application?: ProjectApplication): Pro
       images: [socialImage],
     },
     robots: {
-      index: true,
+      index,
       follow: true,
       googleBot: {
-        index: true,
+        index,
         follow: true,
         'max-video-preview': -1,
         'max-image-preview': 'large',
@@ -134,10 +132,7 @@ export default async function ProjectListing({ application }: { application?: Pr
     ? filterProjects(catalog, application)
     : catalog;
 
-  const headersList = await headers();
-  const host = headersList.get('host') || 'axionlights.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = application ? getSiteUrl() : `${protocol}://${host}`;
+  const baseUrl = getSiteUrl();
 
   const url = `${baseUrl}${application ? projectApplicationPath(application) : '/projects'}`;
   const listingName = application ? `${application} Lighting Projects` : 'Axion Lights Projects';
@@ -221,7 +216,6 @@ export default async function ProjectListing({ application }: { application?: Pr
 
       {/* SEO-friendly project links (hidden but crawlable) */}
       {!application && <div className="sr-only">
-        <h1>Lighting Projects Portfolio - Axion Lights</h1>
         <p>
           Browse our portfolio of {projects.length} completed lighting installation projects.
           From residential to commercial spaces, see how we transform environments with premium lighting design.

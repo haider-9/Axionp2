@@ -1,3 +1,4 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import { PolicyPage, type PolicySection } from '@/features/support/SupportPage';
 import type { Metadata } from 'next';
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
     title: 'Shipping Policy | Axion Lights Pakistan',
     description: 'Delivery times, charges and tracking for your lighting order.',
     type: 'website',
-    url: 'https://axionlights.com/shipping-policy',
+    url: `${getSiteUrl()}/shipping-policy`,
     siteName: 'Axion Lights Pakistan',
     images: [{ url: '/Logo.png', width: 1200, height: 630, alt: 'Axion Lights Shipping Policy' }],
   },

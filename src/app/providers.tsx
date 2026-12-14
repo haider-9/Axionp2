@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import Lenis from 'lenis';
 import { SessionProvider } from 'next-auth/react';
 import { Toaster } from 'sonner';
 import { ActiveSalesProvider } from '@/contexts/ActiveSalesContext';
@@ -11,15 +10,36 @@ import { WishlistProvider } from '@/contexts/WishlistContext';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
-    const lenis = new Lenis({
-      autoRaf: true,
-      anchors: true,
-      allowNestedScroll: true,
-      stopInertiaOnNavigate: true,
-      virtualScroll: () => !document.body.hasAttribute('data-scroll-locked'),
-    });
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let disposed = false;
+    let instance: { destroy: () => void } | undefined;
 
-    return () => lenis.destroy();
+    const update = async () => {
+      if (motionPreference.matches) {
+        instance?.destroy();
+        instance = undefined;
+        return;
+      }
+
+      const { default: Lenis } = await import('lenis');
+      if (disposed || instance || motionPreference.matches) return;
+      instance = new Lenis({
+        autoRaf: true,
+        anchors: true,
+        allowNestedScroll: true,
+        stopInertiaOnNavigate: true,
+        virtualScroll: () => !document.body.hasAttribute('data-scroll-locked'),
+      });
+    };
+
+    const sync = () => { void update().catch((error) => console.error('Could not load smooth scrolling:', error)); };
+    sync();
+    motionPreference.addEventListener('change', sync);
+    return () => {
+      disposed = true;
+      motionPreference.removeEventListener('change', sync);
+      instance?.destroy();
+    };
   }, []);
 
   return (

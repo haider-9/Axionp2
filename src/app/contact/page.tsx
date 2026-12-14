@@ -1,16 +1,14 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import { Suspense } from 'react';
-import { headers } from 'next/headers';
 import ContactClient from './ContactClient';
+import { contactFaqs } from './faqs';
 import Loading from '@/loading';
 import { Metadata } from 'next';
 
 // Generate metadata for SEO
 export async function generateMetadata(): Promise<Metadata> {
-  const headersList = await headers();
-  const host = headersList.get('host') || 'axionlights.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
+  const baseUrl = getSiteUrl();
 
   const title = 'Contact Axion Lights | Islamabad Lighting Store & Quotes';
   const description = 'Contact Axion Lights in I-9/4, Islamabad. Call or WhatsApp for LED lighting quotes, bulk orders, installation and expert consultation.';
@@ -63,10 +61,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // Main Server Component
 export default async function ContactPage() {
   // Get base URL for schema
-  const headersList = await headers();
-  const host = headersList.get('host') || 'axionlights.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
+  const baseUrl = getSiteUrl();
 
   // Get contact details from env
   const phone = process.env.NEXT_PUBLIC_PHONE || '';
@@ -76,40 +71,11 @@ export default async function ContactPage() {
   const faqSchema = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: 'How soon can you reply?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'We prioritize quick responses and typically reply within 24 hours during business days (Monday-Saturday).',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Do you ship internationally?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Yes, we provide worldwide shipping with full tracking capabilities. International delivery times typically range from 5-10 business days.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Do you offer free installation?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Yes, we provide complimentary professional installation for orders exceeding $5,000. For smaller orders, we offer installation at competitive rates.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Can you design custom frames?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Absolutely! Our expert designers can create custom frames tailored to your specific requirements. We offer comprehensive design consultations to ensure your vision comes to life.',
-        },
-      },
-    ],
+    mainEntity: contactFaqs.map(({ question, answer }) => ({
+      '@type': 'Question',
+      name: question,
+      acceptedAnswer: { '@type': 'Answer', text: answer },
+    })),
   };
 
   // Generate ContactPage schema
@@ -205,7 +171,6 @@ export default async function ContactPage() {
 
       {/* SEO-friendly hidden content */}
       <div className="sr-only">
-        <h1>Contact Axion Lights - Get Expert Lighting Consultation</h1>
         <p>
           Contact Axion Lights for lighting quotes, consultations, or inquiries. 
           We respond within 24 hours. Located in Islamabad, Pakistan.

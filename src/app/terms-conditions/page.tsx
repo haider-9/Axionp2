@@ -1,3 +1,4 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import { PolicyPage, type PolicySection } from '@/features/support/SupportPage';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
     title: 'Terms & Conditions | Axion Lights',
     description: 'The terms that apply when you shop with Axion Lights.',
     type: 'website',
-    url: 'https://axionlights.com/terms-conditions',
+    url: `${getSiteUrl()}/terms-conditions`,
     siteName: 'Axion Lights Pakistan',
     images: [
       { url: '/Logo.png', width: 1200, height: 630, alt: 'Axion Lights Terms & Conditions' },

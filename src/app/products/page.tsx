@@ -1,11 +1,8 @@
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import { getCategoryCanonical } from '@/lib/categoryCanonical';
-import { Suspense } from 'react';
-import { headers } from 'next/headers';
+import { getSiteUrl } from '@/lib/sitemap';
 import ProductsClient from './ProductsClient';
-import Loading from '@/loading';
 import { Metadata } from 'next';
-import Link from 'next/link';
 import { getStorefrontProducts, getStorefrontCategories } from '@/features/catalog/server/storefront';
 
 interface PageProps {
@@ -41,10 +38,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     title = `${title} - Page ${page}`;
   }
 
-  const headersList = await headers();
-  const host = headersList.get('host') || 'axionlights.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
+  const baseUrl = getSiteUrl();
 
   const canonical = new URL('/products', baseUrl);
   if (category && category !== 'all') canonical.searchParams.set('category', category);
@@ -53,6 +47,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const canonicalUrl = cat && category !== 'all'
     ? getCategoryCanonical(cat.slug, page, subcategory)
     : canonical.href;
+  const index = !category || category === 'all' || Boolean(cat);
 
   return {
     title,
@@ -65,7 +60,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       title: ogTitle || title,
       description: ogDescription || description,
       type: 'website',
-      url: canonical.href,
+      url: canonicalUrl,
       siteName: 'Axion Lights Pakistan',
       images: [
         {
@@ -83,10 +78,10 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       images: [`${baseUrl}/Logo.png`],
     },
     robots: {
-      index: true,
+      index,
       follow: true,
       googleBot: {
-        index: true,
+        index,
         follow: true,
         'max-video-preview': -1,
         'max-image-preview': 'large',
@@ -110,10 +105,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
   ]);
 
   // Get base URL for schema
-  const headersList = await headers();
-  const host = headersList.get('host') || 'axionlights.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
+  const baseUrl = getSiteUrl();
 
   // Generate ItemList schema for SEO
   const itemListSchema = {
@@ -184,44 +176,17 @@ export default async function ProductsPage({ searchParams }: PageProps) {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
       />
 
-      {/* SEO-friendly product links (hidden but crawlable) */}
-      <div className="sr-only">
-        <h1>
-          {category 
-            ? `${categories.find(c => c.slug === category)?.name || 'Products'} - Axion Lights`
-            : 'All Lighting Products - Axion Lights'
-          }
-        </h1>
-        <p>
-          Browse our collection of {productsData.totalItems} premium lighting products. 
-          {category && ` Filter by ${categories.find(c => c.slug === category)?.name}.`}
-        </p>
-        <nav aria-label="Product links">
-          <ul>
-            {productsData.products.map((product) => (
-              <li key={product._id}>
-                <Link href={`/product/${product.slug}`} prefetch={false}>
-                  {product.name} - Rs. {product.price}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
-
-      <Suspense fallback={<Loading />}>
-        <ProductsClient
-          key={JSON.stringify([category, subcategory, page])}
-          initialProducts={productsData.products}
-          initialCategories={categories}
-          initialTotalPages={productsData.totalPages}
-          initialPage={page}
-          initialFilters={{
-            category,
-            subcategory,
-          }}
-        />
-      </Suspense>
+      <ProductsClient
+        key={JSON.stringify([category, subcategory, page])}
+        initialProducts={productsData.products}
+        initialCategories={categories}
+        initialTotalPages={productsData.totalPages}
+        initialPage={page}
+        initialFilters={{
+          category,
+          subcategory,
+        }}
+      />
     </>
   );
 }

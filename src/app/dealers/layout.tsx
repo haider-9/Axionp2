@@ -1,3 +1,4 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
     title: 'Become an Axion Lights Dealer | Wholesale LED',
     description: 'Wholesale and bulk lighting supply for dealers and distributors across Pakistan.',
     type: 'website',
-    url: 'https://axionlights.com/dealers',
+    url: `${getSiteUrl()}/dealers`,
     siteName: 'Axion Lights Pakistan',
     images: [{ url: '/Logo.png', width: 1200, height: 630, alt: 'Axion Lights Dealers' }],
   },

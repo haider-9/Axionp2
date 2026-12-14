@@ -299,7 +299,10 @@ Please provide me with a detailed quote. Thank you!`,
     selectedVariants,
     selectedAddons,
   }), [product, selectedVariants, selectedAddons]);
-  const availableStock = useMemo(() => calculateAvailableStock(config), [config]);
+  const availableStock = useMemo(
+    () => config.variants.length ? calculateAvailableStock(config) : Math.max(0, product?.stock ?? 0),
+    [config, product?.stock],
+  );
 
   useEffect(() => {
     if (quantity > availableStock && availableStock > 0) setQuantity(availableStock);
@@ -464,8 +467,11 @@ Please provide me with a detailed quote. Thank you!`,
 
               <div className="flex flex-wrap gap-3 mt-6 sm:justify-center w-full">
                 {galleryItems.map((item, i) => (
-                  <div
+                  <button
                     key={`thumb-${i}-${item.url}`}
+                    type="button"
+                    aria-label={item.type === 'video' ? 'Play product video' : `View product image ${i + 1}`}
+                    aria-pressed={selectedImage === item.url}
                     onClick={() => setSelectedImage(item.url)}
                     className={`relative rounded-lg object-cover object-center cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${
                       selectedImage === item.url ? 'border-brand ring-2 ring-brand-border' : 'border-gray-300'
@@ -481,9 +487,9 @@ Please provide me with a detailed quote. Thank you!`,
                           </svg>
                       </div>
                     ) : (
-                      <Image src={item.url} alt={`thumb-${i}`} width={70} height={70} className="rounded-lg object-cover object-center w-full h-full" />
+                      <Image src={item.url} alt="" width={70} height={70} className="rounded-lg object-cover object-center w-full h-full" />
                     )}
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -594,11 +600,11 @@ Please provide me with a detailed quote. Thank you!`,
             <div className="mt-6">
               <h2 className="text-lg font-semibold">Quantity</h2>
               <div className="flex items-center gap-3 mt-2">
-                <button onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="p-2 border rounded" disabled={quantity <= 1}>
+                <button type="button" aria-label="Decrease quantity" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="p-2 border rounded" disabled={quantity <= 1}>
                   <Minus />
                 </button>
                 <span className="px-4">{quantity}</span>
-                <button onClick={() => setQuantity((q) => Math.min(availableStock, q + 1))} className="p-2 border rounded" disabled={quantity >= availableStock} title={quantity >= availableStock ? 'Cannot exceed available stock' : undefined}>
+                <button type="button" aria-label="Increase quantity" onClick={() => setQuantity((q) => Math.min(availableStock, q + 1))} className="p-2 border rounded" disabled={quantity >= availableStock} title={quantity >= availableStock ? 'Cannot exceed available stock' : undefined}>
                   <Plus />
                 </button>
               </div>
@@ -727,6 +733,7 @@ Please provide me with a detailed quote. Thank you!`,
                 </Button>
                 <Button
                   variant="outline"
+                  aria-label={isInWishlist(product._id.toString()) ? 'Remove from wishlist' : 'Add to wishlist'}
                   disabled={Boolean(user?.isAdmin || user?.role === 'order admin' || user?.role === 'admin' || !user)}
                   onClick={async (e: React.MouseEvent) => {
                     e.preventDefault();
@@ -827,7 +834,7 @@ Please provide me with a detailed quote. Thank you!`,
                   <div className="flex flex-wrap items-center gap-3">
                     <label htmlFor="review-sort" className="text-sm text-gray-600">Sort</label>
                     <Select value={sortBy} onValueChange={(value) => setSortBy(value as typeof sortBy)}>
-                      <SelectTrigger id="review-sort">
+                      <SelectTrigger id="review-sort" aria-label="Sort reviews">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

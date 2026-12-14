@@ -1,5 +1,9 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import { sanitizeRichText } from '@/lib/sanitizeRichText';
-import { Suspense } from 'react';
+import { cache, Suspense } from 'react';
+import { unstable_cache } from 'next/cache';
+import dbConnect from '@/lib/db';
+import Blog from '@/models/Blog';
 import { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
@@ -33,38 +37,24 @@ interface RelatedBlog {
   createdAt: string;
 }
 
-async function getPost(slug: string): Promise<BlogPost | null> {
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_BASE_URL}/api/blogs/${slug}`,
-    {
-      next: { revalidate: 3600 }, // ISR for SEO
-    }
-  );
+const getPost = cache(unstable_cache(async (slug: string): Promise<BlogPost | null> => {
+  await dbConnect();
+  const post = await Blog.findOne({ slug, published: true }).lean<BlogPost>();
+  return post ? JSON.parse(JSON.stringify(post)) : null;
+}, ['public-blog-post'], { revalidate: 3600 }));
 
-  if (!res.ok) return null;
+const getRelatedBlogs = unstable_cache(async (slugs: string[]): Promise<RelatedBlog[]> => {
+  const selected = slugs.map((slug) => slug.trim()).filter(Boolean).slice(0, 3);
+  if (!selected.length) return [];
 
-  const result = await res.json();
-  return result.success ? result.data : null;
-}
-
-async function getRelatedBlogs(slugs: string[]): Promise<RelatedBlog[]> {
-  if (!slugs || slugs.length === 0) return [];
-
-  try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_URL}/api/blogs/by-slugs?slugs=${slugs.join(',')}`,
-      {
-        next: { revalidate: 3600 },
-      }
-    );
-
-    if (!res.ok) return [];
-    const result = await res.json();
-    return result.success ? result.data : [];
-  } catch {
-    return [];
-  }
-}
+  await dbConnect();
+  const blogs = await Blog.find(
+    { slug: { $in: selected }, published: true },
+    { slug: 1, title: 1, image: 1, description: 1, author: 1, createdAt: 1, _id: 0 },
+  ).lean<RelatedBlog[]>();
+  const related = selected.flatMap((slug) => blogs.filter((blog) => blog.slug === slug));
+  return JSON.parse(JSON.stringify(related));
+}, ['public-related-blogs'], { revalidate: 3600 });
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -87,7 +77,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: 'article',
     },
     alternates: {
-      canonical: `https://axionlights.com/blog/${slug}`,
+      canonical: `${getSiteUrl()}/blog/${slug}`,
     },
   };
 }
@@ -139,7 +129,10 @@ export default async function BlogPostPage({ params }: PageProps) {
 }
 
 async function RelatedArticles({ slugs }: { slugs: string[] }) {
-  const relatedBlogs = await getRelatedBlogs(slugs);
+  const relatedBlogs = await getRelatedBlogs(slugs).catch((error: unknown) => {
+    console.error('Could not load related blog posts:', error);
+    return [];
+  });
   if (!relatedBlogs.length) return null;
 
   return (

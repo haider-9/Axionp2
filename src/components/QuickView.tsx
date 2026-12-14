@@ -177,6 +177,7 @@ const QuickView: React.FC<QuickViewProps> = ({ product, onClose }) => {
   // Compute available stock for the selected path
   const availableStock = useMemo(() => {
     if (!product) return 0;
+    if (!product.variants?.length) return Math.max(0, product.stock ?? 0);
 
     const configuration: ProductConfiguration = {
       variants: (product.variants as Variant[]) || [],

@@ -1,3 +1,4 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import { getCategoryCanonical } from '@/lib/categoryCanonical';
 import { Suspense } from 'react';
@@ -95,11 +96,11 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const page = parseInt(pageParam || '1', 10);
 
   const headersList = await headers();
-  const host = headersList.get('host') || 'axionlights.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
+  const host = headersList.get('host') || 'localhost:3000';
+  const origin = `${host.includes('localhost') ? 'http' : 'https'}://${host}`;
+  const baseUrl = getSiteUrl();
 
-  const category = await getCategory(slug, baseUrl);
+  const category = await getCategory(slug, origin);
 
   if (!category) {
     return {
@@ -206,7 +207,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       item: {
         '@type': 'Product',
         name: product.name,
-        url: `${baseUrl}/product/${product.slug}`,
+        url: `${getSiteUrl()}/product/${product.slug}`,
         image: product.images?.[0] || '',
         offers: {
           '@type': 'Offer',
@@ -233,7 +234,6 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
 
       {/* SEO-visible headings and links for crawlers */}
       <div className="sr-only">
-        <h1>{category.name} — Axion Lights Pakistan</h1>
         {category.description && <p>{category.description}</p>}
         <nav aria-label="Product links">
           <ul>

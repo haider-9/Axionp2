@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import SaleBanner from '@/components/SaleBanner';
+import { isDecemberSale } from '@/lib/saleCampaign';
 import OnSaleClient from './OnSaleClient';
 import dbConnect from '@/lib/db';
 import Sale from '@/models/Sale';
@@ -128,39 +129,12 @@ async function getSaleProducts() {
 const SaleSection = async () => {
   const { products, saleMap, saleName } = await getSaleProducts();
 
-  // Banner shown always
-  // const banner = (
-  //   // <div className="relative w-full mb-8 rounded-xl overflow-hidden">
-  //     {/* Desktop */}
-  //     {/* <div className="hidden sm:block relative w-full aspect-[4/1]">
-  //       <Image
-  //         src="/Independence_sale.webp"
-  //         alt="Independence Sale"
-  //         fill
-  //         className="object-cover"
-  //         sizes="100vw"
-  //         priority
-  //       />
-  //     </div>
-  //     {/* Mobile */}
-  //     <div className="block sm:hidden w-full">
-  //       <Image
-  //         src="/bigbannermobile.webp"
-  //         alt="Independence Sale"
-  //         width={800}
-  //         height={1000}
-  //         className="w-full h-auto"
-  //         sizes="100vw"
-  //         priority
-  //       />
-  //     </div> */}
-  //   </div>
-  // );
+  if (!saleName && !products.length) return null;
 
   return (
     <div className="px-4 sm:px-5 py-6 sm:py-8 bg-gray-50">
       <div className="max-w-[85rem] mx-auto px-4">
-        <SaleBanner className="block w-full mb-8 overflow-hidden rounded-xl" />
+        {isDecemberSale(saleName) && <SaleBanner className="mb-8 block w-full overflow-hidden rounded-xl" />}
         {saleName && (
           <div className="text-center mb-8">
             <h2 className="text-2xl sm:text-3xl font-bold">{saleName}</h2>

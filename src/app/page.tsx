@@ -1,7 +1,7 @@
+import { getSiteUrl } from '@/lib/sitemap';
 // Landing page components
 import BulkOrder from '@/components/BulkOrders';
 import ClientsMarquee from '@/components/ClientsMarquee';
-import SaleDialog from '@/components/SaleDialog';
 import SalePopup from '@/components/SalePopup';
 import {
   BlogSection,
@@ -17,6 +17,7 @@ import {
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/' },
   title: 'Axion Lights Pakistan | LED Lights for Home & Projects',
   description:
     'Shop premium LED lights in Pakistan: strip lights, fiber optic star ceilings, solar, outdoor and architectural lighting. Fast delivery across Pakistan.',
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
       'Indoor, outdoor, solar and architectural LED lighting for modern homes, offices and projects across Pakistan.',
     type: 'website',
     locale: 'en_US',
-    url: 'https://axionlights.com',
+    url: getSiteUrl(),
     siteName: 'Axion Lights Pakistan',
     images: [
       {

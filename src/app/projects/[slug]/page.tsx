@@ -1,3 +1,4 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
@@ -74,7 +75,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: project.metaTitle || `${project.title} | Axion Lights`,
     description: project.metaDescription || project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
     alternates: {
-      canonical: `https://axionlights.com/projects/${slug}`,
+      canonical: `${getSiteUrl()}/projects/${slug}`,
     },
     openGraph: {
       title: project.metaTitle || project.title,

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
 import Pagination from '@/components/Pagination';
 import ProductCard from '@/components/ProductCard';
@@ -46,6 +46,7 @@ export default function ProductsClient({
   pageTitle,
 }: ProductsClientProps) {
   const router = useRouter();
+  const pathname = usePathname();
 
   // State
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -80,12 +81,25 @@ export default function ProductsClient({
 
   const { sales } = useActiveSales();
 
-  const useInitialProducts =
-    currentPage === initialPage &&
+  const useRoutePagination =
     filters.selectedCategory === (initialFilters.category || 'all') &&
     filters.selectedSubcategory === (initialFilters.subcategory || 'all') &&
     filters.priceBucket === 'all' &&
     filters.sortBy === 'default';
+  const useInitialProducts = useRoutePagination && currentPage === initialPage;
+
+  const getPageHref = (page: number) => {
+    const params = new URLSearchParams();
+    if (pathname === '/products' && initialFilters.category && initialFilters.category !== 'all') {
+      params.set('category', initialFilters.category);
+    }
+    if (initialFilters.subcategory && initialFilters.subcategory !== 'all') {
+      params.set('subcategory', initialFilters.subcategory);
+    }
+    if (page > 1) params.set('page', String(page));
+    return params.size ? `${pathname}?${params}` : pathname;
+  };
+
 
   useEffect(() => {
     if (useInitialProducts) {
@@ -197,7 +211,7 @@ export default function ProductsClient({
     const productData = {
       ...product,
       inStock: product.inStock !== undefined ? product.inStock : (product.stock || 0) > 0,
-      stock: product.stock !== undefined ? product.stock : 100,
+      stock: product.stock ?? 0,
       variants: product.variants?.map(variant => ({
         ...variant,
         options: variant.options.map(option => ({
@@ -254,7 +268,7 @@ export default function ProductsClient({
                         setCurrentPage(1);
                       }}
                     >
-                      <SelectTrigger className="w-56">
+                      <SelectTrigger className="w-56" aria-label="Product category">
                         <SelectValue placeholder="All Categories" />
                       </SelectTrigger>
                       <SelectContent>
@@ -273,7 +287,7 @@ export default function ProductsClient({
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-gray-700">Price:</span>
                   <Select value={filters.priceBucket} onValueChange={handlePriceBucketChange}>
-                    <SelectTrigger className="w-56 ml-6 sm:ml-0">
+                    <SelectTrigger className="w-56 ml-6 sm:ml-0" aria-label="Price range">
                       <SelectValue placeholder="All Prices" />
                     </SelectTrigger>
                     <SelectContent>
@@ -290,7 +304,7 @@ export default function ProductsClient({
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-gray-700">Sort by:</span>
                   <Select value={filters.sortBy} onValueChange={handleSortChange}>
-                    <SelectTrigger className="w-56 ml-3 sm:ml-0">
+                    <SelectTrigger className="w-56 ml-3 sm:ml-0" aria-label="Sort products">
                       <SelectValue placeholder="Default" />
                     </SelectTrigger>
                     <SelectContent>
@@ -378,6 +392,7 @@ export default function ProductsClient({
               currentPage={currentPage}
               totalPages={useInitialProducts ? initialTotalPages : totalPages}
               onPageChange={setCurrentPage}
+              getPageHref={useRoutePagination ? getPageHref : undefined}
             />
           </div>
         </div>

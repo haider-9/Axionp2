@@ -1,13 +1,14 @@
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import ProductPageClient, { Product } from './ProductPageClient';
 import { Metadata } from 'next';
-import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
+import { getSiteUrl } from '@/lib/sitemap';
 import { unstable_cache } from 'next/cache';
 import { cache, Suspense } from 'react';
 import YouMayAlsoLike from '@/components/YouMayAlsoLike';
 import { readProductDetail } from '@/features/catalog/server/productDetail';
-import { generateProductSchema } from '@/lib/generateProductGroupSchema';
-import { getLeafPriceRange } from '@/lib/variantLeafCombinations';
+import { generateProductSchema, getOfferPrice } from '@/lib/generateProductGroupSchema';
+import { getLeafPriceRange, hasStockAvailable } from '@/lib/variantLeafCombinations';
 
 interface PageProps {
   params: Promise<{
@@ -90,7 +91,7 @@ const getProduct = cache(async (slug: string): Promise<Product | null> => {
     return product;
   } catch (error) {
     console.error('[getProduct] error:', error);
-    return null;
+    throw error;
   }
 });
 
@@ -109,9 +110,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const priceRange = getLeafPriceRange(product);
   const minPrice = priceRange.min;
 
-  const salePrice = product.saleInfo?.discountPercent
-    ? minPrice * (1 - product.saleInfo.discountPercent / 100)
-    : minPrice;
+  const salePrice = getOfferPrice(minPrice, product.saleInfo);
 
   const metaTitle = product.metaTitle || `${product.name} | Axion Lights`;
   const metaDescription = product.metaDescription ||
@@ -140,7 +139,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     other: {
       'product:price:amount': salePrice.toString(),
       'product:price:currency': 'PKR',
-      'product:availability': product.stock > 0 ? 'in stock' : 'out of stock',
+      'product:availability': hasStockAvailable(product) ? 'in stock' : 'out of stock',
       'product:condition': 'new',
       'product:retailer_item_id': product._id,
     },
@@ -153,14 +152,10 @@ export default async function ProductPage({ params }: PageProps) {
 
   // If no product found, return early without schema
   if (!product) {
-    return <ProductPageClient slug={slug} initialProduct={null} />;
+    notFound();
   }
 
-  // Get base URL for schema
-  const headersList = await headers();
-  const host = headersList.get('host') || 'localhost:3000';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
+  const baseUrl = getSiteUrl();
 
   // Generate appropriate schema (ProductGroup or single Product) based on variants
   const productSchema = generateProductSchema(product, baseUrl);

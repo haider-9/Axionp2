@@ -1,5 +1,6 @@
 'use client';
 
+import { contactFaqs } from './faqs';
 import Loading from '@/loading';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -122,9 +123,9 @@ export default function ContactClient() {
         <Card className="w-full shadow-md border border-gray-100 rounded-2xl overflow-hidden">
           <CardContent className="grid grid-cols-1 lg:grid-cols-2 gap-12 p-8 lg:p-12">
             <form onSubmit={handleSubmit} className="space-y-8">
-              <h3 className="text-2xl text-center sm:text-3xl font-bold text-gray-900 mb-2">
+              <h2 className="text-2xl text-center sm:text-3xl font-bold text-gray-900 mb-2">
                 Send Us a Message
-              </h3>
+              </h2>
               <p className="text-sm sm:text-base  text-center mb-8">
                 Fill out the form below and we&apos;ll get back to you within 24 hours.
               </p>
@@ -134,7 +135,7 @@ export default function ContactClient() {
                     Your Details
                   </Label>
                   <Input
-                    id="full-name"
+                    id="full-name" aria-label="Full name"
                     name="fullName"
                     value={formData.fullName}
                     onChange={handleInputChange}
@@ -143,7 +144,7 @@ export default function ContactClient() {
                     className="h-12 transition-all duration-200 focus:ring-2 focus:ring-ring border border-gray-200 bg-white rounded-lg"
                   />
                   <Input
-                    id="email"
+                    id="email" aria-label="Email address"
                     name="email"
                     type="email"
                     value={formData.email}
@@ -153,7 +154,7 @@ export default function ContactClient() {
                     className="h-12 transition-all duration-200 focus:ring-2 focus:ring-ring border border-gray-200 bg-white rounded-lg"
                   />
                   <Input
-                    id="company"
+                    id="company" aria-label="Company name"
                     name="company"
                     value={formData.company}
                     onChange={handleInputChange}
@@ -170,7 +171,7 @@ export default function ContactClient() {
                     required
                   >
                     <SelectTrigger
-                      id="inquiry-type"
+                      id="inquiry-type" aria-label="Inquiry type"
                       className="w-full h-12 transition-all duration-200 focus:ring-2 focus:ring-ring border border-gray-200 bg-white rounded-lg"
                     >
                       <SelectValue placeholder="Select Inquiry Type" />
@@ -188,7 +189,7 @@ export default function ContactClient() {
                     required
                   >
                     <SelectTrigger
-                      id="budget-range"
+                      id="budget-range" aria-label="Budget range"
                       className="w-full h-12 transition-all duration-200 focus:ring-2 focus:ring-ring border border-gray-200 bg-white rounded-lg"
                     >
                       <SelectValue placeholder="Select Budget Range" />
@@ -205,7 +206,7 @@ export default function ContactClient() {
                     onValueChange={(value) => handleSelectChange('cityCountry', value)}
                   >
                     <SelectTrigger
-                      id="city-country"
+                      id="city-country" aria-label="City or country"
                       className="w-full h-12 transition-all duration-200 focus:ring-2 focus:ring-ring border border-gray-200 bg-white rounded-lg"
                     >
                       <SelectValue placeholder="Select City/Country" />
@@ -224,7 +225,7 @@ export default function ContactClient() {
                     Your Message
                   </Label>
                   <Textarea
-                    id="message"
+                    id="message" aria-label="Project requirements"
                     name="message"
                     value={formData.message}
                     onChange={handleInputChange}
@@ -252,7 +253,7 @@ export default function ContactClient() {
 
             <div className="space-y-8">
               <div className="text-center sm:text-left">
-                <h3 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Get in Touch</h3>
+                <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Get in Touch</h2>
                 <p className="text-gray-600 text-sm sm:text-base">
                   Reach out to us directly through any of these channels.
                 </p>
@@ -312,47 +313,18 @@ export default function ContactClient() {
         </Card>
 
         <div className="bg-gradient-to-br from-gray-50 to-brand-tint py-16 px-8 rounded-3xl border border-gray-100">
-          <h3 className="text-3xl font-bold text-center mb-12 text-gray-900">
+          <h2 className="text-3xl font-bold text-center mb-12 text-gray-900">
             Frequently Asked Questions
-          </h3>
+          </h2>
           <Accordion type="single" collapsible>
-            <AccordionItem value="item-1" className="border-b border-gray-200">
-              <AccordionTrigger className="hover:text-primary text-left font-medium py-4">
-                How soon can you reply?
-              </AccordionTrigger>
-              <AccordionContent className="text-gray-600 pb-4">
-                We prioritize quick responses and typically reply within 24 hours during business
-                days (Monday-Saturday).
-              </AccordionContent>
-            </AccordionItem>
-            <AccordionItem value="item-2" className="border-b border-gray-200">
-              <AccordionTrigger className="hover:text-primary text-left font-medium py-4">
-                Do you ship internationally?
-              </AccordionTrigger>
-              <AccordionContent className="text-gray-600 pb-4">
-                Yes, we provide worldwide shipping with full tracking capabilities. International
-                delivery times typically range from 5-10 business days.
-              </AccordionContent>
-            </AccordionItem>
-            <AccordionItem value="item-3" className="border-b border-gray-200">
-              <AccordionTrigger className="hover:text-primary text-left font-medium py-4">
-                Do you offer free installation?
-              </AccordionTrigger>
-              <AccordionContent className="text-gray-600 pb-4">
-                Yes, we provide complimentary professional installation for orders exceeding $5,000.
-                For smaller orders, we offer installation at competitive rates.
-              </AccordionContent>
-            </AccordionItem>
-            <AccordionItem value="item-4" className="border-b border-gray-200">
-              <AccordionTrigger className="hover:text-primary text-left font-medium py-4">
-                Can you design custom frames?
-              </AccordionTrigger>
-              <AccordionContent className="text-gray-600 pb-4">
-                Absolutely! Our expert designers can create custom frames tailored to your specific
-                requirements. We offer comprehensive design consultations to ensure your vision
-                comes to life.
-              </AccordionContent>
-            </AccordionItem>
+            {contactFaqs.map(({ question, answer }) => (
+              <AccordionItem key={question} value={question} className="border-b border-gray-200">
+                <AccordionTrigger className="py-4 text-left font-medium hover:text-primary">
+                  {question}
+                </AccordionTrigger>
+                <AccordionContent className="pb-4 text-gray-600">{answer}</AccordionContent>
+              </AccordionItem>
+            ))}
           </Accordion>
         </div>
 

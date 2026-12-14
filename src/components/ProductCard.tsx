@@ -277,6 +277,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
                   <Button
                     variant="outline"
                     size="sm"
+                    aria-label={`Quick view: ${name}`}
                     className="flex-1 bg-(--color-logo) text-white "
                     onClick={(e) => {
                       e.preventDefault();

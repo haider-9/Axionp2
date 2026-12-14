@@ -1,3 +1,4 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
@@ -21,12 +22,12 @@ interface BlogsResponse {
 
 // Fetch blogs from API (server-side)
 async function getBlogs(tagFilter?: string): Promise<ApiBlog[]> {
-  try {
-    const headersList = await headers();
-    const host = headersList.get('host') || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
-    const baseUrl = `${protocol}://${host}`;
+  const headersList = await headers();
+  const host = headersList.get('host') || 'localhost:3000';
+  const protocol = host.includes('localhost') ? 'http' : 'https';
+  const baseUrl = `${protocol}://${host}`;
 
+  try {
     // Use fields=card to exclude content, limit=all to get all for tag filtering
     const res = await fetch(`${baseUrl}/api/blogs?fields=card&limit=all`, {
       next: { revalidate: 3600 },
@@ -66,10 +67,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const params = await searchParams;
   const tag = params.tag;
 
-  const headersList = await headers();
-  const host = headersList.get('host') || 'axionlights.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
+  const baseUrl = getSiteUrl();
 
   let title = 'Lighting Blog Pakistan | Ideas & Buying Guides | Axion';
   let description = 'Lighting tips, false ceiling ideas and buying guides for Pakistani homes. Learn how to choose a bedroom, living room and stretch ceiling lights with Axion.';
@@ -85,7 +83,8 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     ogDescription = `Browse all blog posts tagged with #${tag}.`;
   }
 
-  const canonicalUrl = tag ? `${baseUrl}/blog?tag=${tag}` : `${baseUrl}/blog`;
+  const index = !tag || (await getBlogs(tag)).length > 0;
+  const canonicalUrl = tag ? `${baseUrl}/blog?${new URLSearchParams({ tag })}` : `${baseUrl}/blog`;
 
   return {
     title,
@@ -116,10 +115,10 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       images: [`${baseUrl}/Logo.png`],
     },
     robots: {
-      index: true,
+      index,
       follow: true,
       googleBot: {
-        index: true,
+        index,
         follow: true,
         'max-video-preview': -1,
         'max-image-preview': 'large',
@@ -138,10 +137,7 @@ export default async function BlogPage({ searchParams }: PageProps) {
   const blogs = await getBlogs(tagFilter);
 
   // Get base URL for schema
-  const headersList = await headers();
-  const host = headersList.get('host') || 'axionlights.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
+  const baseUrl = getSiteUrl();
 
   // Generate Blog schema (ItemList)
   const blogListSchema = {
@@ -216,12 +212,6 @@ export default async function BlogPage({ searchParams }: PageProps) {
 
       {/* SEO-friendly blog links (hidden but crawlable) */}
       <div className="sr-only">
-        <h1>
-          {tagFilter 
-            ? `Blog Posts Tagged with "${tagFilter}" - Axion Lights`
-            : 'Axion Lights Blog - Expert Lighting Insights'
-          }
-        </h1>
         <p>
           Browse {blogs.length} insightful blog posts about lighting design, installation tips, and industry trends.
           {tagFilter && ` Filtered by tag: #${tagFilter}`}

@@ -14,7 +14,7 @@ export const revalidate = 1800;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await dbConnect();
 
-  const blogs = await Blog.find({}, { slug: 1, updatedAt: 1, createdAt: 1, _id: 0 })
+  const blogs = await Blog.find({ published: true }, { slug: 1, updatedAt: 1, createdAt: 1, _id: 0 })
     .sort({ createdAt: -1 })
     .lean<BlogSitemapDoc[]>();
 

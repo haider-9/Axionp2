@@ -1,4 +1,4 @@
-import { headers } from 'next/headers';
+import { readOrderDetails } from '@/lib/readOrderDetails';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getImageUrl } from '@/lib/utils';
@@ -19,13 +19,7 @@ import {
 
 async function getOrderById(orderId: string) {
   try {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/orders/${orderId}`,
-      {
-        cache: 'no-store',
-        headers: { cookie: (await headers()).get('cookie') || '' },
-      },
-    );
+    const response = await readOrderDetails(orderId);
 
     if (!response.ok) {
       return { success: false, error: 'Order not found' };

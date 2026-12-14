@@ -1,3 +1,4 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
     title: 'Shop Lighting by Category | Axion Lights',
     description: 'Indoor, outdoor, solar, office, decorative and pool lighting in one place.',
     type: 'website',
-    url: 'https://axionlights.com/category',
+    url: `${getSiteUrl()}/category`,
     siteName: 'Axion Lights Pakistan',
     images: [{ url: '/Logo.png', width: 1200, height: 630, alt: 'Axion Lights Categories' }],
   },

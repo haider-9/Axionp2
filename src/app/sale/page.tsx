@@ -20,6 +20,7 @@ import Loading from '@/loading';
 import ProductCard from '@/components/ProductCard';
 import Pagination from '@/components/Pagination';
 import SaleBanner from '@/components/SaleBanner';
+import { isDecemberSale } from '@/lib/saleCampaign';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
@@ -356,7 +357,9 @@ export default function SalePage() {
     <section className="catalog-container py-8">
       <PageHeader title="Sale" />
 
-      <SaleBanner eager className="block w-full mb-6 overflow-hidden rounded-xl" />
+      {sales.some((sale) => isDecemberSale(sale.name)) && (
+        <SaleBanner className="mb-6 block w-full overflow-hidden rounded-xl" />
+      )}
 
       <div className="flex items-center justify-between mb-6">
         {isAdmin && (

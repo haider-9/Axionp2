@@ -79,7 +79,8 @@ export default function ProjectsClient({ projects, activeApplication, subtitle }
 
         {/* Projects Grid */}
         {projects.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 gap-8">
+          <section aria-labelledby="project-results-heading" className="grid grid-cols-1 gap-8 md:grid-cols-3">
+            <h2 id="project-results-heading" className="sr-only">Project results</h2>
             {currentItems.map((project) => (
               <ProjectCard
                 key={project._id}
@@ -93,7 +94,7 @@ export default function ProjectsClient({ projects, activeApplication, subtitle }
                 date={project.date}
               />
             ))}
-          </div>
+          </section>
         ) : (
           <div className="text-center py-12">
             <div className="w-12 h-12 mx-auto text-gray-300 mb-4">
@@ -106,7 +107,7 @@ export default function ProjectsClient({ projects, activeApplication, subtitle }
                 />
               </svg>
             </div>
-            <h4 className="text-gray-500">No projects found</h4>
+            <h2 className="text-gray-500">No projects found</h2>
             <p className="text-sm text-gray-400 mt-1">
               Try adjusting your filters or add some projects
             </p>

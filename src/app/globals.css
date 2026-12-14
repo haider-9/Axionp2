@@ -36,7 +36,7 @@
   /* Dark hero/section background */
   --color-warm-white: #F5F3EB;
   /* Warm white foreground */
-  --color-secondary-text: #9CA3AF;
+  --color-secondary-text: #525e70;
   /* Muted secondary text */
   --color-primary-accent: #E1B857;
   /* Golden accent */
@@ -376,4 +376,9 @@ select:focus {
   background-color: transparent;
   padding: 0;
   color: inherit;
+}
+
+/* Keep the footer below the viewport while server route content streams. */
+.site-shell:has([data-route-loading]) > footer {
+  display: none;
 }

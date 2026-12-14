@@ -191,7 +191,7 @@ function SearchComponent(): ReactElement {
               value={priceRange || 'all'}
               onValueChange={changePriceRange}
             >
-              <SelectTrigger className="ml-7 sm:ml-0 w-48">
+              <SelectTrigger className="ml-7 sm:ml-0 w-48" aria-label="Price range">
                 <SelectValue placeholder="All Prices" />
               </SelectTrigger>
               <SelectContent>
@@ -220,7 +220,7 @@ function SearchComponent(): ReactElement {
           <div className="flex items-center gap-2">
             <Label className="text-sm font-medium">Sort:</Label>
             <Select value={sortBy} onValueChange={(value) => { setSortBy(value as SortOption); setCurrentPage(1); }}>
-              <SelectTrigger className="w-40 ml-8 sm:ml-0">
+              <SelectTrigger className="w-40 ml-8 sm:ml-0" aria-label="Sort search results">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

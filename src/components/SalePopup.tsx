@@ -3,65 +3,53 @@
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { X } from 'lucide-react';
+import { useActiveSales } from '@/contexts/ActiveSalesContext';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { isDecemberSale } from '@/lib/saleCampaign';
 
 export default function SalePopup() {
   const [open, setOpen] = useState(false);
+  const { sales } = useActiveSales();
+  const campaign = sales.find((sale) => isDecemberSale(sale.name));
 
   useEffect(() => {
-    // Only show once per browser session
-    const seen = sessionStorage.getItem('sale-popup-1212');
-    if (seen) return;
+    if (!campaign) return;
+    const key = `sale-popup-${campaign._id}`;
+    if (sessionStorage.getItem(key)) return;
 
     const timer = setTimeout(() => {
       setOpen(true);
-      sessionStorage.setItem('sale-popup-1212', '1');
+      sessionStorage.setItem(key, '1');
     }, 1500);
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [campaign]);
 
-  if (!open) return null;
+  if (!campaign || !open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 px-4"
-      onClick={() => setOpen(false)}
-    >
-      <div
-        className="relative w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Close button */}
-        <button
-          onClick={() => setOpen(false)}
-          className="absolute top-3 right-3 z-10 bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5 transition-colors"
-          aria-label="Close"
-        >
-          <X className="w-4 h-4" />
-        </button>
-
-        {/* Banner image */}
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-2xl p-0 sm:max-w-sm">
+        <DialogTitle className="sr-only">{campaign.name}</DialogTitle>
+        <DialogDescription className="sr-only">Browse products included in this sale.</DialogDescription>
         <Image
           src="/Mobile Sale Banner 12.12 Sale.webp"
-          alt="12.12 Mega Sale"
+          alt=""
           width={1086}
           height={1448}
-          className="w-full h-auto"
-          priority
+          sizes="(max-width: 415px) calc(100vw - 32px), 384px"
+          className="h-auto w-full"
         />
-
-        {/* Shop Now button */}
-        <div className="absolute bottom-6 left-0 right-0 flex justify-center">
+        <div className="absolute inset-x-0 bottom-6 flex justify-center">
           <Link
             href="/sale"
             onClick={() => setOpen(false)}
-            className="bg-white text-black font-bold px-8 py-3 rounded-full shadow-lg hover:bg-gray-100 transition-colors text-sm tracking-wide"
+            className="rounded-full bg-white px-8 py-3 text-sm font-bold text-black shadow-lg hover:bg-gray-100"
           >
-            Shop Now
+            Shop now
           </Link>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
