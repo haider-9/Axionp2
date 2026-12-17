@@ -120,30 +120,26 @@ const ProductCard: React.FC<ProductCardProps> = ({
   const priceRange = suppliedPriceRange ?? getProductCardPriceRange(price, variants);
   const [isProductOnSale, setIsProductOnSale] = useState(false);
 
-  useEffect(() => {
-    if (discount !== undefined && discount > 0 && saleEndsAt) {
-      setIsProductOnSale(new Date(saleEndsAt) > new Date());
-    } else {
-      setIsProductOnSale(false);
-    }
-  }, [discount, saleEndsAt]);
-
   const calculateSalePrice = (originalPrice: number, discountPercent: number) => {
     return originalPrice - (originalPrice * discountPercent) / 100;
   };
 
   useEffect(() => {
-    if (!saleEndsAt) {
+    const end = saleEndsAt ? new Date(saleEndsAt).getTime() : NaN;
+    if (!discount || discount <= 0 || !Number.isFinite(end) || end <= Date.now()) {
+      setIsProductOnSale(false);
       setTimeLeft(null);
       return;
     }
 
+    setIsProductOnSale(true);
     const update = () => {
-      const end = new Date(saleEndsAt).getTime();
       const diff = end - Date.now();
 
-      if (isNaN(end) || diff <= 0) {
-        setTimeLeft('00:00:00');
+      if (diff <= 0) {
+        setIsProductOnSale(false);
+        setTimeLeft(null);
+        clearInterval(timer);
         return;
       }
 
@@ -162,10 +158,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
       }
     };
 
+    const timer = setInterval(update, 1000);
     update();
-    const t = setInterval(update, 1000);
-    return () => clearInterval(t);
-  }, [saleEndsAt]);
+    return () => clearInterval(timer);
+  }, [discount, saleEndsAt]);
 
   return (
     <Link
@@ -182,7 +178,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
           src={getImageUrl(images.length > 1 && hovered ? images[1] : images[0])}
           alt={name}
           fill
-          className="object-cover transition-all duration-300 ease-in-out group-hover:scale-105"
+          className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
           sizes={imageSizes}
           loading={prioritizeImage && !hovered ? 'eager' : undefined}
           fetchPriority={prioritizeImage && !hovered ? 'high' : undefined}
