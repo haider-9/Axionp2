@@ -1,10 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
-import type { CatalogProductCard } from '@/features/catalog/contracts';
-import Loading from '@/loading';
 import CatalogNavMenu from './CatalogNavMenu';
 import NavImageCards from './NavImageCards';
 
@@ -15,7 +12,23 @@ interface Category {
   subcategories?: string[];
 }
 
-type FeaturedProduct = Pick<CatalogProductCard, '_id' | 'name' | 'slug' | 'images'>;
+const featuredProducts = [
+  {
+    name: 'Architectural Linear Pendant',
+    href: '/product/led-linear-hanging-bar-light-30w-architectural-recessed-pendant-ceiling-lamp',
+    image: '/pics/linear_hanging_bar_light.webp',
+  },
+  {
+    name: 'Pendant Lights',
+    href: '/category/indoor-lighting?subcategory=pendant-lights',
+    image: '/pics/hanging_lights.webp',
+  },
+  {
+    name: 'COB Track Lighting',
+    href: '/product/cob-led-track-light',
+    image: '/pics/track_light.webp',
+  },
+];
 
 export default function ProductsMenu({ categories, active }: { categories: Category[]; active: boolean }) {
   const entries = categories.map((category) => ({
@@ -40,27 +53,6 @@ function ProductsPreview({ category, open, close }: {
   open: boolean;
   close: () => void;
 }) {
-  const [featured, setFeatured] = useState<FeaturedProduct[] | null>(null);
-
-  useEffect(() => {
-    if (!open || featured !== null) return;
-
-    const request = new AbortController();
-    fetch('/api/products?featured=true&view=card&limit=3', { signal: request.signal })
-      .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok || !result.success || !Array.isArray(result.data)) {
-          throw new Error('Could not load featured products');
-        }
-        if (!request.signal.aborted) setFeatured(result.data);
-      })
-      .catch(() => {
-        if (!request.signal.aborted) setFeatured([]);
-      });
-
-    return () => request.abort();
-  }, [open, featured]);
-
   return (
     <>
       {category ? (
@@ -95,22 +87,7 @@ function ProductsPreview({ category, open, close }: {
       ) : (
         <>
           <p className="mb-3 text-sm font-semibold text-slate-900">Featured products</p>
-          {featured === null ? (
-            open && <Loading sizeFactor={0.35} label="Loading featured products" />
-          ) : featured.length > 0 ? (
-            <NavImageCards
-              cards={featured.map((product) => ({
-                name: product.name,
-                href: `/product/${encodeURIComponent(product.slug)}`,
-                image: product.images?.[0],
-              }))}
-              onNavigate={close}
-            />
-          ) : (
-            <Link href="/products" className="text-sm font-medium text-brand hover:underline" onClick={close}>
-              Browse the catalog
-            </Link>
-          )}
+          {open && <NavImageCards cards={featuredProducts} onNavigate={close} />}
         </>
       )}
     </>

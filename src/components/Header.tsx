@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import {
+  ArrowLeft,
   Search,
   Handbag,
   UserRound,
@@ -13,6 +14,9 @@ import {
   Edit,
   ChevronUp,
   ChevronDown,
+  ChevronRight,
+  Plus,
+  Minus,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -20,6 +24,7 @@ import { useActiveSales } from '@/contexts/ActiveSalesContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 import { getImageUrl } from '@/lib/utils';
+import { PROJECT_APPLICATIONS, projectApplicationPath } from '@/lib/projectApplications';
 import { useRouter } from 'next/navigation';
 import {
   Dialog,
@@ -48,6 +53,8 @@ const Header = () => {
   const pathname = usePathname();
   const [hovered, setHovered] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileSection, setMobileSection] = useState<'products' | 'projects' | null>(null);
+  const [expandedProductCategory, setExpandedProductCategory] = useState<string | null>(null);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const { user } = useAuth();
   const { cartItems, getTotalPrice, getTotalItems, removeFromCart } = useCart();
@@ -84,6 +91,8 @@ const Header = () => {
     // Close ALL dropdowns and modals when route changes
     setProfileOpen(false);
     setMobileCartOpen(false);
+    setMobileSection(null);
+    setExpandedProductCategory(null);
     setSearchOpen(false);
     setCartOpen(false);
     setDesktopProfileOpen(false);
@@ -106,6 +115,46 @@ const Header = () => {
     { name: 'Smart WiFi Bulb', category: 'Smart Lighting' },
     { name: 'Industrial High Bay', category: 'Industrial' },
   ];
+
+  const mobileSections = {
+    products: {
+      title: 'Products',
+      href: '/products',
+      collapsible: true,
+      entries: categories.map((category) => ({
+        name: category.name,
+        href: `/category/${encodeURIComponent(category.slug)}`,
+        subentries: (category.subcategories ?? []).map((subcategory) => ({
+          name: subcategory,
+          href: `/category/${encodeURIComponent(category.slug)}?${new URLSearchParams({
+            subcategory: subcategory.toLowerCase().replace(/\s+/g, '-'),
+          })}`,
+        })),
+      })),
+    },
+    projects: {
+      title: 'Projects',
+      href: '/projects',
+      collapsible: false,
+      entries: PROJECT_APPLICATIONS.map((application) => ({
+        name: application,
+        href: projectApplicationPath(application),
+        subentries: [],
+      })),
+    },
+  };
+
+  const activeMobileSection = mobileSection ? mobileSections[mobileSection] : null;
+
+  const backToMobileMenu = () => {
+    setMobileSection(null);
+    setExpandedProductCategory(null);
+  };
+
+  const closeMobileMenu = () => {
+    setMobileMenuOpen(false);
+    backToMobileMenu();
+  };
 
   const pillTarget = hovered ?? pathname;
 
@@ -176,7 +225,13 @@ const Header = () => {
 
         {/* Mobile Navigation */}
         <nav className="md:hidden" aria-label="Mobile">
-          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+          <Sheet
+            open={mobileMenuOpen}
+            onOpenChange={(open) => {
+              setMobileMenuOpen(open);
+              if (!open) backToMobileMenu();
+            }}
+          >
             <SheetTrigger asChild>
               <button type="button" aria-label="Open navigation menu" className="p-2 sm:p-3 rounded-md transition-all duration-300 hover:bg-slate-100">
                 <Menu className="w-6 h-6 sm:w-5 sm:h-5 text-slate-700" />
@@ -204,33 +259,63 @@ const Header = () => {
               >
                 {/* Mobile Navigation Links */}
                 <div className="space-y-3 px-2">
-                  {(verifiedAdmin || isOrderAdmin ? adminLinks : navLinks).map((link) => (
-                    <Link
-                      key={link.name}
-                      href={link.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={cn(
-                        'relative block px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-100 hover:translate-x-1',
-                        {
-                          'bg-slate-100 font-semibold': pathname === link.href,
-                        },
-                        link.name === 'Sale'
-                          ? ('className' in link ? link.className : 'text-slate-800')
+                  {(verifiedAdmin || isOrderAdmin ? adminLinks : navLinks).map((link) => {
+                    const linkClass = cn(
+                      'relative block px-4 py-3 rounded-xl transition-all duration-200 hover:bg-slate-100 hover:translate-x-1',
+                      {
+                        'bg-slate-100 font-semibold': pathname === link.href,
+                      },
+                      link.name === 'Sale'
+                        ? 'className' in link
+                          ? link.className
                           : 'text-slate-800'
-                      )}
-                    >
-                      {link.name}
-                      {link.name=='Sale' && hasActiveSale && (
-                        <Image
-                          src="/sales.png"
-                          alt="Sale"
-                          width={20}
-                          height={20}
-                          className="absolute top-2 right-2 object-contain transform rotate-12"
-                        />
-                      )}
-                    </Link>
-                  ))}
+                        : 'text-slate-800',
+                    );
+
+                    if (link.name === 'Products' || link.name === 'Projects') {
+                      return (
+                        <button
+                          key={link.name}
+                          type="button"
+                          aria-label={`Browse ${link.name.toLowerCase()}`}
+                          onClick={() =>
+                            setMobileSection(link.name === 'Products' ? 'products' : 'projects')
+                          }
+                          className={cn(
+                            linkClass,
+                            'flex w-full items-center justify-between text-left',
+                          )}
+                        >
+                          {link.name}
+                          <ChevronRight
+                            size={18}
+                            className="shrink-0 text-slate-400"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <Link
+                        key={link.name}
+                        href={link.href}
+                        onClick={closeMobileMenu}
+                        className={linkClass}
+                      >
+                        {link.name}
+                        {link.name=='Sale' && hasActiveSale && (
+                          <Image
+                            src="/sales.png"
+                            alt="Sale"
+                            width={20}
+                            height={20}
+                            className="absolute top-2 right-2 object-contain transform rotate-12"
+                          />
+                        )}
+                      </Link>
+                    );
+                  })}
                 </div>
 
                 {/* Mobile Actions */}
@@ -482,6 +567,120 @@ const Header = () => {
                   <p className="text-slate-500 text-sm text-center">Axion Lights</p>
                 </div>
               </ScrollArea>
+
+              {/* Mobile submenu — slides over the whole sidebar */}
+              {activeMobileSection && (
+                <div className="absolute inset-0 flex flex-col bg-white motion-safe:animate-in motion-safe:slide-in-from-left motion-safe:duration-300">
+                  <div className="relative flex shrink-0 items-center justify-center border-b border-slate-200 px-3 py-4">
+                    <button
+                      type="button"
+                      aria-label="Back to main menu"
+                      onClick={backToMobileMenu}
+                      className="absolute left-3 flex size-9 items-center justify-center rounded-lg text-slate-700 transition-colors hover:bg-slate-100"
+                    >
+                      <ArrowLeft size={20} />
+                    </button>
+                    <h2 className="text-lg font-semibold text-slate-900">
+                      {activeMobileSection.title}
+                    </h2>
+                  </div>
+
+                  <ScrollArea
+                    data-lenis-prevent
+                    className="min-h-0 flex-1 [&_[data-slot=scroll-area-scrollbar]]:hidden [&_[data-slot=scroll-area-viewport]]:overscroll-contain"
+                  >
+                    <nav aria-label={`${activeMobileSection.title} menu`} className="px-5 py-1">
+                      {activeMobileSection.entries.map((entry, index) => {
+                        const expanded = expandedProductCategory === entry.href;
+                        const panelId = `mobile-section-${index}`;
+
+                        if (activeMobileSection.collapsible) {
+                          return (
+                            <div key={entry.href} className="border-b border-slate-200">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedProductCategory(expanded ? null : entry.href)
+                                }
+                                aria-expanded={expanded}
+                                aria-controls={panelId}
+                                className="flex w-full items-center justify-between gap-2 py-4 text-left"
+                              >
+                                <span className="text-base font-semibold text-slate-900">
+                                  {entry.name}
+                                </span>
+                                {expanded ? (
+                                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-slate-300 text-slate-700">
+                                    <Minus size={14} aria-hidden="true" />
+                                  </span>
+                                ) : (
+                                  <Plus
+                                    size={20}
+                                    className="shrink-0 text-slate-700"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                              </button>
+
+                              <div id={panelId} hidden={!expanded} className="pb-3">
+                                <ul className="space-y-0.5">
+                                  {entry.subentries.map((subentry) => (
+                                    <li key={subentry.href}>
+                                      <Link
+                                        href={subentry.href}
+                                        onClick={closeMobileMenu}
+                                        className="block py-1.5 text-sm text-slate-600 transition-colors hover:text-[var(--color-logo)]"
+                                      >
+                                        {subentry.name}
+                                      </Link>
+                                    </li>
+                                  ))}
+                                  <li>
+                                    <Link
+                                      href={entry.href}
+                                      onClick={closeMobileMenu}
+                                      className="block py-1.5 text-sm font-medium text-slate-900 transition-colors hover:text-[var(--color-logo)]"
+                                    >
+                                      Browse All {entry.name}
+                                    </Link>
+                                  </li>
+                                </ul>
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div key={entry.href} className="border-b border-slate-200">
+                            <Link
+                              href={entry.href}
+                              onClick={closeMobileMenu}
+                              className="flex items-center justify-between gap-2 py-4"
+                            >
+                              <span className="text-base font-semibold text-slate-900">
+                                {entry.name}
+                              </span>
+                              <ChevronRight
+                                size={18}
+                                className="shrink-0 text-slate-500"
+                                aria-hidden="true"
+                              />
+                            </Link>
+                          </div>
+                        );
+                      })}
+
+                      <Link
+                        href={activeMobileSection.href}
+                        onClick={closeMobileMenu}
+                        className="flex items-center justify-between py-4 text-base font-semibold text-slate-900 transition-colors hover:text-[var(--color-logo)]"
+                      >
+                        Browse {activeMobileSection.title}
+                      </Link>
+                    </nav>
+                  </ScrollArea>
+                </div>
+              )}
             </SheetContent>
           </Sheet>
         </nav>

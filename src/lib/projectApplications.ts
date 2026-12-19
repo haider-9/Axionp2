@@ -5,7 +5,6 @@ export const PROJECT_APPLICATIONS = [
   'Residential',
   'Industrial',
   'Healthcare',
-  'Municipal',
   'Architectural',
   'Religious',
 ] as const;

@@ -16,6 +16,24 @@ const entries = PROJECT_APPLICATIONS.map((application) => ({
   hasPreview: true,
 }));
 
+const featuredProjects = [
+  {
+    name: 'Gallery Lighting',
+    href: '/projects/application/commercial',
+    image: '/pics/gallery_project.webp',
+  },
+  {
+    name: 'Hospitality Lighting',
+    href: '/projects/application/hospitality',
+    image: '/pics/hospitality_project.webp',
+  },
+  {
+    name: 'Retail Lighting',
+    href: '/projects/application/retail',
+    image: '/pics/retail_project.webp',
+  },
+];
+
 export default function ProjectsMenu({ active }: { active: boolean }) {
   return (
     <CatalogNavMenu
@@ -36,7 +54,7 @@ function ProjectsPreview({ application, open, close }: {
   const [projects, setProjects] = useState<ProjectPreview[] | null>(null);
 
   useEffect(() => {
-    if (!open || projects !== null) return;
+    if (!open || !application || projects !== null) return;
 
     const request = new AbortController();
     fetch('/api/projects?view=menu', { signal: request.signal })
@@ -51,14 +69,29 @@ function ProjectsPreview({ application, open, close }: {
         if (!request.signal.aborted) setProjects([]);
       });
     return () => request.abort();
-  }, [open, projects]);
+  }, [open, application, projects]);
 
-  const cards = projects?.filter((project) => !application || project.application === application).slice(0, 3);
+  if (!application) {
+    return (
+      <>
+        <p className="mb-3 text-sm font-semibold text-slate-900">Featured projects</p>
+        {open && <NavImageCards cards={featuredProjects} onNavigate={close} />}
+        <Link
+          href="/projects"
+          className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline"
+          onClick={close}
+        >
+          View all projects
+          <ArrowUpRight size={14} aria-hidden="true" />
+        </Link>
+      </>
+    );
+  }
+
+  const cards = projects?.filter((project) => project.application === application).slice(0, 3);
   return (
     <>
-      <p className="mb-3 text-sm font-semibold text-slate-900">
-        {application ? `${application} projects` : 'Latest projects'}
-      </p>
+      <p className="mb-3 text-sm font-semibold text-slate-900">{application} projects</p>
       {projects === null ? (
         open && <Loading sizeFactor={0.35} label="Loading projects" />
       ) : cards?.length ? (
@@ -67,11 +100,11 @@ function ProjectsPreview({ application, open, close }: {
         <p className="text-sm text-slate-600">No project previews available.</p>
       )}
       <Link
-        href={application ? projectApplicationPath(application) : '/projects'}
+        href={projectApplicationPath(application)}
         className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline"
         onClick={close}
       >
-        {application ? `View all ${application.toLowerCase()} projects` : 'View all projects'}
+        View all {application.toLowerCase()} projects
         <ArrowUpRight size={14} aria-hidden="true" />
       </Link>
     </>

@@ -52,7 +52,6 @@ const APPLICATION_SPACES: Record<ProjectApplication, string> = {
   Residential: 'homes, apartments and private outdoor spaces',
   Industrial: 'warehouses, factories and other industrial facilities',
   Healthcare: 'clinics, hospitals and care facilities',
-  Municipal: 'public buildings, streets and civic spaces',
   Architectural: 'building façades, interiors and architectural features',
   Religious: 'places of worship and gathering spaces',
 };

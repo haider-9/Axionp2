@@ -346,7 +346,8 @@ export default function ProductsClient({
                           onQuickView={() => handleQuickView(product)}
                           product={product}
                           prefetch={false}
-                          prioritizeImage={index === 0}
+                          // The first grid row can contain up to three LCP candidates.
+                          prioritizeImage={index < 3}
                           imageSizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(50vw - 36px), (max-width: 1455px) calc(33.33vw - 64px), 422px"
                         />
                       ))}
