@@ -2,7 +2,6 @@
 
 import Image from 'next/image';
 import { Marquee, MarqueeContent, MarqueeItem } from '@/components/ui/marquee';
-import { cn } from '@/lib/utils';
 
 const catalogueClients = [
   { name: 'Mövenpick Hotels & Resorts', file: 'movenpick' },
@@ -55,10 +54,7 @@ export default function ClientsMarquee() {
           <MarqueeContent speed={60}>
             {clients.map((client) => (
               <MarqueeItem key={client.logo} className="mx-2 sm:mx-4">
-                <div className={cn(
-                  'flex h-24 w-40 items-center justify-center rounded-lg px-3 py-2 sm:h-[105px] sm:w-[180px]',
-                  client.catalogue && 'bg-[#ecf1f7]',
-                )}>
+                <div className="flex h-24 w-40 items-center justify-center px-3 py-2 sm:h-[105px] sm:w-[180px]">
                   <Image
                     src={client.logo}
                     alt={client.name}

@@ -1,7 +1,11 @@
 import type { MetadataRoute } from 'next';
 
 export function getSiteUrl() {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL?.trim();
+  const vercelHost = process.env.VERCEL_ENV === 'production'
+    ? process.env.VERCEL_PROJECT_PRODUCTION_URL
+    : process.env.VERCEL_URL;
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL?.trim()
+    || (vercelHost ? `https://${vercelHost}` : undefined);
   if (!baseUrl) {
     if (process.env.NODE_ENV !== 'production') return 'http://localhost:3000';
     throw new Error('Set NEXT_PUBLIC_BASE_URL to the public origin for this deployment.');

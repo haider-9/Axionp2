@@ -98,8 +98,8 @@ export default function CatalogNavMenu<T extends MenuEntry>({
         hidden={!open}
         className="absolute inset-x-0 top-full z-50 border-y border-slate-200 bg-background shadow-lg"
       >
-        <div className="mx-auto grid max-h-[70dvh] max-w-[85rem] grid-cols-[minmax(11rem,1fr)_3fr] overflow-y-auto px-6 py-6 lg:px-10">
-          <ul className="space-y-1 pr-5">
+        <div className="mx-auto grid h-[min(26rem,70dvh)] max-w-[85rem] grid-cols-[minmax(11rem,1fr)_3fr] overflow-hidden px-6 py-6 lg:px-10">
+          <ul className="min-h-0 space-y-1 overflow-y-auto pr-5">
             <li>
               <Link
                 href={href}
@@ -140,7 +140,7 @@ export default function CatalogNavMenu<T extends MenuEntry>({
               </li>
             ))}
           </ul>
-          <div ref={details} className="min-w-0 pl-6 lg:pl-9">
+          <div ref={details} className="min-h-0 min-w-0 overflow-y-auto pl-6 lg:pl-9">
             {renderPreview(selected, open, close)}
           </div>
         </div>

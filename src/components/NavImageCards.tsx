@@ -16,8 +16,13 @@ export default function NavImageCards({ cards, onNavigate }: {
     <ul className="grid grid-cols-3 gap-4">
       {cards.map(({ name, href, image }) => (
         <li key={href}>
-          <Link href={href} className="group block text-sm font-medium text-slate-800 hover:text-brand" onClick={onNavigate}>
-            <div className="relative mb-2 aspect-[1.86] overflow-hidden rounded-lg bg-slate-100">
+          <Link
+            href={href}
+            title={name}
+            className="group block text-sm font-medium text-slate-800 hover:text-brand"
+            onClick={onNavigate}
+          >
+            <div className="relative mb-2 aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
               <Image
                 src={getImageUrl(image ?? '')}
                 alt=""
@@ -26,7 +31,7 @@ export default function NavImageCards({ cards, onNavigate }: {
                 className="object-cover transition-transform motion-safe:group-hover:scale-[1.03]"
               />
             </div>
-            {name}
+            <span className="block truncate">{name}</span>
           </Link>
         </li>
       ))}
