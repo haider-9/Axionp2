@@ -8,6 +8,8 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  CheckCircle2,
+  Loader2,
   MessageCircle,
   Phone,
 } from 'lucide-react';
@@ -198,6 +200,9 @@ export default function ServicesPage() {
   const [city, setCity] = useState('');
   const [cityOther, setCityOther] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [submitMessage, setSubmitMessage] = useState('');
 
   const visibleTypes = useMemo(() => {
     if (showMoreTypes) return quoteProjectTypes;
@@ -235,6 +240,9 @@ export default function ServicesPage() {
     setCity('');
     setCityOther('');
     setError('');
+    setIsSubmitting(false);
+    setSubmitStatus('idle');
+    setSubmitMessage('');
   };
 
   const openWizard = () => {
@@ -250,6 +258,8 @@ export default function ServicesPage() {
   const goToStep = (target: Step) => {
     if (target <= maxVisitedStep) {
       setError('');
+      setSubmitStatus('idle');
+      setSubmitMessage('');
       setStep(target);
     }
   };
@@ -280,7 +290,53 @@ export default function ServicesPage() {
 
   const goBack = () => {
     setError('');
+    setSubmitStatus('idle');
+    setSubmitMessage('');
     if (step > 1) setStep((s) => (s - 1) as Step);
+  };
+
+  const handleSubmitQuote = async () => {
+    setSubmitStatus('idle');
+    setSubmitMessage('');
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch('/api/quotation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectType: fullValue(projectType, projectTypeOther),
+          requirements: selectedRequirements.map((req) =>
+            req === 'Other' ? requirementOther.trim() || 'Other' : req,
+          ),
+          stage: fullValue(stage, stageOther),
+          phone: phone.trim(),
+          city: city ? fullValue(city, cityOther) : '',
+        }),
+      });
+
+      const data = (await response.json().catch(() => null)) as
+        | { success?: boolean; message?: string; error?: string }
+        | null;
+
+      if (!response.ok || !data?.success) {
+        setSubmitStatus('error');
+        setSubmitMessage(
+          data?.error || 'Could not send your quotation request. Please try again.',
+        );
+        return;
+      }
+
+      setSubmitStatus('success');
+      setSubmitMessage(
+        data.message || 'Quotation request sent. Our team will contact you shortly.',
+      );
+    } catch {
+      setSubmitStatus('error');
+      setSubmitMessage('Network error while sending your request. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const allSummaryRows: { label: string; value: string; editStep: Step }[] = [
@@ -291,11 +347,6 @@ export default function ServicesPage() {
     { label: 'City', value: city ? fullValue(city, cityOther) : '', editStep: 4 },
   ];
   const summaryRows = allSummaryRows.filter((row) => !!row.value);
-
-  const quoteMessage =
-    `Hello Axion Lights, I would like a quotation.\n` +
-    summaryRows.map((row) => `${row.label}: ${row.value}`).join('\n');
-  const quoteWaLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(quoteMessage)}`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -673,7 +724,7 @@ export default function ServicesPage() {
                   <h3 className="text-lg font-semibold text-brand-ink">Full project quote</h3>
                   <p className="mt-2 text-sm leading-relaxed text-slate-600">
                     Four brief steps covering project type, scope, stage, and city — sent straight
-                    to our team on WhatsApp.
+                    to our team.
                   </p>
                 </div>
                 <Button
@@ -757,23 +808,7 @@ export default function ServicesPage() {
                     })}
                   </ol>
 
-                  {summaryRows.length > 0 && (
-                    <div className="mt-7 hidden border-t border-slate-200 pt-5 lg:block">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                        Selected so far
-                      </p>
-                      <dl className="mt-3 space-y-2.5 text-xs">
-                        {summaryRows.map((row) => (
-                          <div key={row.label}>
-                            <dt className="text-slate-500">{row.label}</dt>
-                            <dd className="mt-0.5 line-clamp-2 font-medium text-slate-800">
-                              {row.value}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </div>
-                  )}
+
                 </div>
 
                 <div className="mt-8 hidden border-t border-slate-200 pt-5 text-xs text-slate-500 lg:block">
@@ -806,7 +841,7 @@ export default function ServicesPage() {
                 </div>
 
                 {/* Step body */}
-                <div className="flex-1 px-6 py-6 sm:px-8 sm:py-7">
+                <div className="min-h-[340px] flex-1 px-6 py-6 sm:px-8 sm:py-7">
                 {step === 1 && (
                   <div>
                     <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
@@ -1015,12 +1050,29 @@ export default function ServicesPage() {
                 {step === 5 && (
                   <div>
                     <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
-                      Review quotation request
+                      {submitStatus === 'success'
+                        ? 'Quotation request sent'
+                        : 'Review quotation request'}
                     </h3>
                     <p className="mt-1.5 text-sm text-slate-600">
-                      Confirm your details below, then send the summary to our sales team on
-                      WhatsApp.
+                      {submitStatus === 'success'
+                        ? submitMessage
+                        : 'Confirm your details below, then send your request to our sales team.'}
                     </p>
+
+                    {submitStatus === 'success' && (
+                      <div
+                        role="status"
+                        className="mt-5 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+                      >
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+                        <span>
+                          We’ve emailed your request to our team. We’ll follow up on{' '}
+                          <span className="font-semibold">{phone.trim()}</span>.
+                        </span>
+                      </div>
+                    )}
+
                     <div className="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-slate-50/70">
                       <dl className="divide-y divide-slate-200">
                         {summaryRows.map((row) => (
@@ -1030,24 +1082,49 @@ export default function ServicesPage() {
                           >
                             <dt className="text-sm font-medium text-slate-500">{row.label}</dt>
                             <dd className="text-sm font-medium text-slate-900">{row.value}</dd>
-                            <button
-                              type="button"
-                              onClick={() => goToStep(row.editStep)}
-                              className="w-fit text-xs font-semibold text-brand hover:underline"
-                            >
-                              Edit
-                            </button>
+                            {submitStatus !== 'success' && (
+                              <button
+                                type="button"
+                                onClick={() => goToStep(row.editStep)}
+                                className="w-fit text-xs font-semibold text-brand hover:underline"
+                              >
+                                Edit
+                              </button>
+                            )}
                           </div>
                         ))}
                       </dl>
                     </div>
-                    <div className="mt-6">
-                      <Button asChild variant="brand" size="lg" className="h-11 px-6">
-                        <a href={quoteWaLink} target="_blank" rel="noopener noreferrer">
-                          Send request on WhatsApp
-                          <ArrowUpRight className="h-4 w-4" aria-hidden />
-                        </a>
-                      </Button>
+
+                    {submitStatus === 'error' && (
+                      <p className="mt-4 text-sm font-medium text-red-600" role="alert">
+                        {submitMessage}
+                      </p>
+                    )}
+
+                    <div className="mt-6 flex flex-wrap items-center gap-3">
+                      {submitStatus !== 'success' && (
+                        <Button
+                          type="button"
+                          variant="brand"
+                          size="lg"
+                          disabled={isSubmitting}
+                          onClick={handleSubmitQuote}
+                          className="h-11 px-6"
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                              Sending request…
+                            </>
+                          ) : (
+                            <>
+                              Send quotation request
+                              <ArrowRight className="h-4 w-4" aria-hidden />
+                            </>
+                          )}
+                        </Button>
+                      )}
                     </div>
                   </div>
                 )}
