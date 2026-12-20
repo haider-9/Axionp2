@@ -1,170 +1,1132 @@
-import type { Metadata } from 'next';
+'use client';
+
+import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  MessageCircle,
+  Phone,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { serializeJsonLd } from '@/lib/serializeJsonLd';
+import { Input } from '@/components/ui/input';
+import { Marquee, MarqueeContent, MarqueeItem } from '@/components/ui/marquee';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 import { getSiteUrl } from '@/lib/sitemap';
+import { services } from '@/lib/services';
 
-const title = 'Lighting Services in Islamabad | Axion Lights';
-const description = 'Plan your lighting project with Axion Lights in Islamabad. Ask about lighting consultation, installation, landscape lighting, and bulk orders.';
-const previewImage = { url: '/landscapping.webp', width: 800, height: 1200, alt: 'Landscape lighting' };
 const siteUrl = getSiteUrl();
 const servicesUrl = `${siteUrl}/services`;
 
-export const metadata: Metadata = {
-  title,
-  description,
-  keywords: ['lighting services Islamabad', 'lighting installation Pakistan', 'lighting consultation', 'landscape lighting', 'Axion Lights'],
-  alternates: { canonical: servicesUrl },
-  openGraph: {
-    title,
-    description,
-    type: 'website',
-    siteName: 'Axion Lights Pakistan',
-    url: servicesUrl,
-    images: [previewImage],
-  },
-  twitter: { card: 'summary_large_image', title, description, images: [previewImage.url] },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, 'max-video-preview': -1, 'max-image-preview': 'large', 'max-snippet': -1 },
-  },
-};
+const projectTypes = [
+  'Residential',
+  'Commercial',
+  'Hospitality',
+  'Architectural',
+  'Entertainment',
+  'Government & institutional',
+  'Landscape & outdoor',
+  'Industrial & warehouse',
+  'Retail & showrooms',
+  'Healthcare',
+  'Religious buildings',
+];
 
-const services = [
+const whyPoints = [
   {
-    name: 'Lighting consultation',
+    title: 'Design to installation',
     description:
-      'Share your floor plan, photos, or ideas. We’ll help you choose fixtures and work out where they’ll serve the space best.',
+      'One team plans, supplies, and installs your lighting so the finished space matches the drawing.',
   },
   {
-    name: 'Lighting installation',
+    title: 'In-house installation crew',
     description:
-      'Talk to us about installing fixtures for your home, office, or commercial project. We’ll discuss the scope and what the site needs.',
+      'Our own technicians handle wiring, mounting, and testing on site without outsourcing.',
   },
   {
-    name: 'Landscape lighting',
+    title: 'Matched product range',
     description:
-      'Plan lighting for gardens, paths, and outdoor features. We can help with fixture selection, layout, and installation.',
+      'We supply the fixtures, drivers, and profiles we install — avoiding compatibility issues.',
   },
   {
-    name: 'Bulk and project orders',
+    title: '1-year warranty',
     description:
-      'Send us your product list or quantities to discuss availability and request a quote for your project.',
+      'WhatsApp support, site visits, and replacement of faulty parts during the first year, with optional maintenance afterwards.',
   },
 ];
 
+const quoteProjectTypes = [
+  'Residential',
+  'Commercial',
+  'Hospitality',
+  'Retail & Showrooms',
+  'Industrial & Warehouses',
+  'Architectural',
+  'Entertainment',
+  'Government & institutional',
+  'Landscape & outdoor',
+  'Healthcare',
+  'Religious buildings',
+  'Other',
+];
+
+const primaryTypes = new Set([
+  'Residential',
+  'Commercial',
+  'Hospitality',
+  'Retail & Showrooms',
+  'Industrial & Warehouses',
+]);
+
+const requirements = [
+  'MEP Design & Material Planning',
+  'Electrical Installation',
+  'Facade & Outdoor Lighting',
+  'Indoor, Linear Profile & Staircase Lighting',
+  'Stretch Fabric & Fiber Optic',
+  'Maintenance, Custom or Not Sure',
+  'Other',
+];
+
+const stages = ['New Construction', 'Renovation', 'Finished Space', 'Just Planning', 'Other'];
+const cities = [
+  'Islamabad',
+  'Rawalpindi',
+  'Lahore',
+  'Karachi',
+  'Peshawar',
+  'Faisalabad',
+  'Multan',
+  'Other',
+];
+
+const wizardSteps: { id: Step; label: string }[] = [
+  { id: 1, label: 'Project' },
+  { id: 2, label: 'Scope' },
+  { id: 3, label: 'Stage' },
+  { id: 4, label: 'Contact' },
+  { id: 5, label: 'Review' },
+];
+
+type Step = 1 | 2 | 3 | 4 | 5;
+
+function isValidPhone(value: string) {
+  const p = value.replace(/[\s-]/g, '');
+  return /^(\+92|0092|92|0)3\d{9}$|^\+(?!92)\d{8,15}$/.test(p);
+}
+
+function OptionButton({
+  selected,
+  onClick,
+  multi = false,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  multi?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={cn(
+        'rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2',
+        selected
+          ? 'border-brand bg-brand-tint text-brand-ink'
+          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50',
+      )}
+    >
+      <span className="flex items-start gap-2.5">
+        <span
+          aria-hidden
+          className={cn(
+            'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center border transition-colors',
+            multi ? 'rounded-[4px]' : 'rounded-full',
+            selected ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white',
+          )}
+        >
+          {selected ? (
+            multi ? (
+              <Check className="h-3 w-3 stroke-[2.5]" />
+            ) : (
+              <span className="h-1.5 w-1.5 rounded-full bg-white" />
+            )
+          ) : null}
+        </span>
+        <span className="leading-snug">{children}</span>
+      </span>
+    </button>
+  );
+}
+
 export default function ServicesPage() {
-  const number = (process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES || '').replace(/\D/g, '');
-  const inquiry = number
-    ? `https://wa.me/${number}?text=${encodeURIComponent("Hi Axion, I'd like to discuss lighting services for a project.")}`
-    : '/contact';
+  const whatsappNumber =
+    (process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES || '923174411140').replace(/\D/g, '') ||
+    '923174411140';
+  const inquiry = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+    "Hi Axion, I'd like to discuss a lighting service for my project.",
+  )}`;
+
+  const [showAllServices, setShowAllServices] = useState(false);
+  const visibleServices = showAllServices ? services : services.slice(0, 6);
+  const remainingServices = services.length - 6;
+
+  // quote wizard
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [step, setStep] = useState<Step>(1);
+  const [maxVisitedStep, setMaxVisitedStep] = useState<Step>(1);
+  const [showMoreTypes, setShowMoreTypes] = useState(false);
+  const [projectType, setProjectType] = useState('');
+  const [projectTypeOther, setProjectTypeOther] = useState('');
+  const [selectedRequirements, setSelectedRequirements] = useState<string[]>([]);
+  const [requirementOther, setRequirementOther] = useState('');
+  const [stage, setStage] = useState('');
+  const [stageOther, setStageOther] = useState('');
+  const [phone, setPhone] = useState('');
+  const [city, setCity] = useState('');
+  const [cityOther, setCityOther] = useState('');
+  const [error, setError] = useState('');
+
+  const visibleTypes = useMemo(() => {
+    if (showMoreTypes) return quoteProjectTypes;
+    return quoteProjectTypes.filter((t) => primaryTypes.has(t) || t === 'Other');
+  }, [showMoreTypes]);
+
+  const fullValue = (value: string, other: string) =>
+    value === 'Other' ? other.trim() || 'Other' : value;
+  const fullList = (values: string[], other: string) =>
+    values.map((v) => (v === 'Other' ? other.trim() || 'Other' : v)).join(', ');
+
+  const canContinue =
+    step === 1
+      ? !!projectType && (projectType !== 'Other' || !!projectTypeOther.trim())
+      : step === 2
+        ? selectedRequirements.length > 0 &&
+          (!selectedRequirements.includes('Other') || !!requirementOther.trim())
+        : step === 3
+          ? !!stage && (stage !== 'Other' || !!stageOther.trim())
+          : step === 4
+            ? !!phone.trim() && (city !== 'Other' || !!cityOther.trim())
+            : true;
+
+  const resetWizard = () => {
+    setStep(1);
+    setMaxVisitedStep(1);
+    setShowMoreTypes(false);
+    setProjectType('');
+    setProjectTypeOther('');
+    setSelectedRequirements([]);
+    setRequirementOther('');
+    setStage('');
+    setStageOther('');
+    setPhone('');
+    setCity('');
+    setCityOther('');
+    setError('');
+  };
+
+  const openWizard = () => {
+    setWizardOpen(true);
+    setError('');
+    setTimeout(() => {
+      document
+        .getElementById('quote-form-panel')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+  };
+
+  const goToStep = (target: Step) => {
+    if (target <= maxVisitedStep) {
+      setError('');
+      setStep(target);
+    }
+  };
+
+  const toggleRequirement = (value: string) => {
+    setSelectedRequirements((prev) =>
+      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value],
+    );
+  };
+
+  const goNext = () => {
+    setError('');
+    if (step === 4) {
+      if (!isValidPhone(phone)) {
+        setError('Enter a valid mobile number, for example 0300 1234567.');
+        return;
+      }
+      setStep(5);
+      setMaxVisitedStep(5);
+      return;
+    }
+    if (step < 4) {
+      const next = (step + 1) as Step;
+      setStep(next);
+      setMaxVisitedStep((prev) => (next > prev ? next : prev));
+    }
+  };
+
+  const goBack = () => {
+    setError('');
+    if (step > 1) setStep((s) => (s - 1) as Step);
+  };
+
+  const allSummaryRows: { label: string; value: string; editStep: Step }[] = [
+    { label: 'Project type', value: fullValue(projectType, projectTypeOther), editStep: 1 },
+    { label: 'Requirements', value: fullList(selectedRequirements, requirementOther), editStep: 2 },
+    { label: 'Project stage', value: fullValue(stage, stageOther), editStep: 3 },
+    { label: 'Phone', value: phone.trim(), editStep: 4 },
+    { label: 'City', value: city ? fullValue(city, cityOther) : '', editStep: 4 },
+  ];
+  const summaryRows = allSummaryRows.filter((row) => !!row.value);
+
+  const quoteMessage =
+    `Hello Axion Lights, I would like a quotation.\n` +
+    summaryRows.map((row) => `${row.label}: ${row.value}`).join('\n');
+  const quoteWaLink = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(quoteMessage)}`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+          { '@type': 'ListItem', position: 2, name: 'Services', item: servicesUrl },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        name: 'Axion Lights Services',
+        itemListElement: services.map((service, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: service.name,
+          url: `${servicesUrl}/${service.slug}`,
+        })),
+      },
+    ],
+  };
 
   return (
-    <div>
+    <div className="bg-white text-slate-900">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd({
-          '@context': 'https://schema.org',
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
-            { '@type': 'ListItem', position: 2, name: 'Services', item: servicesUrl },
-          ],
-        }) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <section className="border-b border-brand-soft bg-brand-tint">
-        <div className="catalog-container grid items-center gap-7 py-8 sm:gap-10 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16 lg:py-14">
-          <div className="max-w-xl">
-            <h1 className="text-4xl font-semibold leading-tight tracking-tight text-brand-ink sm:text-5xl lg:text-6xl">
-              Lighting services for your next project
+
+      {/* Hero — clean neutral black shade overlay */}
+      <section className="relative isolate overflow-hidden bg-black text-white">
+        <div className="absolute inset-0">
+          <Image
+            src="/Living_Room_Modern1.jpg"
+            alt="Modern living room with architectural backlit stretch ceiling by Axion Lights"
+            fill
+            sizes="100vw"
+            priority
+            className="object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-black/40" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+        </div>
+
+        <div className="relative catalog-container flex min-h-[460px] flex-col justify-end py-14 sm:min-h-[540px] sm:py-20">
+          <div className="max-w-2xl">
+            <h1 className="text-4xl font-semibold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
+              Lighting design, supply, and installation.
             </h1>
-            <p className="mt-4 max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg">
-              Plan, source, and install lighting for homes, businesses, and outdoor spaces with
-              Axion Lights in Islamabad.
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+              Architectural lighting executed by our in-house team across Pakistan — from layout
+              planning to final handover.
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Button asChild variant="brand" size="lg">
-                <Link
-                  href={inquiry}
-                  target={number ? '_blank' : undefined}
-                  rel={number ? 'noopener noreferrer' : undefined}
-                >
-                  Discuss your project{' '}
-                  {number ? <ArrowUpRight aria-hidden /> : <ArrowRight aria-hidden />}
-                </Link>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Button type="button" variant="brand" size="lg" onClick={openWizard} className="h-11 px-6">
+                Request a quote
+                <ArrowRight className="h-4 w-4" aria-hidden />
               </Button>
-              <Button asChild variant="outline" size="lg">
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="h-11 border-white/35 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white"
+              >
                 <Link href="/projects">View projects</Link>
               </Button>
             </div>
           </div>
 
-          <div className="relative aspect-[5/4] overflow-hidden rounded-xl bg-brand-soft sm:aspect-[16/10] lg:aspect-[6/5]">
-            <Image
-              src="/landscapping.webp"
-              alt="Outdoor landscape lighting"
-              fill
-              sizes="(min-width: 1360px) 650px, (min-width: 1024px) 50vw, 100vw"
-              preload
-              className="object-cover object-center"
-            />
+          <div className="mt-10 flex flex-wrap gap-x-8 gap-y-2 border-t border-white/20 pt-5 text-sm text-white/80">
+            <span>500+ projects delivered</span>
+            <span>In-house installation team</span>
+            <span>1-year warranty</span>
           </div>
         </div>
       </section>
 
-      <section
-        aria-labelledby="services-heading"
-        className="catalog-container grid items-start gap-8 py-12 sm:py-16 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] lg:gap-16"
+      {/* Quick section nav */}
+      <nav
+        aria-label="Page sections"
+        className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90"
       >
-        <div>
-          <h2 id="services-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            How we can help
-          </h2>
-          <div className="relative mt-5 aspect-[4/3] overflow-hidden rounded-xl bg-muted">
-            <Image
-              src="/consultation.avif"
-              alt=""
-              fill
-              sizes="(min-width: 1360px) 550px, (min-width: 1024px) 42vw, 100vw"
-              className="object-cover"
-            />
-          </div>
+        <div className="catalog-container">
+          <ul className="flex gap-6 overflow-x-auto text-sm font-medium text-slate-600">
+            {[
+              { label: 'Services', href: '#services' },
+              { label: 'Why Axion', href: '#why-axion' },
+              { label: 'Get a quote', href: '#quote-wizard' },
+              { label: 'Projects', href: '/projects' },
+              { label: 'Contact', href: '/contact' },
+            ].map((item) => (
+              <li key={item.label}>
+                <Link
+                  href={item.href}
+                  className="inline-flex whitespace-nowrap border-b-2 border-transparent py-3.5 transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:text-brand"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="divide-y border-y">
-          {services.map(({ name, description }) => (
-            <li key={name} className="py-5 first:pt-4 sm:py-6">
-              <h3 className="text-lg font-semibold text-brand-ink sm:text-xl">{name}</h3>
-              <p className="mt-2 max-w-prose text-sm leading-relaxed text-slate-600 sm:text-base">
-                {description}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      </nav>
 
-      <section aria-labelledby="project-inquiry" className="border-y bg-muted">
-        <div className="catalog-container flex flex-wrap items-center justify-between gap-5 py-9 sm:py-11">
+      {/* Services grid — asymmetric editorial layout with images inside crisp architectural cards */}
+      <section
+        id="services"
+        aria-labelledby="services-heading"
+        className="scroll-mt-16 catalog-container py-16 sm:py-20"
+      >
+        <div className="flex flex-col gap-3 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 id="project-inquiry" className="text-2xl font-semibold tracking-tight">
-              Tell us what you’re working on
+            <h2
+              id="services-heading"
+              className="text-3xl font-semibold tracking-tight text-brand-ink sm:text-4xl"
+            >
+              Services
             </h2>
-            <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-600 sm:text-base">
-              Include the type of space, its location, and any drawings or photos you have.
+            <p className="mt-2 max-w-xl text-base text-slate-600">
+              Select a service to see scope, process, and where it works best.
             </p>
           </div>
-          <Button asChild variant="brand">
+          <p className="text-sm tabular-nums text-slate-500">
+            Showing {visibleServices.length} of {services.length}
+          </p>
+        </div>
+
+        {/* Lead row: 2 core technical services */}
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
+          {visibleServices.slice(0, 2).map((service, index) => (
             <Link
-              href={inquiry}
-              target={number ? '_blank' : undefined}
-              rel={number ? 'noopener noreferrer' : undefined}
+              key={service.slug}
+              href={`/services/${service.slug}`}
+              className="group flex h-full flex-col overflow-hidden rounded-[4px] bg-slate-50 transition-colors hover:bg-brand-tint/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
-              Contact the lighting team{' '}
-              {number ? <ArrowUpRight aria-hidden /> : <ArrowRight aria-hidden />}
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-200">
+                <Image
+                  src={service.image}
+                  alt={service.imageAlt}
+                  fill
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                />
+              </div>
+              <div className="relative h-[2px] w-full bg-slate-200">
+                <span
+                  aria-hidden
+                  className="block h-full w-0 bg-brand transition-[width] duration-300 ease-out group-hover:w-full"
+                />
+              </div>
+              <div className="flex flex-1 flex-col p-5 sm:p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-baseline gap-3">
+                    <span className="text-xs font-medium tabular-nums text-slate-400">
+                      0{index + 1}
+                    </span>
+                    <h3 className="text-lg font-semibold leading-snug tracking-tight text-brand-ink transition-colors group-hover:text-brand sm:text-xl">
+                      {service.name}
+                    </h3>
+                  </div>
+                  <ArrowUpRight
+                    className="mt-1 h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand"
+                    aria-hidden
+                  />
+                </div>
+                <p className="mt-2.5 line-clamp-2 pl-7 text-sm leading-relaxed text-slate-600">
+                  {service.shortDescription}
+                </p>
+              </div>
             </Link>
-          </Button>
+          ))}
+        </div>
+
+        {/* Supporting row(s): 4-up when collapsed (6 total), balanced 3×3 when expanded (11 total) */}
+        <div
+          className={cn(
+            'mt-5 grid gap-5 sm:grid-cols-2',
+            showAllServices ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
+          )}
+        >
+          {visibleServices.slice(2).map((service, idx) => {
+            const number = String(idx + 3).padStart(2, '0');
+            return (
+              <Link
+                key={service.slug}
+                href={`/services/${service.slug}`}
+                className="group flex h-full flex-col overflow-hidden rounded-[4px] bg-slate-50 transition-colors hover:bg-brand-tint/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              >
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-200">
+                  <Image
+                    src={service.image}
+                    alt={service.imageAlt}
+                    fill
+                    sizes={
+                      showAllServices
+                        ? '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw'
+                        : '(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw'
+                    }
+                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="relative h-[2px] w-full bg-slate-200">
+                  <span
+                    aria-hidden
+                    className="block h-full w-0 bg-brand transition-[width] duration-300 ease-out group-hover:w-full"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col p-4 sm:p-5">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <h3 className="text-[15px] font-semibold leading-snug tracking-tight text-brand-ink transition-colors group-hover:text-brand sm:text-base">
+                      {service.name}
+                    </h3>
+                    <ArrowUpRight
+                      className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand"
+                      aria-hidden
+                    />
+                  </div>
+                  <p className="mt-2 line-clamp-2 flex-1 text-[13.5px] leading-relaxed text-slate-600">
+                    {service.shortDescription}
+                  </p>
+                  <span className="mt-3 text-[11px] font-medium tabular-nums tracking-[0.08em] text-slate-400">
+                    {number}
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+
+        {remainingServices > 0 && (
+          <div className="mt-10 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowAllServices((v) => !v)}
+              aria-expanded={showAllServices}
+              className="inline-flex h-11 items-center justify-center rounded-[4px] border border-brand-border bg-white px-6 text-sm font-medium text-brand-ink transition-colors hover:border-brand hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            >
+              {showAllServices ? 'Show fewer services' : `Show all ${services.length} services`}
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Applications marquee — full-width black strip */}
+      <section
+        aria-label="Project types we light"
+        className="w-full overflow-hidden bg-black py-4 text-white sm:py-5"
+      >
+        <Marquee className="w-full">
+          <MarqueeContent speed={45} autoFill pauseOnHover>
+            {projectTypes.map((type) => (
+              <MarqueeItem
+                key={type}
+                className="mx-0 flex items-center gap-8 pr-8 sm:gap-10 sm:pr-10"
+              >
+                <span className="whitespace-nowrap text-xs font-medium uppercase tracking-[0.18em] text-white sm:text-sm">
+                  {type}
+                </span>
+                <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-white/50" />
+              </MarqueeItem>
+            ))}
+          </MarqueeContent>
+        </Marquee>
+      </section>
+
+      {/* Why Axion */}
+      <section
+        id="why-axion"
+        aria-labelledby="why-axion-heading"
+        className="scroll-mt-16 border-b border-brand-soft bg-brand-tint/60"
+      >
+        <div className="catalog-container grid items-start gap-10 py-16 sm:py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+          <div>
+            <h2
+              id="why-axion-heading"
+              className="text-3xl font-semibold tracking-tight text-brand-ink sm:text-4xl"
+            >
+              One team from drawing to switch-on.
+            </h2>
+            <p className="mt-4 text-base leading-relaxed text-slate-600">
+              Over 10 years of combined experience and 500+ completed installations, including
+              President House, Islamabad.
+            </p>
+            <div className="relative mt-8 aspect-[4/3] w-full overflow-hidden rounded-lg bg-brand-soft">
+              <Image
+                src="/pics/gallery_project.webp"
+                alt="Architectural track lighting installed across a gallery space"
+                fill
+                sizes="(min-width: 1024px) 40vw, 100vw"
+                className="object-cover"
+              />
+            </div>
+          </div>
+
+          <dl className="divide-y divide-brand-soft border-y border-brand-soft lg:mt-2">
+            {whyPoints.map((point) => (
+              <div key={point.title} className="grid gap-2 py-6 sm:grid-cols-[210px_1fr] sm:gap-8">
+                <dt className="text-base font-semibold text-brand-ink">{point.title}</dt>
+                <dd className="text-sm leading-relaxed text-slate-600 sm:text-base">
+                  {point.description}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* Quote & sales support */}
+      <section
+        id="quote-wizard"
+        aria-labelledby="quote-heading"
+        className="scroll-mt-16 bg-brand-ink text-white"
+      >
+        <div className="catalog-container py-16 sm:py-20">
+          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+            <div>
+              <h2
+                id="quote-heading"
+                className="text-3xl font-semibold tracking-tight sm:text-4xl"
+              >
+                Get a project quotation
+              </h2>
+              <p className="mt-4 max-w-md text-base leading-relaxed text-white/80">
+                Share a few project details and our sales team will respond on WhatsApp with next
+                steps and pricing guidance.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <a
+                  href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+                    "Hi Axion, I'd like to ask about your lighting products and services.",
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-md border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden />
+                  WhatsApp
+                </a>
+                <a
+                  href="tel:+923174411140"
+                  className="inline-flex h-11 items-center gap-2 rounded-md border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <Phone className="h-4 w-4" aria-hidden />
+                  +92 317 4411140
+                </a>
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col justify-between rounded-lg border border-white/20 bg-white/[0.06] p-6">
+                <div>
+                  <h3 className="text-lg font-semibold text-white">Product advice</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-white/80">
+                    Need help choosing fixtures, profiles, or drivers for a room? Message the team
+                    directly.
+                  </p>
+                </div>
+                <a
+                  href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+                    "Hi Axion, I'd like some product information.",
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-6 inline-flex h-10 w-fit items-center gap-2 rounded-md border border-white/30 px-4 text-sm font-medium text-white transition-colors hover:bg-white hover:text-brand-ink"
+                >
+                  Ask on WhatsApp
+                  <ArrowUpRight className="h-4 w-4" aria-hidden />
+                </a>
+              </div>
+
+              <div className="flex flex-col justify-between rounded-lg bg-white p-6 text-slate-900">
+                <div>
+                  <h3 className="text-lg font-semibold text-brand-ink">Full project quote</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    Four brief steps covering project type, scope, stage, and city — sent straight
+                    to our team on WhatsApp.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="brand"
+                  onClick={openWizard}
+                  className="mt-6 h-10 w-fit px-4"
+                >
+                  Start quote
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {wizardOpen && (
+            <div
+              id="quote-form-panel"
+              className="mt-10 grid overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-900 shadow-xl lg:grid-cols-[290px_1fr]"
+            >
+              {/* Left split rail — vertical step tracker & live summary */}
+              <aside className="flex flex-col justify-between border-b border-slate-200 bg-slate-50 p-6 lg:border-b-0 lg:border-r lg:p-7">
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      Quotation brief
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWizardOpen(false);
+                        resetWizard();
+                      }}
+                      className="text-xs font-medium text-slate-500 hover:text-slate-900 lg:hidden"
+                    >
+                      Close
+                    </button>
+                  </div>
+
+                  <ol className="mt-5 grid grid-cols-5 gap-2 lg:grid-cols-1 lg:gap-1">
+                    {wizardSteps.map((s) => {
+                      const isActive = step === s.id;
+                      const isComplete = step > s.id || (s.id < maxVisitedStep && !isActive);
+                      const isClickable = s.id <= maxVisitedStep;
+                      return (
+                        <li key={s.id}>
+                          <button
+                            type="button"
+                            onClick={() => goToStep(s.id)}
+                            disabled={!isClickable}
+                            className={cn(
+                              'flex w-full items-center gap-3 rounded-[4px] px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                              isActive
+                                ? 'bg-brand-tint font-semibold text-brand-ink'
+                                : isComplete
+                                  ? 'font-medium text-slate-700 hover:bg-slate-100'
+                                  : 'cursor-default text-slate-400',
+                            )}
+                          >
+                            <span
+                              aria-hidden
+                              className={cn(
+                                'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums transition-colors',
+                                isActive
+                                  ? 'border-brand bg-brand text-white'
+                                  : isComplete
+                                    ? 'border-brand bg-white text-brand'
+                                    : 'border-slate-300 bg-white text-slate-400',
+                              )}
+                            >
+                              {isComplete && !isActive ? (
+                                <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                              ) : (
+                                s.id
+                              )}
+                            </span>
+                            <span className="hidden lg:inline">{s.label}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+
+                  {summaryRows.length > 0 && (
+                    <div className="mt-7 hidden border-t border-slate-200 pt-5 lg:block">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                        Selected so far
+                      </p>
+                      <dl className="mt-3 space-y-2.5 text-xs">
+                        {summaryRows.map((row) => (
+                          <div key={row.label}>
+                            <dt className="text-slate-500">{row.label}</dt>
+                            <dd className="mt-0.5 line-clamp-2 font-medium text-slate-800">
+                              {row.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-8 hidden border-t border-slate-200 pt-5 text-xs text-slate-500 lg:block">
+                  <p>Prefer to talk directly?</p>
+                  <a
+                    href="tel:+923174411140"
+                    className="mt-1 inline-block font-semibold text-brand-ink hover:text-brand"
+                  >
+                    +92 317 4411140
+                  </a>
+                </div>
+              </aside>
+
+              {/* Right main workspace */}
+              <div className="flex flex-col justify-between bg-white">
+                <div className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-8 sm:pt-7">
+                  <p className="text-xs font-medium tabular-nums text-slate-400">
+                    Step {step} of {wizardSteps.length}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWizardOpen(false);
+                      resetWizard();
+                    }}
+                    className="hidden text-sm font-medium text-slate-500 transition-colors hover:text-slate-900 lg:inline-block"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                {/* Step body */}
+                <div className="flex-1 px-6 py-6 sm:px-8 sm:py-7">
+                {step === 1 && (
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                      Project type
+                    </h3>
+                    <p className="mt-1.5 text-sm text-slate-600">
+                      Select the category that best describes your property or site.
+                    </p>
+                    <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {visibleTypes.map((type) => (
+                        <OptionButton
+                          key={type}
+                          selected={projectType === type}
+                          onClick={() => {
+                            setProjectType(type);
+                            if (type !== 'Other') setProjectTypeOther('');
+                          }}
+                        >
+                          {type}
+                        </OptionButton>
+                      ))}
+                    </div>
+                    {!showMoreTypes && (
+                      <button
+                        type="button"
+                        onClick={() => setShowMoreTypes(true)}
+                        className="mt-4 text-sm font-medium text-brand underline-offset-4 hover:underline"
+                      >
+                        Show more project types
+                      </button>
+                    )}
+                    {projectType === 'Other' && (
+                      <label className="mt-5 block max-w-md">
+                        <span className="text-sm font-medium text-slate-800">
+                          Specify project type
+                        </span>
+                        <Input
+                          value={projectTypeOther}
+                          onChange={(e) => setProjectTypeOther(e.target.value)}
+                          placeholder="e.g. Sports facility, Exhibition hall"
+                          className="mt-1.5 h-10"
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
+
+                {step === 2 && (
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                      Required scope
+                    </h3>
+                    <p className="mt-1.5 text-sm text-slate-600">
+                      Select all services that apply to your project.
+                    </p>
+                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                      {requirements.map((req) => (
+                        <OptionButton
+                          key={req}
+                          multi
+                          selected={selectedRequirements.includes(req)}
+                          onClick={() => toggleRequirement(req)}
+                        >
+                          {req}
+                        </OptionButton>
+                      ))}
+                    </div>
+                    {selectedRequirements.includes('Other') && (
+                      <label className="mt-5 block max-w-md">
+                        <span className="text-sm font-medium text-slate-800">
+                          Describe your requirement
+                        </span>
+                        <Input
+                          value={requirementOther}
+                          onChange={(e) => setRequirementOther(e.target.value)}
+                          placeholder="Tell us what you need"
+                          className="mt-1.5 h-10"
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
+
+                {step === 3 && (
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                      Current stage
+                    </h3>
+                    <p className="mt-1.5 text-sm text-slate-600">
+                      Helps our team advise on wiring access, timelines, and site visits.
+                    </p>
+                    <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {stages.map((s) => (
+                        <OptionButton
+                          key={s}
+                          selected={stage === s}
+                          onClick={() => {
+                            setStage(s);
+                            if (s !== 'Other') setStageOther('');
+                          }}
+                        >
+                          {s}
+                        </OptionButton>
+                      ))}
+                    </div>
+                    {stage === 'Other' && (
+                      <label className="mt-5 block max-w-md">
+                        <span className="text-sm font-medium text-slate-800">
+                          Specify project stage
+                        </span>
+                        <Input
+                          value={stageOther}
+                          onChange={(e) => setStageOther(e.target.value)}
+                          placeholder="Describe the current stage"
+                          className="mt-1.5 h-10"
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
+
+                {step === 4 && (
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                      Contact & location
+                    </h3>
+                    <p className="mt-1.5 text-sm text-slate-600">
+                      We will use these details to prepare and follow up on your quotation.
+                    </p>
+                    <div className="mt-6 grid max-w-2xl gap-5 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="quote-phone"
+                          className="block text-sm font-medium text-slate-800"
+                        >
+                          Phone or WhatsApp number <span className="text-red-600">*</span>
+                        </label>
+                        <Input
+                          id="quote-phone"
+                          value={phone}
+                          onChange={(e) => {
+                            setPhone(e.target.value);
+                            if (error) setError('');
+                          }}
+                          placeholder="0300 1234567"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          aria-invalid={!!error}
+                          className="mt-1.5 h-10"
+                        />
+                        {error && (
+                          <p className="mt-1.5 text-xs font-medium text-red-600" role="alert">
+                            {error}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="quote-city"
+                          className="block text-sm font-medium text-slate-800"
+                        >
+                          City <span className="font-normal text-slate-500">(optional)</span>
+                        </label>
+                        <Select
+                          value={city}
+                          onValueChange={(value) => {
+                            setCity(value);
+                            if (value !== 'Other') setCityOther('');
+                          }}
+                        >
+                          <SelectTrigger id="quote-city" className="mt-1.5 h-10 w-full">
+                            <SelectValue placeholder="Select a city" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {cities.map((c) => (
+                              <SelectItem key={c} value={c}>
+                                {c}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {city === 'Other' && (
+                        <div className="sm:col-span-2">
+                          <label
+                            htmlFor="quote-city-other"
+                            className="block text-sm font-medium text-slate-800"
+                          >
+                            Enter your city <span className="text-red-600">*</span>
+                          </label>
+                          <Input
+                            id="quote-city-other"
+                            value={cityOther}
+                            onChange={(e) => setCityOther(e.target.value)}
+                            placeholder="e.g. Gujranwala"
+                            className="mt-1.5 h-10 max-w-sm"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {step === 5 && (
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                      Review quotation request
+                    </h3>
+                    <p className="mt-1.5 text-sm text-slate-600">
+                      Confirm your details below, then send the summary to our sales team on
+                      WhatsApp.
+                    </p>
+                    <div className="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-slate-50/70">
+                      <dl className="divide-y divide-slate-200">
+                        {summaryRows.map((row) => (
+                          <div
+                            key={row.label}
+                            className="flex flex-col gap-1 px-5 py-3.5 sm:grid sm:grid-cols-[160px_1fr_auto] sm:items-center sm:gap-4"
+                          >
+                            <dt className="text-sm font-medium text-slate-500">{row.label}</dt>
+                            <dd className="text-sm font-medium text-slate-900">{row.value}</dd>
+                            <button
+                              type="button"
+                              onClick={() => goToStep(row.editStep)}
+                              className="w-fit text-xs font-semibold text-brand hover:underline"
+                            >
+                              Edit
+                            </button>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                    <div className="mt-6">
+                      <Button asChild variant="brand" size="lg" className="h-11 px-6">
+                        <a href={quoteWaLink} target="_blank" rel="noopener noreferrer">
+                          Send request on WhatsApp
+                          <ArrowUpRight className="h-4 w-4" aria-hidden />
+                        </a>
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+                {/* Footer controls */}
+                <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-6 py-4 sm:px-8">
+                  <button
+                    type="button"
+                    onClick={goBack}
+                    className={cn(
+                      'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                      step === 1 && 'invisible',
+                    )}
+                  >
+                    <ArrowLeft className="h-4 w-4" aria-hidden />
+                    Back
+                  </button>
+
+                  {step < 5 ? (
+                    <Button
+                      type="button"
+                      variant="brand"
+                      onClick={goNext}
+                      disabled={!canContinue}
+                      className="h-10 px-5"
+                    >
+                      {step === 4 ? 'Review request' : 'Continue'}
+                      <ArrowRight className="h-4 w-4" aria-hidden />
+                    </Button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetWizard();
+                        setWizardOpen(false);
+                      }}
+                      className="text-sm font-medium text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline"
+                    >
+                      Start over
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Closing band */}
+      <section aria-labelledby="services-cta" className="border-b border-slate-200 bg-white">
+        <div className="catalog-container flex flex-col items-start justify-between gap-6 py-14 sm:py-16 lg:flex-row lg:items-center">
+          <div className="max-w-xl">
+            <h2
+              id="services-cta"
+              className="text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl"
+            >
+              Planning a project?
+            </h2>
+            <p className="mt-2 text-base text-slate-600">
+              Send your floor plan or site photos and we’ll recommend the right lighting scope.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild variant="brand" size="lg" className="h-11 px-6">
+              <Link href={inquiry} target="_blank" rel="noopener noreferrer">
+                Discuss on WhatsApp
+                <ArrowUpRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className="h-11 border-slate-300 px-6 text-slate-900 hover:border-brand hover:bg-brand-tint hover:text-brand-ink"
+            >
+              <Link href="tel:+923174411140">Call us</Link>
+            </Button>
+          </div>
         </div>
       </section>
     </div>

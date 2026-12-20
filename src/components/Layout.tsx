@@ -15,8 +15,11 @@ const Layout = ({ children }: LayoutProps) => {
   const isAdminWorkspace = pathname === '/dashboard' || pathname?.startsWith('/admin/')
     || pathname === '/category/new' || pathname === '/projects/new' || /^\/projects\/[^/]+\/edit$/.test(pathname ?? '');
 
-  // Hide padding on home page — fallback to '/' to avoid SSR null mismatch on Vercel
-  const hidePadding = (pathname ?? '/') === '/' || isAdminWorkspace;
+  // Hide padding on full-bleed pages — fallback to '/' to avoid SSR null mismatch on Vercel
+  const hidePadding =
+    (pathname ?? '/') === '/' ||
+    (pathname?.startsWith('/services') ?? false) ||
+    isAdminWorkspace;
 
   return (
     <div className={`site-shell relative flex min-h-dvh w-full flex-col ${hidePadding ? '' : 'lg:px-12'}`}>
