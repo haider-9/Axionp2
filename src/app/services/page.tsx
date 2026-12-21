@@ -90,6 +90,29 @@ const primaryTypes = new Set([
   'Industrial & Warehouses',
 ]);
 
+const projectTypeImages: Record<string, string> = {
+  Residential: '/Living_Room_Modern1.jpg',
+  Commercial: '/office.webp',
+  Hospitality:
+    'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=70',
+  'Retail & Showrooms':
+    'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=70',
+  'Industrial & Warehouses':
+    'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=70',
+  Architectural:
+    'https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=800&q=70',
+  Entertainment:
+    'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=800&q=70',
+  'Government & institutional': '/nab-academy.jpg',
+  'Landscape & outdoor': '/landscapping.webp',
+  Healthcare:
+    'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=800&q=70',
+  'Religious buildings':
+    'https://images.unsplash.com/photo-1548625149-fc4a29cf7092?auto=format&fit=crop&w=800&q=70',
+  Other:
+    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=70',
+};
+
 const requirements = [
   'MEP Design & Material Planning',
   'Electrical Installation',
@@ -100,7 +123,35 @@ const requirements = [
   'Other',
 ];
 
+const requirementImages: Record<string, string> = {
+  'MEP Design & Material Planning':
+    'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=70',
+  'Electrical Installation':
+    'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=800&q=70',
+  'Facade & Outdoor Lighting':
+    'https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=800&q=70',
+  'Indoor, Linear Profile & Staircase Lighting': '/Living_Room_Modern1.jpg',
+  'Stretch Fabric & Fiber Optic':
+    'https://images.unsplash.com/photo-1516455590571-18256e5bb9ff?auto=format&fit=crop&w=800&q=70',
+  'Maintenance, Custom or Not Sure':
+    'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=800&q=70',
+  Other:
+    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=70',
+};
+
 const stages = ['New Construction', 'Renovation', 'Finished Space', 'Just Planning', 'Other'];
+
+const stageImages: Record<string, string> = {
+  'New Construction':
+    'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=70',
+  Renovation:
+    'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=800&q=70',
+  'Finished Space': '/Living_Room_Modern1.jpg',
+  'Just Planning':
+    'https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=800&q=70',
+  Other:
+    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=70',
+};
 const cities = [
   'Islamabad',
   'Rawalpindi',
@@ -127,47 +178,73 @@ function isValidPhone(value: string) {
   return /^(\+92|0092|92|0)3\d{9}$|^\+(?!92)\d{8,15}$/.test(p);
 }
 
-function OptionButton({
+function ImageOptionCard({
+  label,
+  image,
   selected,
   onClick,
   multi = false,
-  children,
 }: {
+  label: string;
+  image: string;
   selected: boolean;
   onClick: () => void;
   multi?: boolean;
-  children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={selected}
+      aria-label={label}
       className={cn(
-        'rounded-lg border px-4 py-3 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2',
+        'group relative isolate flex min-h-[132px] overflow-hidden rounded-lg border text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:min-h-[148px]',
         selected
-          ? 'border-brand bg-brand-tint text-brand-ink'
-          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50',
+          ? 'border-brand ring-2 ring-brand ring-offset-1'
+          : 'border-slate-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md',
       )}
     >
-      <span className="flex items-start gap-2.5">
-        <span
-          aria-hidden
-          className={cn(
-            'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center border transition-colors',
-            multi ? 'rounded-[4px]' : 'rounded-full',
-            selected ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white',
-          )}
-        >
-          {selected ? (
-            multi ? (
-              <Check className="h-3 w-3 stroke-[2.5]" />
-            ) : (
-              <span className="h-1.5 w-1.5 rounded-full bg-white" />
-            )
-          ) : null}
+      <Image
+        src={image}
+        alt=""
+        fill
+        sizes="(min-width: 1024px) 220px, (min-width: 640px) 33vw, 50vw"
+        className={cn(
+          'object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]',
+          selected ? 'scale-[1.02]' : '',
+        )}
+      />
+      <div
+        aria-hidden
+        className={cn(
+          'absolute inset-0 transition-colors duration-200',
+          selected
+            ? 'bg-gradient-to-t from-brand-ink/85 via-brand-ink/45 to-brand-ink/25'
+            : 'bg-gradient-to-t from-black/75 via-black/35 to-black/15 group-hover:from-black/80 group-hover:via-black/40',
+        )}
+      />
+      <span
+        aria-hidden
+        className={cn(
+          'absolute right-3 top-3 flex h-5 w-5 items-center justify-center border shadow-sm backdrop-blur-sm transition-colors',
+          multi ? 'rounded-[4px]' : 'rounded-full',
+          selected
+            ? 'border-brand bg-brand text-white'
+            : 'border-white/60 bg-black/20 text-transparent group-hover:border-white/90',
+        )}
+      >
+        {selected ? (
+          multi ? (
+            <Check className="h-3 w-3 stroke-[2.5]" />
+          ) : (
+            <span className="h-1.5 w-1.5 rounded-full bg-white" />
+          )
+        ) : null}
+      </span>
+      <span className="relative z-10 flex w-full items-center justify-center p-4 text-center sm:p-5">
+        <span className="text-sm font-semibold leading-snug text-white drop-shadow-sm sm:text-[15px]">
+          {label}
         </span>
-        <span className="leading-snug">{children}</span>
       </span>
     </button>
   );
@@ -850,18 +927,18 @@ export default function ServicesPage() {
                     <p className="mt-1.5 text-sm text-slate-600">
                       Select the category that best describes your property or site.
                     </p>
-                    <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
                       {visibleTypes.map((type) => (
-                        <OptionButton
+                        <ImageOptionCard
                           key={type}
+                          label={type}
+                          image={projectTypeImages[type] ?? projectTypeImages.Other}
                           selected={projectType === type}
                           onClick={() => {
                             setProjectType(type);
                             if (type !== 'Other') setProjectTypeOther('');
                           }}
-                        >
-                          {type}
-                        </OptionButton>
+                        />
                       ))}
                     </div>
                     {!showMoreTypes && (
@@ -897,16 +974,16 @@ export default function ServicesPage() {
                     <p className="mt-1.5 text-sm text-slate-600">
                       Select all services that apply to your project.
                     </p>
-                    <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                    <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
                       {requirements.map((req) => (
-                        <OptionButton
+                        <ImageOptionCard
                           key={req}
-                          multi
+                          label={req}
+                          image={requirementImages[req] ?? requirementImages.Other}
                           selected={selectedRequirements.includes(req)}
                           onClick={() => toggleRequirement(req)}
-                        >
-                          {req}
-                        </OptionButton>
+                          multi
+                        />
                       ))}
                     </div>
                     {selectedRequirements.includes('Other') && (
@@ -933,18 +1010,18 @@ export default function ServicesPage() {
                     <p className="mt-1.5 text-sm text-slate-600">
                       Helps our team advise on wiring access, timelines, and site visits.
                     </p>
-                    <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
                       {stages.map((s) => (
-                        <OptionButton
+                        <ImageOptionCard
                           key={s}
+                          label={s}
+                          image={stageImages[s] ?? stageImages.Other}
                           selected={stage === s}
                           onClick={() => {
                             setStage(s);
                             if (s !== 'Other') setStageOther('');
                           }}
-                        >
-                          {s}
-                        </OptionButton>
+                        />
                       ))}
                     </div>
                     {stage === 'Other' && (
