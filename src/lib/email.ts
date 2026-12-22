@@ -67,3 +67,82 @@ export const sendVerificationEmail = async (email: string, otp: string) => {
     return { success: false, error: 'Failed to send verification email' };
   }
 };
+
+export interface QuotationRequestPayload {
+  projectType: string;
+  requirements: string[];
+  stage: string;
+  phone: string;
+  city?: string;
+}
+
+const escapeHtml = (value: string) =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+export const sendQuotationRequestEmail = async (payload: QuotationRequestPayload) => {
+  const fromEmail = process.env.EMAIL_FROM || process.env.EMAIL_USERNAME;
+  const toEmail =
+    process.env.EMAIL_USERNAME || process.env.EMAIL_FROM || process.env.NEXT_PUBLIC_EMAIL;
+
+  if (!process.env.EMAIL_USERNAME || !process.env.EMAIL_PASSWORD || !fromEmail || !toEmail) {
+    return { success: false, error: 'Email service is not configured.' };
+  }
+
+  const rows: [string, string][] = [
+    ['Project type', payload.projectType],
+    ['Requirements', payload.requirements.join(', ')],
+    ['Project stage', payload.stage],
+    ['Phone / WhatsApp', payload.phone],
+    ...(payload.city ? [['City', payload.city] as [string, string]] : []),
+  ];
+
+  const htmlRows = rows
+    .map(
+      ([label, value]) => `
+        <tr>
+          <td style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0; color: #475569; font-weight: 600; width: 160px; vertical-align: top;">${escapeHtml(label)}</td>
+          <td style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0; color: #0f172a; vertical-align: top;">${escapeHtml(value)}</td>
+        </tr>`,
+    )
+    .join('');
+
+  const textBody = [
+    'New quotation request from the Services page:',
+    '',
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+  ].join('\n');
+
+  const mailOptions = {
+    from: fromEmail,
+    to: toEmail,
+    subject: `New Quotation Request — ${payload.projectType}`,
+    text: textBody,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #0f172a;">
+        <h2 style="margin: 0 0 16px; color: #073952;">New Quotation Request</h2>
+        <p style="margin: 0 0 16px; font-size: 14px; color: #475569;">
+          Submitted via the Axion Lights Services page.
+        </p>
+        <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; font-size: 14px;">
+          ${htmlRows}
+        </table>
+      </div>
+    `,
+  };
+
+  try {
+    await getTransporter().sendMail(mailOptions);
+    return { success: true };
+  } catch (error) {
+    console.error(
+      'Error sending quotation email:',
+      JSON.stringify(error, Object.getOwnPropertyNames(error)),
+    );
+    return { success: false, error: 'Failed to send quotation request email.' };
+  }
+};

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -9,6 +9,8 @@ import {
   ArrowUpRight,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Loader2,
   MessageCircle,
   Phone,
@@ -25,7 +27,7 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { getSiteUrl } from '@/lib/sitemap';
-import { services } from '@/lib/services';
+import { services as defaultServices, type ServiceItem } from '@/lib/services';
 
 const siteUrl = getSiteUrl();
 const servicesUrl = `${siteUrl}/services`;
@@ -258,9 +260,56 @@ export default function ServicesPage() {
     "Hi Axion, I'd like to discuss a lighting service for my project.",
   )}`;
 
+  const [serviceList, setServiceList] = useState<ServiceItem[]>(defaultServices);
   const [showAllServices, setShowAllServices] = useState(false);
-  const visibleServices = showAllServices ? services : services.slice(0, 6);
-  const remainingServices = services.length - 6;
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  const scrollToSlide = (index: number) => {
+    const cards = carouselRef.current?.querySelectorAll<HTMLElement>('[data-carousel-card]');
+    const target = cards?.[index];
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    setActiveSlide(index);
+  };
+
+  const handleCarouselScroll = () => {
+    const el = carouselRef.current;
+    const cards = el?.querySelectorAll<HTMLElement>('[data-carousel-card]');
+    if (!el || !cards?.length) return;
+    const containerLeft = el.getBoundingClientRect().left;
+    const center = el.clientWidth / 2;
+    let nearest = 0;
+    let best = Number.POSITIVE_INFINITY;
+    cards.forEach((card, index) => {
+      const distance = Math.abs(card.getBoundingClientRect().left - containerLeft + card.offsetWidth / 2 - center);
+      if (distance < best) {
+        best = distance;
+        nearest = index;
+      }
+    });
+    setActiveSlide(nearest);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/services')
+      .then((response) => response.json())
+      .then((result) => {
+        if (!cancelled && result?.success && Array.isArray(result.data) && result.data.length > 0) {
+          setServiceList(result.data);
+        }
+      })
+      .catch(() => {
+        // Keep the bundled services as a fallback.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const visibleServices = showAllServices ? serviceList : serviceList.slice(0, 6);
+  const remainingServices = serviceList.length - 6;
 
   // quote wizard
   const [wizardOpen, setWizardOpen] = useState(false);
@@ -438,7 +487,7 @@ export default function ServicesPage() {
       {
         '@type': 'ItemList',
         name: 'Axion Lights Services',
-        itemListElement: services.map((service, index) => ({
+        itemListElement: serviceList.map((service, index) => ({
           '@type': 'ListItem',
           position: index + 1,
           name: service.name,
@@ -470,17 +519,17 @@ export default function ServicesPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
         </div>
 
-        <div className="relative catalog-container flex min-h-[460px] flex-col justify-end py-14 sm:min-h-[540px] sm:py-20">
-          <div className="max-w-2xl">
+        <div className="relative catalog-container flex min-h-[460px] flex-col items-center justify-end py-14 text-center sm:min-h-[540px] sm:py-20">
+          <div className="max-w-3xl">
             <h1 className="text-4xl font-semibold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
               Lighting design, supply, and installation.
             </h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
               Architectural lighting executed by our in-house team across Pakistan — from layout
               planning to final handover.
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Button type="button" variant="brand" size="lg" onClick={openWizard} className="h-11 px-6">
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <Button type="button" size="lg" onClick={openWizard} className="h-11 bg-white px-6 text-slate-900 hover:bg-slate-100">
                 Request a quote
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Button>
@@ -495,7 +544,7 @@ export default function ServicesPage() {
             </div>
           </div>
 
-          <div className="mt-10 flex flex-wrap gap-x-8 gap-y-2 border-t border-white/20 pt-5 text-sm text-white/80">
+          <div className="mt-10 flex w-full flex-wrap justify-center gap-x-8 gap-y-2 border-t border-white/20 pt-5 text-sm text-white/80">
             <span>500+ projects delivered</span>
             <span>In-house installation team</span>
             <span>1-year warranty</span>
@@ -503,32 +552,6 @@ export default function ServicesPage() {
         </div>
       </section>
 
-      {/* Quick section nav */}
-      <nav
-        aria-label="Page sections"
-        className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90"
-      >
-        <div className="catalog-container">
-          <ul className="flex gap-6 overflow-x-auto text-sm font-medium text-slate-600">
-            {[
-              { label: 'Services', href: '#services' },
-              { label: 'Why Axion', href: '#why-axion' },
-              { label: 'Get a quote', href: '#quote-wizard' },
-              { label: 'Projects', href: '/projects' },
-              { label: 'Contact', href: '/contact' },
-            ].map((item) => (
-              <li key={item.label}>
-                <Link
-                  href={item.href}
-                  className="inline-flex whitespace-nowrap border-b-2 border-transparent py-3.5 transition-colors hover:border-brand hover:text-brand focus-visible:outline-none focus-visible:text-brand"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </nav>
 
       {/* Services grid — asymmetric editorial layout with images inside crisp architectural cards */}
       <section
@@ -536,106 +559,47 @@ export default function ServicesPage() {
         aria-labelledby="services-heading"
         className="scroll-mt-16 catalog-container py-16 sm:py-20"
       >
-        <div className="flex flex-col gap-3 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2
-              id="services-heading"
-              className="text-3xl font-semibold tracking-tight text-brand-ink sm:text-4xl"
-            >
-              Services
-            </h2>
-            <p className="mt-2 max-w-xl text-base text-slate-600">
-              Select a service to see scope, process, and where it works best.
-            </p>
-          </div>
-          <p className="text-sm tabular-nums text-slate-500">
-            Showing {visibleServices.length} of {services.length}
+        <div className="mx-auto max-w-2xl text-center">
+          <h2
+            id="services-heading"
+            className="text-3xl font-semibold tracking-tight text-brand-ink sm:text-4xl"
+          >
+            Our Services
+          </h2>
+          <p className="mt-3 text-base text-slate-600">
+            Select a service to see scope, process, and where it works best.
           </p>
         </div>
 
-        {/* Lead row: 2 core technical services */}
-        <div className="mt-8 grid gap-5 md:grid-cols-2">
-          {visibleServices.slice(0, 2).map((service, index) => (
-            <Link
-              key={service.slug}
-              href={`/services/${service.slug}`}
-              className="group flex h-full flex-col overflow-hidden rounded-[4px] bg-slate-50 transition-colors hover:bg-brand-tint/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-200">
-                <Image
-                  src={service.image}
-                  alt={service.imageAlt}
-                  fill
-                  sizes="(min-width: 768px) 50vw, 100vw"
-                  className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="relative h-[2px] w-full bg-slate-200">
-                <span
-                  aria-hidden
-                  className="block h-full w-0 bg-brand transition-[width] duration-300 ease-out group-hover:w-full"
-                />
-              </div>
-              <div className="flex flex-1 flex-col p-5 sm:p-6">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-baseline gap-3">
-                    <span className="text-xs font-medium tabular-nums text-slate-400">
-                      0{index + 1}
-                    </span>
-                    <h3 className="text-lg font-semibold leading-snug tracking-tight text-brand-ink transition-colors group-hover:text-brand sm:text-xl">
-                      {service.name}
-                    </h3>
-                  </div>
-                  <ArrowUpRight
-                    className="mt-1 h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand"
-                    aria-hidden
-                  />
-                </div>
-                <p className="mt-2.5 line-clamp-2 pl-7 text-sm leading-relaxed text-slate-600">
-                  {service.shortDescription}
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
-
-        {/* Supporting row(s): 4-up when collapsed (6 total), balanced 3×3 when expanded (11 total) */}
-        <div
-          className={cn(
-            'mt-5 grid gap-5 sm:grid-cols-2',
-            showAllServices ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
-          )}
-        >
-          {visibleServices.slice(2).map((service, idx) => {
-            const number = String(idx + 3).padStart(2, '0');
-            return (
+        {/* Mobile: professional swipeable carousel. Desktop: tidy grid. */}
+        <div className="mt-10 md:hidden">
+          <div
+            ref={carouselRef}
+            onScroll={handleCarouselScroll}
+            role="region"
+            tabIndex={0}
+            aria-label="Services carousel"
+            className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-scrollbar]:hidden"
+          >
+            {serviceList.map((service, index) => (
               <Link
                 key={service.slug}
+                data-carousel-card
                 href={`/services/${service.slug}`}
-                className="group flex h-full flex-col overflow-hidden rounded-[4px] bg-slate-50 transition-colors hover:bg-brand-tint/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                className="group flex w-[82%] max-w-[320px] shrink-0 snap-center flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-brand-soft hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-200">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                   <Image
                     src={service.image}
                     alt={service.imageAlt}
                     fill
-                    sizes={
-                      showAllServices
-                        ? '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw'
-                        : '(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw'
-                    }
+                    sizes="82vw"
                     className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                   />
                 </div>
-                <div className="relative h-[2px] w-full bg-slate-200">
-                  <span
-                    aria-hidden
-                    className="block h-full w-0 bg-brand transition-[width] duration-300 ease-out group-hover:w-full"
-                  />
-                </div>
-                <div className="flex flex-1 flex-col p-4 sm:p-5">
-                  <div className="flex items-start justify-between gap-2.5">
-                    <h3 className="text-[15px] font-semibold leading-snug tracking-tight text-brand-ink transition-colors group-hover:text-brand sm:text-base">
+                <div className="flex flex-1 flex-col p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-[15px] font-semibold leading-snug tracking-tight text-brand-ink transition-colors group-hover:text-brand">
                       {service.name}
                     </h3>
                     <ArrowUpRight
@@ -643,27 +607,100 @@ export default function ServicesPage() {
                       aria-hidden
                     />
                   </div>
-                  <p className="mt-2 line-clamp-2 flex-1 text-[13.5px] leading-relaxed text-slate-600">
+                  <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-slate-600">
                     {service.shortDescription}
                   </p>
                   <span className="mt-3 text-[11px] font-medium tabular-nums tracking-[0.08em] text-slate-400">
-                    {number}
+                    {String(index + 1).padStart(2, '0')}
                   </span>
                 </div>
               </Link>
-            );
-          })}
+            ))}
+          </div>
+          <div className="mt-4 flex items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => scrollToSlide(activeSlide - 1)}
+              disabled={activeSlide === 0}
+              aria-label="Previous service"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden />
+            </button>
+            <div className="flex items-center gap-1.5">
+              {serviceList.map((service, index) => (
+                <button
+                  key={service.slug}
+                  type="button"
+                  onClick={() => scrollToSlide(index)}
+                  aria-label={`Go to ${service.name}`}
+                  aria-current={activeSlide === index ? 'true' : undefined}
+                  className={cn(
+                    'h-1.5 rounded-full transition-all',
+                    activeSlide === index ? 'w-5 bg-brand' : 'w-1.5 bg-slate-300',
+                  )}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => scrollToSlide(activeSlide + 1)}
+              disabled={activeSlide === serviceList.length - 1}
+              aria-label="Next service"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+          <p className="mt-2 text-center text-xs text-slate-500">Swipe to explore services</p>
+        </div>
+
+        <div className="mx-auto mt-10 hidden max-w-6xl gap-5 md:grid md:grid-cols-2 lg:grid-cols-3">
+          {visibleServices.map((service, index) => (
+            <Link
+              key={service.slug}
+              href={`/services/${service.slug}`}
+              className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-brand-soft hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            >
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                <Image
+                  src={service.image}
+                  alt={service.imageAlt}
+                  fill
+                  sizes="(min-width: 1024px) 30vw, 45vw"
+                  className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                />
+              </div>
+              <div className="flex flex-1 flex-col p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="text-base font-semibold leading-snug tracking-tight text-brand-ink transition-colors group-hover:text-brand">
+                    {service.name}
+                  </h3>
+                  <ArrowUpRight
+                    className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand"
+                    aria-hidden
+                  />
+                </div>
+                <p className="mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-slate-600">
+                  {service.shortDescription}
+                </p>
+                <span className="mt-4 text-[11px] font-medium tabular-nums tracking-[0.08em] text-slate-400">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+              </div>
+            </Link>
+          ))}
         </div>
 
         {remainingServices > 0 && (
-          <div className="mt-10 flex justify-center">
+          <div className="mt-10 hidden justify-center md:flex">
             <button
               type="button"
               onClick={() => setShowAllServices((v) => !v)}
               aria-expanded={showAllServices}
-              className="inline-flex h-11 items-center justify-center rounded-[4px] border border-brand-border bg-white px-6 text-sm font-medium text-brand-ink transition-colors hover:border-brand hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="inline-flex h-11 items-center justify-center rounded-md border border-slate-300 bg-white px-6 text-sm font-medium text-slate-900 transition-colors hover:border-brand hover:bg-brand-tint hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
-              {showAllServices ? 'Show fewer services' : `Show all ${services.length} services`}
+              {showAllServices ? 'Show Less' : 'Show More'}
             </button>
           </div>
         )}
@@ -697,19 +734,21 @@ export default function ServicesPage() {
         aria-labelledby="why-axion-heading"
         className="scroll-mt-16 border-b border-brand-soft bg-brand-tint/60"
       >
-        <div className="catalog-container grid items-start gap-10 py-16 sm:py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-          <div>
+        <div className="catalog-container py-16 sm:py-20">
+          <div className="mx-auto max-w-2xl text-center">
             <h2
               id="why-axion-heading"
               className="text-3xl font-semibold tracking-tight text-brand-ink sm:text-4xl"
             >
               One team from drawing to switch-on.
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-slate-600">
+            <p className="mt-3 text-base leading-relaxed text-slate-600">
               Over 10 years of combined experience and 500+ completed installations, including
               President House, Islamabad.
             </p>
-            <div className="relative mt-8 aspect-[4/3] w-full overflow-hidden rounded-lg bg-brand-soft">
+          </div>
+          <div className="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-brand-soft">
               <Image
                 src="/pics/gallery_project.webp"
                 alt="Architectural track lighting installed across a gallery space"
@@ -718,18 +757,18 @@ export default function ServicesPage() {
                 className="object-cover"
               />
             </div>
-          </div>
 
-          <dl className="divide-y divide-brand-soft border-y border-brand-soft lg:mt-2">
-            {whyPoints.map((point) => (
-              <div key={point.title} className="grid gap-2 py-6 sm:grid-cols-[210px_1fr] sm:gap-8">
-                <dt className="text-base font-semibold text-brand-ink">{point.title}</dt>
-                <dd className="text-sm leading-relaxed text-slate-600 sm:text-base">
-                  {point.description}
-                </dd>
-              </div>
-            ))}
-          </dl>
+            <dl className="divide-y divide-brand-soft border-y border-brand-soft lg:mt-2">
+              {whyPoints.map((point) => (
+                <div key={point.title} className="grid gap-2 py-6 sm:grid-cols-[210px_1fr] sm:gap-8">
+                  <dt className="text-base font-semibold text-brand-ink">{point.title}</dt>
+                  <dd className="text-sm leading-relaxed text-slate-600 sm:text-base">
+                    {point.description}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
       </section>
 
@@ -740,19 +779,20 @@ export default function ServicesPage() {
         className="scroll-mt-16 bg-brand-ink text-white"
       >
         <div className="catalog-container py-16 sm:py-20">
-          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-            <div>
-              <h2
-                id="quote-heading"
-                className="text-3xl font-semibold tracking-tight sm:text-4xl"
-              >
-                Get a project quotation
-              </h2>
-              <p className="mt-4 max-w-md text-base leading-relaxed text-white/80">
-                Share a few project details and our sales team will respond on WhatsApp with next
-                steps and pricing guidance.
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2
+              id="quote-heading"
+              className="text-3xl font-semibold tracking-tight sm:text-4xl"
+            >
+              Get a project quotation
+            </h2>
+            <p className="mt-3 text-base leading-relaxed text-white/80">
+              Share a few project details and our sales team will respond on WhatsApp with next
+              steps and pricing guidance.
+            </p>
+          </div>
+          <div className="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+            <div className="flex flex-wrap justify-center gap-3 lg:justify-start">
                 <a
                   href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
                     "Hi Axion, I'd like to ask about your lighting products and services.",
@@ -771,7 +811,6 @@ export default function ServicesPage() {
                   <Phone className="h-4 w-4" aria-hidden />
                   +92 317 4411140
                 </a>
-              </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -1251,38 +1290,6 @@ export default function ServicesPage() {
         </div>
       </section>
 
-      {/* Closing band */}
-      <section aria-labelledby="services-cta" className="border-b border-slate-200 bg-white">
-        <div className="catalog-container flex flex-col items-start justify-between gap-6 py-14 sm:py-16 lg:flex-row lg:items-center">
-          <div className="max-w-xl">
-            <h2
-              id="services-cta"
-              className="text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl"
-            >
-              Planning a project?
-            </h2>
-            <p className="mt-2 text-base text-slate-600">
-              Send your floor plan or site photos and we’ll recommend the right lighting scope.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild variant="brand" size="lg" className="h-11 px-6">
-              <Link href={inquiry} target="_blank" rel="noopener noreferrer">
-                Discuss on WhatsApp
-                <ArrowUpRight className="h-4 w-4" aria-hidden />
-              </Link>
-            </Button>
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-              className="h-11 border-slate-300 px-6 text-slate-900 hover:border-brand hover:bg-brand-tint hover:text-brand-ink"
-            >
-              <Link href="tel:+923174411140">Call us</Link>
-            </Button>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

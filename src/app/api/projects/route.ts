@@ -15,11 +15,12 @@ export async function GET(request: NextRequest) {
         .lean<{ slug: string; title: string; images?: string[]; application?: string; category?: string }[]>();
 
       const counts = new Map<ProjectApplication, number>();
-      const cards = projects.flatMap((project, index) => {
+      const cards = projects.flatMap((project) => {
         const { application } = withProjectApplication(project);
-        const count = application ? counts.get(application) ?? 0 : 0;
-        if (application) counts.set(application, count + 1);
-        if (index >= 3 && (!application || count >= 3)) return [];
+        if (!application) return [];
+        const count = counts.get(application) ?? 0;
+        if (count >= 3) return [];
+        counts.set(application, count + 1);
         return [{
           name: project.title,
           href: `/projects/${encodeURIComponent(project.slug)}`,

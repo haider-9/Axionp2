@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { makeUrl, toSitemapDate } from '@/lib/sitemap';
 import dbConnect from '@/lib/db';
 import Category from '@/models/Category';
+import { getAllServices } from '@/lib/servicesServer';
 
 export const revalidate = 3600; // regenerate every hour
 
@@ -39,5 +40,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Fail silently — static routes still served
   }
 
-  return [...staticRoutes, ...categoryRoutes];
+  // Dynamic service routes — CMS-managed with bundled defaults as fallback
+  const services = await getAllServices();
+  const serviceRoutes: MetadataRoute.Sitemap = services.map((service) => ({
+    url: makeUrl(`/services/${service.slug}`),
+    changeFrequency: 'monthly',
+    priority: 0.6,
+  }));
+
+  return [...staticRoutes, ...categoryRoutes, ...serviceRoutes];
 }

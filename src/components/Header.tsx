@@ -25,6 +25,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 import { getImageUrl } from '@/lib/utils';
 import { PROJECT_APPLICATIONS, projectApplicationPath } from '@/lib/projectApplications';
+import { services as defaultServices, type ServiceItem } from '@/lib/services';
 import { useRouter } from 'next/navigation';
 import {
   Dialog,
@@ -47,13 +48,14 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ProductsMenu from './ProductsMenu';
 import ProjectsMenu from './ProjectsMenu';
+import ServicesMenu from './ServicesMenu';
 
 const Header = () => {
   const [profileOpen, setProfileOpen] = useState(false);
   const pathname = usePathname();
   const [hovered, setHovered] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [mobileSection, setMobileSection] = useState<'products' | 'projects' | null>(null);
+  const [mobileSection, setMobileSection] = useState<'products' | 'projects' | 'services' | null>(null);
   const [expandedProductCategory, setExpandedProductCategory] = useState<string | null>(null);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const { user } = useAuth();
@@ -67,24 +69,29 @@ const Header = () => {
   const [cartOpen, setCartOpen] = useState(false);
   const [desktopProfileOpen, setDesktopProfileOpen] = useState(false);
   const [categories, setCategories] = useState<{ _id: string; name: string; slug: string; subcategories?: string[] }[]>([]);
+  const [allServices, setAllServices] = useState<ServiceItem[]>(defaultServices);
   const { sales } = useActiveSales();
   const hasActiveSale = sales.length > 0;
 
-  // Fetch categories on mount
+  // Fetch navigation data collectively on mount
   useEffect(() => {
-    const fetchCategories = async () => {
+    const fetchNavData = async () => {
       try {
-        const response = await fetch('/api/categories');
-        const data = await response.json();
-        if (data.success) {
-          // Categories now come with subcategories from the database
-          setCategories(data.data || []);
+        const [categoryResponse, serviceResponse] = await Promise.all([
+          fetch('/api/categories'),
+          fetch('/api/services'),
+        ]);
+        const categoryData = await categoryResponse.json();
+        const serviceData = await serviceResponse.json();
+        if (categoryData.success) setCategories(categoryData.data || []);
+        if (serviceData.success && Array.isArray(serviceData.data) && serviceData.data.length > 0) {
+          setAllServices(serviceData.data);
         }
       } catch (error) {
-        console.error('Failed to fetch categories:', error);
+        console.error('Failed to fetch navigation data:', error);
       }
     };
-    fetchCategories();
+    void fetchNavData();
   }, []);
 
   useEffect(() => {
@@ -102,6 +109,7 @@ const Header = () => {
     { name: 'Home', href: '/' },
     { name: 'Products', href: '/products' },
     { name: 'Projects', href: '/projects' },
+    { name: 'Services', href: '/services' },
     { name: 'About', href: '/about' },
     { name: 'Blog', href: '/blog' },
     { name: 'Contact', href: '/contact' },
@@ -139,6 +147,16 @@ const Header = () => {
       entries: PROJECT_APPLICATIONS.map((application) => ({
         name: application,
         href: projectApplicationPath(application),
+        subentries: [],
+      })),
+    },
+    services: {
+      title: 'Services',
+      href: '/services',
+      collapsible: false,
+      entries: allServices.map((service) => ({
+        name: service.name,
+        href: `/services/${service.slug}`,
         subentries: [],
       })),
     },
@@ -180,13 +198,18 @@ const Header = () => {
         <nav className="hidden h-full md:block" aria-label="Primary">
           <ul className="flex h-full items-center gap-6">
             {(verifiedAdmin || isOrderAdmin ? adminLinks : navLinks).map((link) => {
-              const isTarget = pillTarget === link.href;
+              const isTarget =
+                pillTarget === link.href ||
+                (link.href === '/services' && Boolean(pathname?.startsWith('/services/')));
 
               if (link.name === 'Products') {
                 return <ProductsMenu key={link.name} categories={categories} active={isTarget} />;
               }
               if (link.name === 'Projects') {
                 return <ProjectsMenu key={link.name} active={isTarget || Boolean(pathname?.startsWith('/projects/'))} />;
+              }
+              if (link.name === 'Services') {
+                return <ServicesMenu key={link.name} active={isTarget} services={allServices} />;
               }
 
               return (
@@ -272,14 +295,20 @@ const Header = () => {
                         : 'text-slate-800',
                     );
 
-                    if (link.name === 'Products' || link.name === 'Projects') {
+                    if (link.name === 'Products' || link.name === 'Projects' || link.name === 'Services') {
                       return (
                         <button
                           key={link.name}
                           type="button"
                           aria-label={`Browse ${link.name.toLowerCase()}`}
                           onClick={() =>
-                            setMobileSection(link.name === 'Products' ? 'products' : 'projects')
+                            setMobileSection(
+                              link.name === 'Products'
+                                ? 'products'
+                                : link.name === 'Projects'
+                                  ? 'projects'
+                                  : 'services',
+                            )
                           }
                           className={cn(
                             linkClass,

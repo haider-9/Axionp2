@@ -1,17 +1,3 @@
-import type { LucideIcon } from 'lucide-react';
-import {
-  DraftingCompass,
-  Zap,
-  Building2,
-  Minus,
-  LampCeiling,
-  PanelsTopLeft,
-  Sparkles,
-  Lightbulb,
-  TreePine,
-  PencilRuler,
-  Wrench,
-} from 'lucide-react';
 
 export type Service = {
   slug: string;
@@ -20,11 +6,17 @@ export type Service = {
   description: string;
   image: string;
   imageAlt: string;
-  icon: LucideIcon;
   highlights: string[];
   process: { title: string; description: string }[];
   idealFor: string[];
   ctaLabel: string;
+  /** CMS-managed fields (optional — seed data falls back to highlights/idealFor) */
+  whatsIncluded?: string[];
+  deliverables?: string[];
+  targetSpaces?: string[];
+  customSections?: { heading: string; points: string[] }[];
+  faqs?: { question: string; answer: string }[];
+  relatedProjects?: string[];
 };
 
 export const services: Service[] = [
@@ -37,7 +29,6 @@ export const services: Service[] = [
       'A good installation starts on paper. We plan lighting layouts, electrical points, and material requirements around your drawings and how the space will actually be used. The result is a clear scope: what goes where, which products fit the job, and what to procure — reducing rework, waste, and last-minute surprises during execution.',
     image: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1600&q=75',
     imageAlt: 'Architectural plans and material planning for a lighting project',
-    icon: DraftingCompass,
     highlights: [
       'Lighting layouts planned around your floor plans and use-cases',
       'Material lists and specifications matched to the design',
@@ -61,7 +52,6 @@ export const services: Service[] = [
       'The right fixture only performs as well as it’s installed. Our team handles on-site fitting and electrical installation for residential and commercial projects, coordinating around ceilings, profiles, and wiring so everything works as intended. We focus on clean finishing, safe connections, and a result that looks as good as it performs.',
     image: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1600&q=75',
     imageAlt: 'Electrician installing lighting equipment on site',
-    icon: Zap,
     highlights: [
       'Professional fitting for indoor and outdoor lighting fixtures',
       'Safe wiring, driver placement, and connection checks',
@@ -85,7 +75,6 @@ export const services: Service[] = [
       'Facade lighting shapes how a building is seen at night. We design and install exterior lighting that brings out architectural lines, textures, and entrances — from subtle wall washes to bold feature lighting. Every scheme is planned for the right beam angles, durability, and visual impact, so your property looks striking and feels welcoming after sunset.',
     image: 'https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=1600&q=75',
     imageAlt: 'Building facade illuminated with architectural lighting at night',
-    icon: Building2,
     highlights: [
       'Accent, wash, and graze effects tailored to the architecture',
       'Fixture selection built for outdoor weather conditions',
@@ -109,7 +98,6 @@ export const services: Service[] = [
       'Linear profile lighting gives spaces a sharp, contemporary look. We supply and install aluminium and silicone profiles for recessed, surface, and suspended applications — in coves, ceilings, cabinetry, and feature lines. From choosing the right profile and diffuser to getting clean corners and even illumination, we handle the details that make the difference.',
     image: '/nab-academy.jpg',
     imageAlt: 'Commercial boardroom with recessed linear profile lighting installed by Axion Lights',
-    icon: Minus,
     highlights: [
       'Recessed, surface-mounted, and suspended profile options',
       'Even, dot-free illumination with the right diffuser and LED',
@@ -133,7 +121,6 @@ export const services: Service[] = [
       'Smart staircase lighting combines safety with a standout visual effect. Using motion sensors and controllers, lights can follow you step by step as you go up or down — then fade off when not in use. We design the layout, supply the components, and install a system that’s reliable, energy-efficient, and impressive every time someone uses the stairs.',
     image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1600&q=75',
     imageAlt: 'Modern staircase with integrated step lighting',
-    icon: LampCeiling,
     highlights: [
       'Motion-activated step-by-step lighting sequences',
       'Safer stairs at night without leaving lights on',
@@ -157,7 +144,6 @@ export const services: Service[] = [
       'Stretch fabric ceilings give you a flawless, modern ceiling finish with built-in lighting possibilities. They’re ideal for hiding wiring and imperfections while creating smooth, evenly lit surfaces — from soft ambient panels to dramatic feature ceilings. We handle the design, supply, and installation for a taut, clean result that elevates the whole room.',
     image: '/pics/hospitality_project.webp',
     imageAlt: 'Warm lounge interior with a diffused stretch fabric ceiling panel',
-    icon: PanelsTopLeft,
     highlights: [
       'Smooth, seamless ceiling finish with hidden services',
       'Works beautifully with backlit and diffused lighting',
@@ -181,7 +167,6 @@ export const services: Service[] = [
       'Fiber optic lighting lets you create effects that conventional fixtures can’t — from starry night ceilings to subtle accent points in tight or sensitive areas. Because the light source is remote, the fibers themselves carry no heat or electricity, making them safe and versatile. We design and install custom fiber optic setups that turn ceilings and features into something people remember.',
     image: '/pics/sd.jpg',
     imageAlt: 'Bedroom ceiling illuminated with a fiber optic star field',
-    icon: Sparkles,
     highlights: [
       'Star ceilings and custom twinkle effects',
       'No heat or electricity at the light point — safe and flexible',
@@ -205,7 +190,6 @@ export const services: Service[] = [
       'Indoor lighting should do more than brighten a room — it should make the space feel right. We help you plan and supply lighting for living areas, kitchens, bedrooms, offices, and commercial interiors, balancing ambient, task, and accent layers. The goal is comfortable, good-looking light with the right fixtures for each space.',
     image: '/fancy.jpeg',
     imageAlt: 'Modern dining and living room with layered chandelier and cove lighting',
-    icon: Lightbulb,
     highlights: [
       'Ambient, task, and accent lighting planned together',
       'Fixture selection for comfort, glare control, and style',
@@ -229,7 +213,6 @@ export const services: Service[] = [
       'Outdoor lighting extends how you use your space after dark. We design and supply lighting for gardens, pathways, driveways, terraces, and boundaries — combining safety with atmosphere. Our recommendations focus on durable, weather-ready fixtures and thoughtful placement so your outdoors look inviting without harsh glare or wasted light.',
     image: '/collection-3.jpg',
     imageAlt: 'Garden stone pathway lit by outdoor bollard fixtures at dusk',
-    icon: TreePine,
     highlights: [
       'Garden, pathway, boundary, and terrace lighting',
       'Weather-ready fixtures suited to local conditions',
@@ -253,7 +236,6 @@ export const services: Service[] = [
       'Not every project fits a standard package. If you have a unique space, a specific concept, or a mix of requirements, we’ll work with you to build a custom lighting plan. From one-off feature pieces to full-project coordination, we bring product knowledge and practical experience to help you land the exact result you’re after.',
     image: '/office.webp',
     imageAlt: 'Custom commercial workspace lighting layout',
-    icon: PencilRuler,
     highlights: [
       'Tailored recommendations for unique spaces and concepts',
       'Mix-and-match solutions across products and services',
@@ -277,7 +259,6 @@ export const services: Service[] = [
       'Lighting systems need care to stay reliable. We offer maintenance and repair support for installed lighting — from diagnosing faults and replacing failed components to upgrading older setups. Whether it’s a single fixture or a full site, we help you get things back to working order quickly and safely.',
     image: 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=1600&q=75',
     imageAlt: 'Technician performing maintenance on lighting equipment',
-    icon: Wrench,
     highlights: [
       'Fault finding and troubleshooting for lighting systems',
       'Replacement of failed drivers, strips, and fixtures',
@@ -294,10 +275,22 @@ export const services: Service[] = [
   },
 ];
 
-export function getServiceBySlug(slug: string) {
-  return services.find((service) => service.slug === slug);
+export type ServiceItem = Service;
+
+export const defaultServices: ServiceItem[] = services;
+
+export function slugifyServiceName(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
-export function getAllServiceSlugs() {
-  return services.map((service) => service.slug);
+export function getServiceBySlug(slug: string, list: ServiceItem[] = services) {
+  return list.find((service) => service.slug === slug);
+}
+
+export function getAllServiceSlugs(list: ServiceItem[] = services) {
+  return list.map((service) => service.slug);
 }

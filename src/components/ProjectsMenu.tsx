@@ -34,43 +34,67 @@ const featuredProjects = [
   },
 ];
 
+// One collective request for every projects dropdown preview.
+let menuProjectsRequest: Promise<ProjectPreview[]> | null = null;
+
+function getMenuProjects(): Promise<ProjectPreview[]> {
+  if (!menuProjectsRequest) {
+    menuProjectsRequest = fetch('/api/projects?view=menu')
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok || !result.success || !Array.isArray(result.data)) {
+          throw new Error('Could not load project previews');
+        }
+        return result.data as ProjectPreview[];
+      })
+      .catch(() => {
+        menuProjectsRequest = null;
+        return [] as ProjectPreview[];
+      });
+  }
+  return menuProjectsRequest;
+}
+
 export default function ProjectsMenu({ active }: { active: boolean }) {
+  const [projects, setProjects] = useState<ProjectPreview[] | null>(null);
+
+  useEffect(() => {
+    if (!active || projects !== null) return;
+    let cancelled = false;
+    void getMenuProjects().then((data) => {
+      if (!cancelled) setProjects(data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [active, projects]);
+
   return (
     <CatalogNavMenu
       label="Projects"
       href="/projects"
       active={active}
       entries={entries}
-      renderPreview={(entry, open, close) => <ProjectsPreview application={entry?.name} open={open} close={close} />}
+      renderPreview={(entry, open, close) => (
+        <ProjectsPreview
+          application={entry?.name}
+          projects={projects}
+          loading={active && projects === null}
+          open={open}
+          close={close}
+        />
+      )}
     />
   );
 }
 
-function ProjectsPreview({ application, open, close }: {
+function ProjectsPreview({ application, projects, loading, open, close }: {
   application?: ProjectApplication;
+  projects: ProjectPreview[] | null;
+  loading: boolean;
   open: boolean;
   close: () => void;
 }) {
-  const [projects, setProjects] = useState<ProjectPreview[] | null>(null);
-
-  useEffect(() => {
-    if (!open || !application || projects !== null) return;
-
-    const request = new AbortController();
-    fetch('/api/projects?view=menu', { signal: request.signal })
-      .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok || !result.success || !Array.isArray(result.data)) {
-          throw new Error('Could not load project previews');
-        }
-        if (!request.signal.aborted) setProjects(result.data);
-      })
-      .catch(() => {
-        if (!request.signal.aborted) setProjects([]);
-      });
-    return () => request.abort();
-  }, [open, application, projects]);
-
   if (!application) {
     return (
       <>
@@ -92,7 +116,7 @@ function ProjectsPreview({ application, open, close }: {
   return (
     <>
       <p className="mb-3 text-sm font-semibold text-slate-900">{application} projects</p>
-      {projects === null ? (
+      {loading ? (
         open && <Loading sizeFactor={0.35} label="Loading projects" />
       ) : cards?.length ? (
         <NavImageCards cards={cards} onNavigate={close} />

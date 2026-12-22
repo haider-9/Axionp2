@@ -7,10 +7,11 @@ import { signOut } from 'next-auth/react';
 import type { Session } from 'next-auth';
 import {
   BarChart3, ShoppingCart, Package, FileText, LogOut, Briefcase, ExternalLink, User,
-  Ticket, Tag, Percent,
+  Ticket, Tag, Percent, Sparkles,
 } from 'lucide-react';
 
 import DashboardOverview from '@/components/dashboard/DashboardOverview';
+import ServicesManagement from '@/components/dashboard/ServicesManagement';
 import OrdersManagement from '@/components/dashboard/OrdersManagement';
 import ProductsManagement from '@/components/dashboard/ProductsManagement';
 import BlogsManagement from '@/components/dashboard/BlogsManagement';
@@ -31,6 +32,7 @@ const sections = [
   { icon: Ticket, label: 'Coupons', key: 'coupons', adminOnly: true },
   { icon: FileText, label: 'Blogs', key: 'blogs' },
   { icon: Briefcase, label: 'Projects', key: 'projects' },
+  { icon: Sparkles, label: 'Services', key: 'services', adminOnly: true },
 ];
 
 interface DashboardClientProps {
@@ -118,6 +120,7 @@ export default function DashboardClient({ user, initialDashboardData }: Dashboar
           {activeSection.key === 'coupons' && <CouponsManagement />}
           {activeSection.key === 'blogs' && <BlogsManagement />}
           {activeSection.key === 'projects' && <ProjectManagement />}
+          {activeSection.key === 'services' && <ServicesManagement />}
         </div>
       </div>
     </div>

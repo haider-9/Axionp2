@@ -3,38 +3,22 @@
 import Image from 'next/image';
 import { Marquee, MarqueeContent, MarqueeItem } from '@/components/ui/marquee';
 
-const catalogueClients = [
-  { name: 'Mövenpick Hotels & Resorts', file: 'movenpick' },
-  { name: 'Marriott Hotels, Resorts & Suites', file: 'marriott' },
-  { name: 'Junaid Jamshed (J.)', file: 'junaid-jamshed' },
-  { name: 'DHA Islamabad–Rawalpindi', file: 'dha-islamabad-rawalpindi' },
-  { name: 'J7', file: 'j7' },
-  { name: 'National University of Sciences & Technology (NUST)', file: 'nust' },
-  { name: 'National Accountability Bureau (NAB)', file: 'nab' },
-  { name: 'Fauji Foundation Pakistan', file: 'fauji-foundation' },
-  { name: 'ACM Group of Industries', file: 'acm-group' },
-  { name: 'Mari Energies', file: 'mari-energies' },
-  { name: 'CNEXT', file: 'cnext' },
-  { name: 'Levi’s', file: 'levis' },
-  { name: 'Bestway Cement', file: 'bestway' },
-  { name: 'Blue-and-green B emblem', file: 'blue-green-emblem' },
-  { name: 'Citadel 7', file: 'citadel-7' },
-];
-
-const clients: { name: string; logo: string; catalogue?: boolean }[] = [
-  ...catalogueClients.map(({ name, file }) => ({
-    name,
-    logo: `/clients/catalogue-2026/${file}.webp`,
-    catalogue: true,
-  })),
-  { name: 'Pranzo Hotel', logo: '/clients/Pranzo Hotel.png' },
-  { name: 'Islamabad Lights', logo: '/clients/Islamabad Lights.png' },
-  { name: 'Ultronics Lights', logo: '/clients/Ultronics Lights.jpg' },
-  { name: 'Evetech Solutions', logo: '/clients/New folder/evetech-solutions.png' },
-  { name: 'Motorway City', logo: '/clients/New folder/motorway-city.png' },
-  { name: 'Powerline Technologies (PLTi)', logo: '/clients/PLTi.jpg' },
-  { name: 'SecretSky Cafe', logo: '/clients/New folder/secretsky-cafe.png' },
-  { name: 'FNZ Trading', logo: '/clients/New folder/fnz-trading.png' },
+const clients = [
+  { name: 'Movenpick Hotels & Resorts', logo: '/clients/movenpick.png' },
+  { name: 'Marriott Hotels, Resorts & Suites', logo: '/clients/marriott.png' },
+  { name: 'Junaid Jamshed (J.)', logo: '/clients/junaid-jamshed.png' },
+  { name: 'DHA Islamabad–Rawalpindi', logo: '/clients/dha.png' },
+  { name: 'J7', logo: '/clients/j7.png' },
+  { name: 'National University of Sciences & Technology (NUST)', logo: '/clients/nust.png' },
+  { name: 'National Accountability Bureau (NAB)', logo: '/clients/nab.png' },
+  { name: 'Fauji Foundation Pakistan', logo: '/clients/fauji-foundation.png' },
+  { name: 'ACM Group of Industries', logo: '/clients/acm.png' },
+  { name: 'Mari Energies', logo: '/clients/mari-energies.png' },
+  { name: 'CNEXT', logo: '/clients/cnext.png' },
+  { name: "Levi's", logo: '/clients/levis.png' },
+  { name: 'Bestway Cement', logo: '/clients/bestway.png' },
+  { name: 'Bestway Automotive', logo: '/clients/bestway-automotive.png' },
+  { name: 'Citadel 7', logo: '/clients/citadel7.png' },
 ];
 
 export default function ClientsMarquee() {
@@ -54,15 +38,14 @@ export default function ClientsMarquee() {
           <MarqueeContent speed={60}>
             {clients.map((client) => (
               <MarqueeItem key={client.logo} className="mx-2 sm:mx-4">
-                <div className="flex h-24 w-40 items-center justify-center px-3 py-2 sm:h-[105px] sm:w-[180px]">
+                <div className="flex h-20 w-40 items-center justify-center p-2 sm:h-24 sm:w-48">
                   <Image
                     src={client.logo}
                     alt={client.name}
                     title={client.name}
-                    width={180}
-                    height={105}
+                    width={192}
+                    height={96}
                     className="h-full w-full object-contain"
-                    unoptimized={client.catalogue}
                   />
                 </div>
               </MarqueeItem>
