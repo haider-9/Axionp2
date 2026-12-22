@@ -459,21 +459,15 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             <Link
               key={other.slug}
               href={`/services/${other.slug}`}
-              className="group flex h-full flex-col overflow-hidden rounded-[4px] bg-slate-50 transition-colors hover:bg-brand-tint/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-brand-soft hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-200">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                 <Image
                   src={other.image}
                   alt={other.imageAlt}
                   fill
-                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                  sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
                   className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                />
-              </div>
-              <div className="relative h-[2px] w-full bg-slate-200">
-                <span
-                  aria-hidden
-                  className="block h-full w-0 bg-brand transition-[width] duration-300 ease-out group-hover:w-full"
                 />
               </div>
               <div className="flex flex-1 flex-col p-5">
