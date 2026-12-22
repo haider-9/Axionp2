@@ -581,12 +581,12 @@ export default function ServicesPage() {
             aria-label="Services carousel"
             className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-scrollbar]:hidden"
           >
-            {serviceList.map((service, index) => (
+            {serviceList.map((service) => (
               <Link
                 key={service.slug}
                 data-carousel-card
                 href={`/services/${service.slug}`}
-                className="group flex w-[82%] max-w-[320px] shrink-0 snap-center flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-brand-soft hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                className="group flex w-[82%] max-w-[320px] shrink-0 snap-center flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                   <Image
@@ -594,25 +594,16 @@ export default function ServicesPage() {
                     alt={service.imageAlt}
                     fill
                     sizes="82vw"
-                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                    className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
                   />
                 </div>
-                <div className="flex flex-1 flex-col p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-[15px] font-semibold leading-snug tracking-tight text-brand-ink transition-colors group-hover:text-brand">
-                      {service.name}
-                    </h3>
-                    <ArrowUpRight
-                      className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand"
-                      aria-hidden
-                    />
-                  </div>
-                  <p className="mt-2 line-clamp-2 text-[13px] leading-relaxed text-slate-600">
+                <div className="flex flex-1 flex-col px-4 py-2">
+                  <h3 className="mb-1 h-12 line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
+                    {service.name}
+                  </h3>
+                  <p className="line-clamp-1 text-xs text-slate-500">
                     {service.shortDescription}
                   </p>
-                  <span className="mt-3 text-[11px] font-medium tabular-nums tracking-[0.08em] text-slate-400">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
                 </div>
               </Link>
             ))}
@@ -656,11 +647,11 @@ export default function ServicesPage() {
         </div>
 
         <div className="mx-auto mt-10 hidden max-w-6xl gap-5 md:grid md:grid-cols-2 lg:grid-cols-3">
-          {visibleServices.map((service, index) => (
+          {visibleServices.map((service) => (
             <Link
               key={service.slug}
               href={`/services/${service.slug}`}
-              className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-brand-soft hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="group flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                 <Image
@@ -668,25 +659,16 @@ export default function ServicesPage() {
                   alt={service.imageAlt}
                   fill
                   sizes="(min-width: 1024px) 30vw, 45vw"
-                  className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                  className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
                 />
               </div>
-              <div className="flex flex-1 flex-col p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-base font-semibold leading-snug tracking-tight text-brand-ink transition-colors group-hover:text-brand">
-                    {service.name}
-                  </h3>
-                  <ArrowUpRight
-                    className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand"
-                    aria-hidden
-                  />
-                </div>
-                <p className="mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-slate-600">
+              <div className="flex flex-1 flex-col px-4 py-2">
+                <h3 className="mb-1 h-12 line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
+                  {service.name}
+                </h3>
+                <p className="line-clamp-1 text-xs text-slate-500">
                   {service.shortDescription}
                 </p>
-                <span className="mt-4 text-[11px] font-medium tabular-nums tracking-[0.08em] text-slate-400">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
               </div>
             </Link>
           ))}

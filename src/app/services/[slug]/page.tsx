@@ -366,7 +366,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                 <Link
                   key={project.slug}
                   href={`/projects/${encodeURIComponent(project.slug)}`}
-                  className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-brand-soft hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                  className="group flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                 >
                   <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                     {project.image && (
@@ -375,28 +375,17 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                         alt={project.title}
                         fill
                         sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
-                        className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                        className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
                       />
                     )}
                   </div>
-                  <div className="flex flex-1 flex-col p-5">
-                    {project.application && (
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand">
-                        {project.application}
-                      </p>
-                    )}
-                    <h3 className="mt-2 text-base font-semibold text-brand-ink transition-colors group-hover:text-brand">
+                  <div className="flex flex-1 flex-col px-4 py-2">
+                    <h3 className="mb-1 h-12 line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
                       {project.title}
                     </h3>
-                    {project.overview && (
-                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">
-                        {project.overview}
-                      </p>
-                    )}
-                    <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-brand">
-                      View project
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                    </span>
+                    <p className="line-clamp-1 text-xs text-slate-500">
+                      {project.application || project.overview}
+                    </p>
                   </div>
                 </Link>
               ))}
@@ -455,11 +444,11 @@ export default async function ServiceDetailPage({ params }: PageProps) {
         </div>
 
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {otherServices.map((other, idx) => (
+          {otherServices.map((other) => (
             <Link
               key={other.slug}
               href={`/services/${other.slug}`}
-              className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-brand-soft hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="group flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                 <Image
@@ -467,25 +456,16 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                   alt={other.imageAlt}
                   fill
                   sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
-                  className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                  className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
                 />
               </div>
-              <div className="flex flex-1 flex-col p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-base font-semibold leading-snug tracking-tight text-brand-ink transition-colors group-hover:text-brand sm:text-lg">
-                    {other.name}
-                  </h3>
-                  <ArrowUpRight
-                    className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand"
-                    aria-hidden
-                  />
-                </div>
-                <p className="mt-2 line-clamp-2 flex-1 text-sm leading-relaxed text-slate-600">
+              <div className="flex flex-1 flex-col px-4 py-2">
+                <h3 className="mb-1 h-12 line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
+                  {other.name}
+                </h3>
+                <p className="line-clamp-1 text-xs text-slate-500">
                   {other.shortDescription}
                 </p>
-                <span className="mt-3 text-[11px] font-medium tabular-nums tracking-[0.08em] text-slate-400">
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
               </div>
             </Link>
           ))}
