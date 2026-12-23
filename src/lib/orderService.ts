@@ -1,8 +1,10 @@
+import type { OrderWorkload } from '@/lib/orderWorkload';
 import { OrderData } from '@/types';
 import { orderMonitor } from './orderMonitor';
 
 interface OrderFetchOptions {
   userId?: string;
+  includeWorkload?: boolean;
   status?: string;
   limit?: number;
   page?: number;
@@ -13,6 +15,7 @@ interface OrderFetchOptions {
 interface OrderFetchResult {
   success: boolean;
   data: OrderData[];
+  workload?: OrderWorkload;
   pagination?: {
     page: number;
     limit: number;
@@ -79,6 +82,7 @@ class OrderService {
   private async performFetch(options: OrderFetchOptions): Promise<OrderFetchResult> {
     const {
       userId,
+      includeWorkload,
       status,
       limit,
       page,
@@ -88,6 +92,7 @@ class OrderService {
 
     const params = new URLSearchParams();
     if (userId) params.append('userId', userId);
+    if (includeWorkload) params.append('includeWorkload', 'true');
     if (status) params.append('status', status);
     if (limit) params.append('limit', limit.toString());
     if (page) params.append('page', page.toString());

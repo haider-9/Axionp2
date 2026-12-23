@@ -1,7 +1,9 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import ProjectDetailClient from "./ProjectDetailClient";
+import { cache } from 'react';
 
 interface PageProps {
   params: Promise<{
@@ -14,12 +16,12 @@ interface RelatedProject {
   title: string;
   images?: string[];
   overview?: string;
-  category?: string;
+  application?: string;
   location?: string;
 }
 
 // Fetch project data on server
-async function getProject(slug: string) {
+const getProject = cache(async (slug: string) => {
   try {
     const headersList = await headers();
     const host = headersList.get('host') || 'localhost:3000';
@@ -39,7 +41,7 @@ async function getProject(slug: string) {
     console.error('[getProject] error:', error);
     return null;
   }
-}
+});
 
 // Fetch related project cards server-side — zero client JS cost
 async function getRelatedProjects(slugs: string[], baseUrl: string): Promise<RelatedProject[]> {
@@ -73,7 +75,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: project.metaTitle || `${project.title} | Axion Lights`,
     description: project.metaDescription || project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
     alternates: {
-      canonical: `https://axionlights.com/projects/${slug}`,
+      canonical: `${getSiteUrl()}/projects/${slug}`,
     },
     openGraph: {
       title: project.metaTitle || project.title,
@@ -112,7 +114,7 @@ const ProjectDetailPage = async ({ params }: PageProps) => {
     baseUrl
   );
 
-  return <ProjectDetailClient project={project} relatedProjects={relatedProjects} />;
+  return <ProjectDetailClient project={project} relatedProjects={relatedProjects} productsUsed={project.productsUsed} />;
 };
 
 export default ProjectDetailPage;

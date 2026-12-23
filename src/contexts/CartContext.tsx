@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
 import { SelectedVariant, SelectedAddon } from '@/lib/productVariants';
 import { trackRemoveFromCart } from '@/lib/analytics';
 
@@ -44,6 +45,7 @@ export const useCart = () => {
 };
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
   // Load cart from localStorage on mount
@@ -64,14 +66,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [cartItems]);
 
   const addToCart = async (item: Omit<CartItem, 'quantity'> & { quantity?: number }) => {
-    try {
-      if (typeof window !== 'undefined') {
-        const userData = JSON.parse(localStorage.getItem('userData') || 'null');
-        if (userData?.isAdmin || userData?.role === 'admin') {
-          return; // block admins from adding to cart
-        }
-      }
-    } catch {}
+    if (user?.isAdmin) return;
 
     const quantity = item.quantity || 1;
 

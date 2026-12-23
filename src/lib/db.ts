@@ -10,35 +10,14 @@ if (!process.env.MONGODB_URI) {
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
-type MongooseCache = {
-  conn: typeof mongoose | null;
-  promise: Promise<typeof mongoose> | null;
-};
-
 declare global {
-  var mongoose: MongooseCache | undefined;
+  var axionMongoConnection: Promise<typeof mongoose> | undefined;
 }
 
-const cached: MongooseCache = global.mongoose || { conn: null, promise: null };
-
 async function dbConnect() {
-  if (cached.conn) {
-    // Check if connection is still alive
-    try {
-      if (cached.conn.connection.readyState === 1) {
-        // Additional ping test to ensure connection is truly alive
-        await cached.conn.connection.db?.admin().ping();
-        return cached.conn;
-      }
-    } catch (error) {
-      // Connection check failed, reset cache
-      console.warn('Database connection check failed, reconnecting...', error);
-      cached.conn = null;
-      cached.promise = null;
-    }
-  }
+  if (mongoose.connection.readyState === 1) return mongoose;
 
-  if (!cached.promise) {
+  if (!global.axionMongoConnection) {
     const opts = {
       bufferCommands: true, // Changed to true for better reliability
       maxPoolSize: 10,
@@ -52,24 +31,19 @@ async function dbConnect() {
       maxIdleTimeMS: 30000, // Added max idle time
     };
 
-    cached.promise = mongoose.connect(MONGODB_URI!, opts);
+    global.axionMongoConnection = mongoose.connect(MONGODB_URI!, opts).finally(() => {
+      global.axionMongoConnection = undefined;
+    });
   }
 
-  try {
-    cached.conn = await cached.promise;
-  } catch (e) {
-    cached.promise = null;
-    console.error('Database connection failed:', e);
-    throw e;
-  }
-
-  return cached.conn;
+  return global.axionMongoConnection;
 }
 
 // Health check function
 export async function checkConnection() {
   try {
     const conn = await dbConnect();
+    await conn.connection.db?.admin().ping();
     const state = conn.connection.readyState;
     const states = {
       0: 'disconnected',

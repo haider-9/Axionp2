@@ -12,7 +12,7 @@ export interface ProjectOption {
   title: string;
   images?: string[];
   overview?: string;
-  category?: string;
+  application?: string;
 }
 
 interface RelatedProjectSelectorProps {
@@ -48,7 +48,7 @@ export default function RelatedProjectSelector({
       (p) =>
         p.title.toLowerCase().includes(q) ||
         p.slug.toLowerCase().includes(q) ||
-        p.category?.toLowerCase().includes(q)
+        p.application?.toLowerCase().includes(q)
     );
   }, [options, search]);
 
@@ -74,13 +74,13 @@ export default function RelatedProjectSelector({
             return (
               <span
                 key={slug}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 border border-blue-200 text-blue-700 rounded-full text-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand-tint border border-brand-border text-brand-strong rounded-full text-sm"
               >
                 {project?.title ?? slug}
                 <button
                   type="button"
                   onClick={() => toggle(slug)}
-                  className="hover:text-blue-900"
+                  className="hover:text-brand-ink"
                   aria-label={`Remove ${project?.title ?? slug}`}
                 >
                   <X className="w-3 h-3" />
@@ -100,7 +100,7 @@ export default function RelatedProjectSelector({
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
         <Input
-          placeholder="Search projects by title or category..."
+          placeholder="Search projects by title or application..."
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -130,10 +130,10 @@ export default function RelatedProjectSelector({
                   className={[
                     'relative text-left rounded-xl border-2 overflow-hidden transition-all',
                     isSelected
-                      ? 'border-blue-500 ring-2 ring-blue-200'
+                      ? 'border-brand ring-2 ring-brand-border'
                       : isDisabled
                       ? 'border-gray-200 opacity-40 cursor-not-allowed'
-                      : 'border-gray-200 hover:border-blue-300 cursor-pointer',
+                      : 'border-gray-200 hover:border-brand-border cursor-pointer',
                   ].join(' ')}
                 >
                   {/* Thumbnail */}
@@ -150,13 +150,13 @@ export default function RelatedProjectSelector({
                       <div className="w-full h-full bg-gray-200" />
                     )}
                     {isSelected && (
-                      <div className="absolute top-2 right-2 bg-blue-500 rounded-full p-0.5">
+                      <div className="absolute top-2 right-2 bg-brand rounded-full p-0.5">
                         <CheckCircle2 className="w-4 h-4 text-white" />
                       </div>
                     )}
-                    {project.category && (
+                    {project.application && (
                       <span className="absolute bottom-2 left-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">
-                        {project.category}
+                        {project.application}
                       </span>
                     )}
                   </div>

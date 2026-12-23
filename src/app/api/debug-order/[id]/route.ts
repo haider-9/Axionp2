@@ -1,3 +1,4 @@
+import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Order from '@/models/Order';
@@ -46,6 +47,9 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const authError = await requireStaff();
+  if (authError) return authError;
+
   try {
     await dbConnect();
     

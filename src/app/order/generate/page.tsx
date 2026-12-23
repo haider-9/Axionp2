@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { invalidateProfileOrders } from '@/hooks/useProfileOrders';
+
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/contexts/CartContext';
@@ -8,7 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { formatPhoneNumber, getImageUrl } from '@/lib/utils';
 import Image from 'next/image';
 import { toast } from 'sonner';
-import { trackBeginCheckout, trackPurchase } from '@/lib/analytics';
+import { trackBeginCheckout } from '@/lib/analytics';
 import CouponDialog from '@/components/CouponDialog';
 import {
   Dialog,
@@ -25,6 +27,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import Loading from '@/loading';
+import OrderItemVariants from '../OrderItemVariants';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface CustomerDetails {
@@ -102,124 +105,123 @@ const OrderGeneratePage = () => {
     return Math.max(0, subtotal - discountAmount);
   };
 
-  const handlePayNow = () => {
-    if (!validateForm()) {
-      toast.error('Please fill in all fields');
-      return;
-    }
+  type Quote = { itemsPrice: number; discountAmount: number; totalPrice: number; version: string };
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [orderId, setOrderId] = useState<string | null>(null);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const attempt = useRef<{ cart: string; key: string } | null>(null);
+  const attemptStorageKey = 'axion-checkout-attempt';
+  const requestInProgress = useRef(false);
 
-    // GA4: track begin_checkout (checkout funnel start)
-    trackBeginCheckout('PKR', getFinalTotal(), cartItems.map(item => ({
-      item_id: item._id,
-      item_name: item.name,
-      price: item.price,
+  const cartRequest = () => ({
+    orderItems: cartItems.map((item) => ({
+      product: item._id,
       quantity: item.quantity,
-    })));
-
-    setShowPaymentDialog(true);
-  };
-
-  const handlePaymentConfirm = async () => {
-    const orderData = {
-      user: user?.id || null,
-      orderItems: cartItems.map((item) => ({
-        product: item._id,
-        name: item.name,
-        qty: item.quantity,
-        quantity: item.quantity,
-        price: item.price,
-        color: item.color || '',
-        size: item.size || 'Standard',
-        image: item.image,
-        variants: item.variants || [],
-        saleName: item.saleName || undefined,
-        salePercent: typeof item.salePercent === 'number' ? item.salePercent : undefined,
+      variants: item.variants?.map((variant) => ({
+        variantName: variant.variantName,
+        optionValue: variant.optionValue,
+        subVariants: variant.subVariants?.map((sub) => ({
+          subVariantName: sub.subVariantName,
+          optionValue: sub.optionValue,
+          subSubVariants: sub.subSubVariants?.map((leaf) => ({
+            subSubVariantName: leaf.subSubVariantName,
+            optionValue: leaf.optionValue,
+          })),
+        })),
       })),
-      shippingAddress: {
-        fullName: customerDetails.name,
-        address: customerDetails.address,
-        city: customerDetails.city,
-        postalCode: customerDetails.postalCode,
-        phone: customerDetails.phone,
-      },
-      paymentMethod: paymentMethod === 'easypaisa' ? 'easypaisa' : 'Bank Transfer',
-      itemsPrice: getTotalPrice(),
-      discountAmount: discountAmount,
-      couponCode: appliedCoupon?.coupon?.code || null,
-      couponId: appliedCoupon?.coupon?._id || null,
-      shippingPrice: 0,
-      taxPrice: 0,
-      totalPrice: getFinalTotal(),
-      customerEmail: customerDetails.email,
-      isPaid: true,
-      paidAt: new Date().toISOString(),
-    };
+      addons: item.addons,
+    })),
+    couponCode: appliedCoupon?.coupon?.code,
+  });
 
-    // Capture values before clearCart() wipes them
-    const finalTotal = getFinalTotal();
-    const itemsSnapshot = cartItems.map(item => ({
-      item_id: item._id,
-      item_name: item.name,
-      price: item.price,
-      quantity: item.quantity,
-    }));
-
-    const orderPromise = fetch('/api/orders', {
+  async function submitCheckout(payload: object) {
+    const response = await fetch('/api/orders', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(orderData),
-    }).then(async (response) => {
-      const result = await response.json();
-      if (!result.success) {
-        throw new Error(result.details || result.error || 'Failed to place order');
-      }
-      return result;
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
     });
+    return response.json();
+  }
 
-    toast.promise(orderPromise, {
-      loading: 'Processing your order...',
-      success: async (result) => {
-        // Mark coupon as used if one was applied
-        if (appliedCoupon?.coupon?._id) {
-          try {
-            await fetch('/api/coupons/use', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ couponId: appliedCoupon.coupon._id })
-            });
-          } catch (error) {
-            console.error('Failed to mark coupon as used:', error);
-          }
+  async function handlePayNow() {
+    if (!validateForm() || requestInProgress.current) return;
+    requestInProgress.current = true;
+    setCheckoutBusy(true);
+    try {
+      const cart = cartRequest();
+      const result = await submitCheckout({ ...cart, quoteOnly: true });
+      if (!result.success) throw new Error(result.error);
+      const signature = JSON.stringify(cart);
+      if (attempt.current?.cart !== signature) {
+        const cached = sessionStorage.getItem(attemptStorageKey);
+        let saved: { cart: string; key: string } | undefined;
+        try {
+          saved = cached ? JSON.parse(cached) : undefined;
+        } catch {
+          sessionStorage.removeItem(attemptStorageKey);
         }
-        
-        clearCart();
-        setShowPaymentDialog(false);
+        attempt.current = saved?.cart === signature && typeof saved.key === 'string'
+          ? saved
+          : { cart: signature, key: crypto.randomUUID() };
+        sessionStorage.setItem(attemptStorageKey, JSON.stringify(attempt.current));
+      }
+      setQuote(result.quote);
+      setOrderNumber(null);
+      setOrderId(null);
+      setShowPaymentDialog(true);
+      trackBeginCheckout('PKR', result.quote.totalPrice, cartItems.map(item => ({
+        item_id: item._id,
+        item_name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+      })));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not get current prices.');
+    } finally {
+      setCheckoutBusy(false);
+      requestInProgress.current = false;
+    }
+  }
 
-        // GA4: track purchase with order ID from API response
-        trackPurchase(
-          result?.data?.orderId || result?.data?._id || 'unknown',
-          finalTotal,
-          'PKR',
-          itemsSnapshot,
-        );
+  async function handlePaymentConfirm() {
+    if (!quote || !attempt.current || requestInProgress.current) return;
+    requestInProgress.current = true;
+    setCheckoutBusy(true);
+    try {
+      const result = await submitCheckout({
+        ...cartRequest(),
+        checkoutKey: attempt.current.key,
+        shippingAddress: customerDetails,
+        paymentMethod: paymentMethod === 'easypaisa' ? 'easypaisa' : 'Bank Transfer',
+        quoteVersion: quote.version,
+      });
+      if (result.quote) setQuote(result.quote);
+      if (!result.success) throw new Error(result.error);
 
-        return 'Order placed successfully!';
-      },
-      error: (error) => {
-        setShowPaymentDialog(false);
-        return `Failed to place order: ${error.message}`;
-      },
-    });
-  };
+      invalidateProfileOrders(user?.id);
+      setOrderNumber(result.data.orderId);
+      setOrderId(result.data._id);
+      setPaymentMethod(result.data.paymentMethod === 'easypaisa' ? 'easypaisa' : 'bank');
+      setQuote({ ...quote, totalPrice: result.data.totalPrice });
+      attempt.current = null;
+      sessionStorage.removeItem(attemptStorageKey);
+      clearCart();
+      toast.success('Order placed. Follow the payment instructions.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not place the order.');
+    } finally {
+      setCheckoutBusy(false);
+      requestInProgress.current = false;
+    }
+  }
 
   // Show loading while checking authentication
   if (!user) {
     return <Loading />;
   }
 
-  if (cartItems.length === 0) {
+  if (cartItems.length === 0 && !showPaymentDialog) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -252,7 +254,7 @@ const OrderGeneratePage = () => {
                   name="name"
                   value={customerDetails.name}
                   onChange={handleInputChange}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                   placeholder="Enter your full name"
                 />
               </div>
@@ -264,7 +266,7 @@ const OrderGeneratePage = () => {
                   name="email"
                   value={customerDetails.email}
                   onChange={handleInputChange}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                   placeholder="Enter your email"
                 />
               </div>
@@ -276,7 +278,7 @@ const OrderGeneratePage = () => {
                   name="phone"
                   value={customerDetails.phone}
                   onChange={handleInputChange}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                   placeholder="Enter your phone number"
                 />
               </div>
@@ -288,7 +290,7 @@ const OrderGeneratePage = () => {
                   value={customerDetails.address}
                   onChange={handleInputChange}
                   rows={3}
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                   placeholder="Enter your complete address"
                 />
               </div>
@@ -301,7 +303,7 @@ const OrderGeneratePage = () => {
                     name="city"
                     value={customerDetails.city}
                     onChange={handleInputChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                     placeholder="City"
                   />
                 </div>
@@ -313,7 +315,7 @@ const OrderGeneratePage = () => {
                     name="postalCode"
                     value={customerDetails.postalCode}
                     onChange={handleInputChange}
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent"
                     placeholder="Postal Code"
                   />
                 </div>
@@ -338,7 +340,7 @@ const OrderGeneratePage = () => {
                     height={60}
                     className="rounded-lg object-cover"
                   />
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1 self-stretch">
                     <h3 className="font-medium text-sm line-clamp-2">{item.name}</h3>
                     <div className="text-sm text-gray-600 space-y-1">
                       {/* Show sale info (if applied) */}
@@ -353,153 +355,7 @@ const OrderGeneratePage = () => {
 
                       {/* Enhanced variant and addon details */}
                       <div className="mt-2">
-                        {/* Enhanced variants with sub and subsub variants - Order page style */}
-                        {item.variants && item.variants.length > 0 && (
-                          <div className="space-y-2 border rounded-2xl p-2 border-l-gray-700 border-l-4 mb-2">
-                            {item.variants.map((variant, idx) => (
-                              <div key={idx} className="py-2">
-                                {/* Main Variant */}
-                                <div className="flex flex-wrap items-center gap-2 mb-2">
-                                  <span className="text-sm font-medium  text-gray-600">
-                                    {variant.variantName}:
-                                  </span>
-                                  <span className="text-sm font-semibold text-white p-1 rounded-md bg-gray-700">
-                                    {variant.optionValue}
-                                  </span>
-                                  {typeof variant.optionDetails?.priceModifier === 'number' &&
-                                    variant.optionDetails.priceModifier !== 0 && (
-                                      <span className="text-xs text-gray-600">
-                                        (
-                                        {(variant.optionDetails?.priceModifier ?? 0) > 0 ? '+' : ''}
-                                        Rs.{Math.abs(variant.optionDetails?.priceModifier)})
-                                      </span>
-                                    )}
-                                  {variant.optionDetails?.sku && (
-                                    <span className="text-xs text-gray-500">
-                                      • SKU: {variant.optionDetails.sku}
-                                    </span>
-                                  )}
-                                </div>
-
-                                {/* Custom Properties */}
-                                {variant.optionDetails?.customProperties &&
-                                  Object.keys(variant.optionDetails.customProperties).length >
-                                  0 && (
-                                    <div className="flex flex-wrap gap-2 mb-2">
-                                      {Object.entries(variant.optionDetails.customProperties).map(
-                                        ([key, value]: [string, unknown]) => (
-                                          <div
-                                            key={key}
-                                            className="bg-white px-2 py-1 rounded border border-gray-300 text-xs"
-                                          >
-                                            <span className="font-medium text-gray-700">
-                                              {key.replace(/_/g, ' ')}:
-                                            </span>{' '}
-                                            <span className="text-gray-600">
-                                              {typeof value === 'string'
-                                                ? value
-                                                : JSON.stringify(value)}
-                                            </span>
-                                          </div>
-                                        ),
-                                      )}
-                                    </div>
-                                  )}
-
-                                {/* Sub-variants */}
-                                {variant.subVariants && variant.subVariants.length > 0 && (
-                                  <div className="mt-2 ml-4 space-y-2">
-                                    {variant.subVariants.map((subVariant, subIdx) => (
-                                      <div
-                                        key={subIdx}
-                                        className="bg-white rounded-lg p-2 border border-gray-300 border-l-4 border-l-gray-600"
-                                      >
-                                        <div className="flex flex-wrap items-center gap-2 mb-1">
-                                          <span className="text-xs font-semibold text-gray-700 uppercase">
-                                            {subVariant.subVariantName}:
-                                          </span>
-                                          <span className="bg-gray-700 text-white px-2 py-0.5 rounded text-sm font-medium">
-                                            {subVariant.optionValue}
-                                          </span>
-                                          {typeof subVariant.optionDetails?.priceModifier ===
-                                            'number' &&
-                                            subVariant.optionDetails.priceModifier !== 0 && (
-                                              <span
-                                                className={`px-2 py-0.5 rounded text-xs font-semibold ${(subVariant.optionDetails?.priceModifier ?? 0) > 0
-                                                  ? 'bg-orange-100 text-orange-700'
-                                                  : 'bg-cyan-100 text-cyan-700'
-                                                  }`}
-                                              >
-                                                {(subVariant.optionDetails?.priceModifier ?? 0) > 0
-                                                  ? '+'
-                                                  : ''}
-                                                Rs.
-                                                {Math.abs(subVariant.optionDetails?.priceModifier)}
-                                              </span>
-                                            )}
-                                          {subVariant.optionDetails?.sku && (
-                                            <span className="text-xs text-gray-500 bg-gray-50 px-2 py-0.5 rounded border border-gray-300">
-                                              SKU: {subVariant.optionDetails.sku}
-                                            </span>
-                                          )}
-                                        </div>
-
-                                        {/* Sub-sub-variants */}
-                                        {subVariant.subSubVariants &&
-                                          subVariant.subSubVariants.length > 0 && (
-                                            <div className="mt-2 ml-4 space-y-1">
-                                              {subVariant.subSubVariants.map(
-                                                (subSubVariant, subSubIdx) => (
-                                                  <div
-                                                    key={subSubIdx}
-                                                    className="bg-gray-50 rounded px-2 py-1 border border-gray-300 border-l-2 border-l-gray-500 flex flex-wrap items-center gap-2"
-                                                  >
-                                                    <span className="text-xs font-semibold text-gray-700">
-                                                      {subSubVariant.subSubVariantName}:
-                                                    </span>
-                                                    <span className="bg-gray-600 text-white px-2 py-0.5 rounded text-xs font-medium">
-                                                      {subSubVariant.optionValue}
-                                                    </span>
-                                                    {typeof subSubVariant.optionDetails
-                                                      ?.priceModifier === 'number' &&
-                                                      subSubVariant.optionDetails.priceModifier !==
-                                                      0 && (
-                                                        <span
-                                                          className={`px-1.5 py-0.5 rounded text-xs font-semibold ${(subSubVariant.optionDetails
-                                                            ?.priceModifier ?? 0) > 0
-                                                            ? 'bg-pink-100 text-pink-700'
-                                                            : 'bg-teal-100 text-teal-700'
-                                                            }`}
-                                                        >
-                                                          {(subSubVariant.optionDetails
-                                                            ?.priceModifier ?? 0) > 0
-                                                            ? '+'
-                                                            : ''}
-                                                          Rs.
-                                                          {Math.abs(
-                                                            subSubVariant.optionDetails
-                                                              ?.priceModifier,
-                                                          )}
-                                                        </span>
-                                                      )}
-                                                    {subSubVariant.optionDetails?.sku && (
-                                                      <span className="text-xs text-gray-500 bg-white px-1.5 py-0.5 rounded">
-                                                        SKU: {subSubVariant.optionDetails.sku}
-                                                      </span>
-                                                    )}
-                                                  </div>
-                                                ),
-                                              )}
-                                            </div>
-                                          )}
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                        <OrderItemVariants variants={item.variants} />
 
                         {/* Add-ons */}
                         {item.addons && item.addons.length > 0 && (
@@ -568,21 +424,21 @@ const OrderGeneratePage = () => {
             <Button
               onClick={handlePayNow}
               className="w-full mt-6 bg-[var(--color-logo)] text-white hover:bg-(--color-logo)/90 py-3"
-              disabled={!validateForm()}
+              disabled={!validateForm() || checkoutBusy}
             >
-              Pay Now
+              Review Order
             </Button>
           </div>
         </div>
 
         {/* Payment Dialog */}
         <ScrollArea className="h-[30vh] z-[100000] relative">
-          <Dialog open={showPaymentDialog} onOpenChange={setShowPaymentDialog}>
+          <Dialog open={showPaymentDialog} onOpenChange={(open) => { if (!checkoutBusy) setShowPaymentDialog(open); }}>
             <DialogContent className="max-w-md">
               <DialogHeader>
-                <DialogTitle>Choose Payment Method</DialogTitle>
+                <DialogTitle>{orderNumber ? `Pay order ${orderNumber}` : 'Review your order'}</DialogTitle>
                 <DialogDescription>
-                  Select a method and follow the instructions below.
+                  {orderNumber ? 'Send payment for the total shown below.' : 'Review the total and select a payment method.'}
                 </DialogDescription>
               </DialogHeader>
 
@@ -591,6 +447,7 @@ const OrderGeneratePage = () => {
                 <label className="text-sm font-medium">Payment Method</label>
                 <Select
                   value={paymentMethod}
+                  disabled={Boolean(orderNumber) || checkoutBusy}
                   onValueChange={(v: 'easypaisa' | 'bank') => setPaymentMethod(v)}
                 >
                   <SelectTrigger className="w-full">
@@ -604,7 +461,7 @@ const OrderGeneratePage = () => {
               </div>
 
               {/* Method Details */}
-              {paymentMethod === 'easypaisa' ? (
+              {orderNumber && (paymentMethod === 'easypaisa' ? (
                 <div className="mt-4 p-4 border border-gray-200 rounded-lg bg-gray-50">
                   <h3 className="font-semibold text-gray-900 mb-2">EasyPaisa Details</h3>
                   <div className="text-sm text-gray-700 space-y-1">
@@ -637,57 +494,64 @@ const OrderGeneratePage = () => {
                     </p>
                   </div>
                 </div>
-              )}
+              ))}
 
               {/* Total */}
               <div className="mt-4 p-4 border border-gray-300 rounded-lg bg-white">
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="text-gray-700">Subtotal:</span>
-                    <span className="text-gray-900">Rs. {getTotalPrice().toLocaleString()}</span>
+                    <span className="text-gray-900">Rs. {(quote?.itemsPrice ?? 0).toLocaleString()}</span>
                   </div>
                   
-                  {appliedCoupon && discountAmount > 0 && (
+                  {Boolean(quote?.discountAmount) && (
                     <div className="flex justify-between items-center text-green-600">
-                      <span>Discount ({appliedCoupon.coupon.code}):</span>
-                      <span>-Rs. {discountAmount.toLocaleString()}</span>
+                      <span>Discount:</span>
+                      <span>-Rs. {(quote?.discountAmount ?? 0).toLocaleString()}</span>
                     </div>
                   )}
                   
                   <div className="flex justify-between items-center border-t pt-2">
                     <span className="font-semibold text-gray-900">Total Amount</span>
                     <span className="text-lg font-bold text-gray-900">
-                      Rs. {getFinalTotal().toLocaleString()}
+                      Rs. {(quote?.totalPrice ?? 0).toLocaleString()}
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* WhatsApp Confirmation Message */}
-              <div className="mt-4 p-4 border border-gray-200 rounded-lg bg-gray-50">
+              {orderNumber && <div className="mt-4 p-4 border border-gray-200 rounded-lg bg-gray-50">
                 <p className="text-sm text-gray-700 leading-relaxed">
                   <span className="font-medium">Important:</span> We will confirm your order after
                   you send the receipt of payment to our WhatsApp number which is{' '}
                   <span className="font-semibold">{process.env.NEXT_PUBLIC_WHATSAPP}</span>
                 </p>
-              </div>
+              </div>}
 
-              {/* Actions */}
+              {orderId && (
+                <Button onClick={() => router.push(`/order/${orderId}`)} className="w-full" variant="brand">
+                  View Order
+                </Button>
+              )}
+              {!orderNumber && (
               <div className="flex gap-3 mt-6">
                 <Button
                   variant="outline"
                   onClick={() => setShowPaymentDialog(false)}
+                  disabled={checkoutBusy}
                   className="flex-1"
                 >
                   Cancel
                 </Button>
                 <Button
                   onClick={handlePaymentConfirm}
+                  disabled={checkoutBusy}
                   className="flex-1 bg-(--color-logo) hover:bg-(--color-logo)/90"
                 >
-                  I Have Paid
+                  Place Order
                 </Button>
               </div>
+              )}
             </DialogContent>
           </Dialog>
         </ScrollArea>

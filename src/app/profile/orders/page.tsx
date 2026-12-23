@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -17,139 +18,17 @@ import { Star, Search } from 'lucide-react';
 import Loading from '@/loading';
 import Link from 'next/link';
 
-interface OrderListItem {
-  id: string;
-  orderId: string;
-  name: string;
-  status: string;
-  date: string;
-  price: string;
-  rating: number;
-  images: string[];
-}
+import { useAuth } from '@/contexts/AuthContext';
+import { useProfileOrders } from '@/hooks/useProfileOrders';
 
 export default function OrderHistoryPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [orderData, setOrderData] = useState<OrderListItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user, loading: authLoading } = useAuth();
+  const { orders: orderData, loading, failed, retry } = useProfileOrders(user?.id);
 
   const itemsPerPage = 10;
-  type ApiOrderItem = {
-    name: string;
-    image: string;
-    price: number;
-    qty: number;
-  };
-
-  // Fetch orders
-  useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        const userData = localStorage.getItem('userData');
-        if (!userData) {
-          console.warn('No user data found in localStorage');
-          setLoading(false);
-          return;
-        }
-
-        const user = JSON.parse(userData);
-        if (!user.id) {
-          console.warn('No user ID found in userData');
-          setLoading(false);
-          return;
-        }
-
-        // Add retry logic for failed requests
-        let retries = 3;
-        let response;
-        
-        while (retries > 0) {
-          try {
-            response = await fetch(`/api/orders?userId=${user.id}`, {
-              method: 'GET',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              // Add timeout
-              signal: AbortSignal.timeout(15000), // 15 second timeout
-            });
-            
-            if (response.ok) break;
-            
-            // If response is not ok, throw error to trigger retry
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-          } catch (error) {
-            retries--;
-            console.warn(`Order fetch attempt failed, ${retries} retries left:`, error);
-            
-            if (retries === 0) throw error;
-            
-            // Wait before retry (exponential backoff)
-            await new Promise(resolve => setTimeout(resolve, 2000 * (4 - retries)));
-          }
-        }
-
-        if (response && response.ok) {
-          const result = await response.json();
-          console.log('Orders API response:', result);
-          
-          if (result.success && Array.isArray(result.data)) {
-            const orders = result.data;
-            type ApiOrder = {
-              id?: string;
-              _id?: string;
-              orderId?: string;
-              items?: Array<{ name?: string; image?: string }>;
-              status?: string;
-              images: string[];
-              orderItems: ApiOrderItem[];
-              createdAt: string;
-              total?: number;
-              totalPrice: number;
-              isCancelled: boolean;
-              isDelivered: boolean;
-            };
-
-            setOrderData(
-              orders.map(
-                (order: ApiOrder): OrderListItem => ({
-                  id: order._id || '',
-                  orderId: order.orderId || `ORD_${order._id?.slice(-8).toUpperCase() || ''}`,
-                  name: order.orderItems?.[0]?.name || 'Order Items',
-                  status: order.isCancelled
-                    ? 'Cancelled'
-                    : order.isDelivered
-                      ? 'Delivered'
-                      : 'In Progress',
-                  date: new Date(order.createdAt).toLocaleDateString(),
-                  price: `Rs. ${order.totalPrice?.toLocaleString() || '0'}`,
-                  rating: 5,
-                  images: order.orderItems?.map((item: ApiOrderItem) => item.image).filter(Boolean) || [],
-                }),
-              ),
-            );
-          } else {
-            console.warn('Invalid API response format:', result);
-            setOrderData([]);
-          }
-        } else {
-          throw new Error('Failed to fetch orders after retries');
-        }
-      } catch (error) {
-        console.error('Error fetching orders:', error);
-        setOrderData([]); // Set empty array on error
-        
-        // You could add a toast notification here if you have a toast system
-        // toast.error('Failed to load orders. Please refresh the page.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchOrders();
-  }, []);
 
   // Filter orders based on status, date, and search
   const filteredOrders = orderData.filter((order) => {
@@ -170,8 +49,8 @@ export default function OrderHistoryPage() {
     switch (status.toLowerCase()) {
       case 'delivered':
         return 'bg-green-100 text-green-800';
-      case 'in progress':
-        return 'bg-blue-100 text-blue-800';
+      case 'processing':
+        return 'bg-brand-soft text-brand-ink';
       case 'cancelled':
         return 'bg-red-100 text-red-800';
       default:
@@ -206,7 +85,8 @@ export default function OrderHistoryPage() {
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="delivered">Delivered</SelectItem>
-              <SelectItem value="in progress">In Progress</SelectItem>
+              <SelectItem value="processing">Processing</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
               <SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
@@ -225,10 +105,12 @@ export default function OrderHistoryPage() {
         </div>
 
         {/* Orders List */}
-        {loading ? (
+        {authLoading || loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loading/>
+            <Loading sizeFactor={0.4} label="Loading orders" />
           </div>
+        ) : failed ? (
+          <Button variant="outline" onClick={retry}>Retry loading orders</Button>
         ) : paginatedOrders.length > 0 ? (
           <div>
             {paginatedOrders.map((order) => (
@@ -263,12 +145,12 @@ export default function OrderHistoryPage() {
                         <p className="text-gray-600">{order.name}</p>
                         <p className="text-sm text-gray-500">{order.date}</p>
 
-                        <div className="flex items-center gap-2">{renderStars(order.rating)}</div>
+                        <div className="flex items-center gap-2">{renderStars(5)}</div>
                       </div>
 
                       {/* Price and Actions */}
                       <div className="flex flex-col items-end gap-3">
-                        <span className="text-2xl font-bold text-(--color-logo)">{order.price}</span>
+                        <span className="text-2xl font-bold text-(--color-logo)">{`Rs. ${order.totalPrice.toLocaleString()}`}</span>
                         <span
                           className={`inline-block px-3 py-1 text-sm font-medium rounded-full ${getStatusColor(order.status)}`}
                         >
@@ -298,7 +180,7 @@ export default function OrderHistoryPage() {
             {!searchQuery && statusFilter === 'all' && (
               <Link 
                 href="/products" 
-                className="inline-block bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+                className="inline-block bg-brand text-white px-6 py-2 rounded-lg hover:bg-brand-strong transition-colors"
               >
                 Browse Products
               </Link>

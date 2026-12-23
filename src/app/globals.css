@@ -10,7 +10,7 @@
   /* Dark Gray */
   --color-secondary: #6b7280;
   /* Medium Gray */
-  --color-accent: #3b82f6;
+  --color-accent: var(--color-logo);
   /* Blue */
   --color-background: #ffffff;
   /* White */
@@ -36,18 +36,17 @@
   /* Dark hero/section background */
   --color-warm-white: #F5F3EB;
   /* Warm white foreground */
-  --color-secondary-text: #9CA3AF;
+  --color-secondary-text: #525e70;
   /* Muted secondary text */
   --color-primary-accent: #E1B857;
   /* Golden accent */
   --color-main-text: #0C1E33;
+  --invoice-foreground: #000000;
+  --invoice-secondary: #444444;
+  --invoice-muted: #666666;
   /* Headings and main text */
   --color-golden: #E1B857;
   /* Golden glow */
-
-  /* Font Variables */
-  --font-poppins: var(--font-poppins);
-  --font-inter: var(--font-inter);
 
   --background: var(--color-background);
   --foreground: var(--color-text);
@@ -69,7 +68,7 @@
   --ring: var(--color-accent);
 
   /* Chart and sidebar colors */
-  --chart-1: #3b82f6;
+  --chart-1: var(--color-logo);
   --chart-2: #10b981;
   --chart-3: #f59e0b;
   --chart-4: #ef4444;
@@ -83,10 +82,44 @@
   --sidebar-border: var(--color-border);
   --sidebar-ring: var(--color-accent);
 
+  --color-brand-hover: #005a8a;
+  --brand-ink: #073952;
+  --brand-tint: #f0f7fb;
+  --brand-soft: #e0f0f8;
+  --brand-border: #afd4e8;
+  --color-collection-gradient-end: var(--brand-ink);
+  --color-collection-gradient-mid: var(--color-brand-hover);
+  --color-collection-gradient-start: var(--color-logo);
+  --color-collection-icon: #6ee7b7;
+  --color-editor-table-handle: #adf;
+  --color-focus-accent: var(--color-logo);
+  --color-google-blue: #4285f4;
+  --color-google-green: #34a853;
+  --color-google-red: #ea4335;
+  --color-google-yellow: #fbbc05;
+  --color-sale-label: #6a1b9a;
+  --color-testimonial-gradient-end: var(--color-brand-hover);
+  --color-testimonial-gradient-start: var(--color-logo);
+  --color-testimonial-surface: #ecebe7;
+  --hero-gradient-scrim: color-mix(in srgb, var(--color-black) 12%, transparent);
+  --hero-copy-scrim: color-mix(in srgb, var(--color-black) 15%, transparent);
+  --loading-shadow: color-mix(in srgb, var(--color-black) 90%, transparent);
+  --swatch-highlight: color-mix(in srgb, var(--color-white) 30%, transparent);
+  --swatch-outline: color-mix(in srgb, var(--color-black) 10%, transparent);
+  --swatch-multicolor: linear-gradient(45deg, rgba(255, 80, 80, 0.8) 0%, rgba(255, 120, 0, 0.8) 20%, rgba(80, 255, 120, 0.8) 50%, rgba(80, 120, 255, 0.8) 80%, rgba(150, 80, 255, 0.8) 100%);
+  --editor-selection: var(--brand-soft);
+
+  --catalog-width: 85rem;
   --radius: 0.625rem;
 }
 
 @theme inline {
+  --color-brand: var(--color-logo);
+  --color-brand-strong: var(--color-brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -126,6 +159,40 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+.hero-scrim {
+  background: linear-gradient(to right, var(--hero-gradient-scrim) 40%, transparent 70%);
+}
+
+[data-product-thumbnail][data-selected='true'] {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+@utility catalog-container {
+  width: 100%;
+  max-width: var(--catalog-width);
+  margin-inline: auto;
+  padding-inline: --spacing(4);
+
+  @variant sm {
+    padding-inline: --spacing(6);
+  }
+}
+
+@utility catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: --spacing(4);
+
+  @variant sm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: --spacing(6);
+  }
+
+  @variant lg {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 body {
   font-family: var(--font-inter), Arial, Helvetica, sans-serif;
 }
@@ -149,48 +216,39 @@ h6 {
   }
 }
 
-/* Custom Text Selection */
 ::selection {
-  background-color: var(--color-accent);
-  color: #ffffff;
+  background-color: var(--color-logo);
+  color: white;
   text-shadow: none;
 }
 
-::-moz-selection {
-  background-color: var(--color-accent);
-  color: #ffffff;
-  text-shadow: none;
-}
-
-/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--color-surface);
-  border-radius: 4px;
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-secondary);
-  border-radius: 4px;
-  transition: background 0.2s ease;
+  background: var(--color-logo);
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-primary);
+  background: var(--color-brand-hover);
 }
 
-::-webkit-scrollbar-corner {
-  background: var(--color-surface);
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-logo) transparent;
+  }
 }
 
-/* Firefox Scrollbar */
 html {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-secondary) var(--color-surface);
   overflow-x: hidden;
   max-width: 100vw;
 }
@@ -199,11 +257,6 @@ body {
   background-color: var(--background);
   overflow-x: hidden;
   max-width: 100vw;
-}
-
-/* Smooth Scrolling */
-html {
-  scroll-behavior: smooth;
 }
 
 Button {
@@ -323,4 +376,9 @@ select:focus {
   background-color: transparent;
   padding: 0;
   color: inherit;
+}
+
+/* Keep the footer below the viewport while server route content streams. */
+.site-shell:has([data-route-loading]) > footer {
+  display: none;
 }

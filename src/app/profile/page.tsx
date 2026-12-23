@@ -1,6 +1,5 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { redirect } from 'next/navigation';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -10,142 +9,15 @@ import useWishlist from '@/contexts/WishlistContext';
 import Loading from '@/loading';
 import PageHeader from '@/components/PageHeader';
 
-interface UserData {
-  id?: string;
-  name?: string;
-  email?: string;
-  isOrderAdmin?: boolean;
-  avatar?: string;
-  address?: string;
-  image?: string;
-  phone?: string;
-  isAdmin?: boolean;
-}
+import { useAuth } from '@/contexts/AuthContext';
+import { useProfileOrders } from '@/hooks/useProfileOrders';
 
 export default function ProfilePage() {
-  const [userData, setUserData] = useState<UserData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  // no tabs; single page layout
-  const [orderHistory, setOrderHistory] = useState<
-    Array<{ id: string; orderId: string; name: string; status: string; image: string; date: string }>
-  >([]);
-  const [loadingOrders, setLoadingOrders] = useState(false);
+  const { user: userData, loading: isLoading } = useAuth();
   const { wishlistItems } = useWishlist();
-
-  useEffect(() => {
-    // Get user data from localStorage
-    const storedUserData = localStorage.getItem('userData');
-    const uploadedAvatarUrl = localStorage.getItem('uploadedAvatarUrl');
-
-    if (storedUserData) {
-      try {
-        const parsedUserData = JSON.parse(storedUserData);
-        // Use uploaded avatar URL if available, otherwise use stored avatar
-        if (uploadedAvatarUrl) {
-          parsedUserData.avatar = uploadedAvatarUrl;
-        }
-        setUserData(parsedUserData);
-      } catch (error) {
-        console.error('Error parsing user data from localStorage:', error);
-        redirect('/login');
-      }
-    } else {
-      // No user data in localStorage, redirect to login
-      redirect('/login');
-    }
-
-    setIsLoading(false);
-  }, []);
-
-  // Fetch user orders
-  useEffect(() => {
-    const fetchOrders = async () => {
-      if (!userData?.id) return;
-
-      setLoadingOrders(true);
-      try {
-        // Add retry logic for failed requests
-        let retries = 3;
-        let response;
-        
-        while (retries > 0) {
-          try {
-            response = await fetch(`/api/orders?userId=${userData.id}`, {
-              method: 'GET',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              // Add timeout
-              signal: AbortSignal.timeout(15000), // 15 second timeout
-            });
-            
-            if (response.ok) break;
-            
-            // If response is not ok, throw error to trigger retry
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-          } catch (error) {
-            retries--;
-            console.warn(`Order fetch attempt failed, ${retries} retries left:`, error);
-            
-            if (retries === 0) throw error;
-            
-            // Wait before retry (exponential backoff)
-            await new Promise(resolve => setTimeout(resolve, 2000 * (4 - retries)));
-          }
-        }
-
-        if (response && response.ok) {
-          const result = await response.json();
-          console.log('Orders API response:', result);
-          
-          if (result.success && Array.isArray(result.data)) {
-            const orders = result.data;
-            type ApiOrder = {
-              _id?: string;
-              orderId?: string;
-              orderItems?: Array<{ name?: string; image?: string }>;
-              isDelivered?: boolean;
-              isCancelled?: boolean;
-              isPaid?: boolean;
-              createdAt: string;
-            };
-            
-            setOrderHistory(
-              orders.map((order: ApiOrder, index: number) => ({
-                id: order._id || `order-${index}`,
-                orderId: order.orderId || `ORD_${order._id?.slice(-8).toUpperCase() || index}`,
-                name: order.orderItems?.[0]?.name || 'Order Items',
-                status: order.isDelivered
-                  ? 'Delivered'
-                  : order.isCancelled
-                    ? 'Cancelled'
-                    : order.isPaid
-                      ? 'Processing'
-                      : 'Pending',
-                image: order.orderItems?.[0]?.image || '/prodcut-1.jpg',
-                date: new Date(order.createdAt).toLocaleDateString(),
-              })),
-            );
-          } else {
-            console.warn('Invalid API response format:', result);
-            setOrderHistory([]);
-          }
-        } else {
-          throw new Error('Failed to fetch orders after retries');
-        }
-      } catch (error) {
-        console.error('Error fetching orders:', error);
-        setOrderHistory([]); // Set empty array on error
-        
-        // You could add a toast notification here if you have a toast system
-        // toast.error('Failed to load orders. Please refresh the page.');
-      } finally {
-        setLoadingOrders(false);
-      }
-    };
-
-    fetchOrders();
-  }, [userData?.id]);
+  const { orders: orderHistory, loading: loadingOrders, failed, retry } = useProfileOrders(
+    userData?.isAdmin ? undefined : userData?.id,
+  );
 
   if (isLoading) {
     return <Loading />;
@@ -233,8 +105,10 @@ export default function ProfilePage() {
                   <div className="space-y-4">
                     {loadingOrders ? (
                       <div className="flex items-center justify-center py-4">
-                        <Loading />
+                        <Loading sizeFactor={0.3} label="Loading recent orders" />
                       </div>
+                    ) : failed ? (
+                      <Button variant="outline" onClick={retry}>Retry loading orders</Button>
                     ) : orderHistory.length > 0 ? (
                       orderHistory.slice(0, 3).map((o) => (
                         <Link href={`/order/${o.id}`} key={o.id}>
@@ -242,7 +116,7 @@ export default function ProfilePage() {
                             <div className="flex items-center gap-3">
                               <div className="w-12 h-12 rounded-md overflow-hidden bg-gray-100">
                                 <Image
-                                  src={o.image}
+                                  src={o.images[0] || '/prodcut-1.jpg'}
                                   alt={o.name}
                                   width={48}
                                   height={48}
@@ -262,7 +136,7 @@ export default function ProfilePage() {
                             </div>
                             <div className="text-right">
                               <div
-                                className={`text-xs font-medium ${o.status === 'Delivered' ? 'text-green-600' : o.status === 'Processing' ? 'text-amber-600' : 'text-blue-600'}`}
+                                className={`text-xs font-medium ${o.status === 'Delivered' ? 'text-green-600' : o.status === 'Processing' ? 'text-amber-600' : 'text-brand'}`}
                               >
                                 {o.status}
                               </div>
@@ -276,7 +150,7 @@ export default function ProfilePage() {
                         <div className="text-sm text-gray-500 mb-2">No orders yet</div>
                         <Link 
                           href="/products" 
-                          className="text-xs text-blue-600 hover:underline"
+                          className="text-xs text-brand hover:underline"
                         >
                           Start shopping
                         </Link>
@@ -327,10 +201,10 @@ export default function ProfilePage() {
                   <div className="space-y-3">
                     <Link
                       href="/dashboard"
-                      className="block p-4 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition-colors"
+                      className="block p-4 bg-brand-tint hover:bg-brand-soft rounded-lg border border-brand-border transition-colors"
                     >
-                      <div className="font-medium text-blue-900">Go to Dashboard</div>
-                      <div className="text-sm text-blue-700">Manage orders, products, and more</div>
+                      <div className="font-medium text-brand-ink">Go to Dashboard</div>
+                      <div className="text-sm text-brand-strong">Manage orders, products, and more</div>
                     </Link>
                   </div>
                 </div>

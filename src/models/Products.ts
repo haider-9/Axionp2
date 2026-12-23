@@ -154,7 +154,7 @@ const productSchema = new mongoose.Schema<ProductDocument>(
     video: { type: String }, // Cloudinary video URL
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category' },
     subcategories: [{ type: String }],
-    // Removed base stock - now handled at variant level
+    stock: { type: Number, min: 0 }, // Inventory for products without variant selections
     featured: { type: Boolean, default: false },
     rating: { type: Number, default: 0 },
     numReviews: { type: Number, default: 0 },

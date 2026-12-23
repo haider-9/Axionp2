@@ -225,6 +225,7 @@ export interface OrderItem {
   color: string;
   shippingPrice: number;
   size: string;
+  addons?: Array<{ addonName: string; optionLabel: string; quantity: number }>;
   variants?: Array<{
     variantName: string;
     optionValue: string;

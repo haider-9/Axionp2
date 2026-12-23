@@ -55,6 +55,7 @@ interface Product {
   name: string;
   slug: string;
   price: number; // Base price
+  stock?: number;
   images: string[];
   variants?: Variant[];
 }
@@ -88,7 +89,7 @@ export function getLeafVariantCombinations(product: Product): LeafVariantCombina
         name: product.name,
         sku: product.slug.toUpperCase().replace(/-/g, '_'),
         price: product.price,
-        stock: 0, // No stock tracking without variants
+        stock: product.stock ?? 0,
         image: product.images[0] || '',
         attributes: [],
       },

@@ -1,0 +1,1277 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  MessageCircle,
+  Phone,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Marquee, MarqueeContent, MarqueeItem } from '@/components/ui/marquee';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { cn } from '@/lib/utils';
+import { getSiteUrl } from '@/lib/sitemap';
+import { services as defaultServices, type ServiceItem } from '@/lib/services';
+
+const siteUrl = getSiteUrl();
+const servicesUrl = `${siteUrl}/services`;
+
+const projectTypes = [
+  'Residential',
+  'Commercial',
+  'Hospitality',
+  'Architectural',
+  'Entertainment',
+  'Government & institutional',
+  'Landscape & outdoor',
+  'Industrial & warehouse',
+  'Retail & showrooms',
+  'Healthcare',
+  'Religious buildings',
+];
+
+const whyPoints = [
+  {
+    title: 'Design to installation',
+    description:
+      'One team plans, supplies, and installs your lighting so the finished space matches the drawing.',
+  },
+  {
+    title: 'In-house installation crew',
+    description:
+      'Our own technicians handle wiring, mounting, and testing on site without outsourcing.',
+  },
+  {
+    title: 'Matched product range',
+    description:
+      'We supply the fixtures, drivers, and profiles we install — avoiding compatibility issues.',
+  },
+  {
+    title: '1-year warranty',
+    description:
+      'WhatsApp support, site visits, and replacement of faulty parts during the first year, with optional maintenance afterwards.',
+  },
+];
+
+const quoteProjectTypes = [
+  'Residential',
+  'Commercial',
+  'Hospitality',
+  'Retail & Showrooms',
+  'Industrial & Warehouses',
+  'Architectural',
+  'Entertainment',
+  'Government & institutional',
+  'Landscape & outdoor',
+  'Healthcare',
+  'Religious buildings',
+  'Other',
+];
+
+const primaryTypes = new Set([
+  'Residential',
+  'Commercial',
+  'Hospitality',
+  'Retail & Showrooms',
+  'Industrial & Warehouses',
+]);
+
+const projectTypeImages: Record<string, string> = {
+  Residential: '/Living_Room_Modern1.jpg',
+  Commercial: '/office.webp',
+  Hospitality:
+    'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=70',
+  'Retail & Showrooms':
+    'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=800&q=70',
+  'Industrial & Warehouses':
+    'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=70',
+  Architectural:
+    'https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=800&q=70',
+  Entertainment:
+    'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=800&q=70',
+  'Government & institutional': '/nab-academy.jpg',
+  'Landscape & outdoor': '/landscapping.webp',
+  Healthcare:
+    'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=800&q=70',
+  'Religious buildings':
+    'https://images.unsplash.com/photo-1548625149-fc4a29cf7092?auto=format&fit=crop&w=800&q=70',
+  Other:
+    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=70',
+};
+
+const requirements = [
+  'MEP Design & Material Planning',
+  'Electrical Installation',
+  'Facade & Outdoor Lighting',
+  'Indoor, Linear Profile & Staircase Lighting',
+  'Stretch Fabric & Fiber Optic',
+  'Maintenance, Custom or Not Sure',
+  'Other',
+];
+
+const requirementImages: Record<string, string> = {
+  'MEP Design & Material Planning':
+    'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=70',
+  'Electrical Installation':
+    'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=800&q=70',
+  'Facade & Outdoor Lighting':
+    'https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=800&q=70',
+  'Indoor, Linear Profile & Staircase Lighting': '/Living_Room_Modern1.jpg',
+  'Stretch Fabric & Fiber Optic':
+    'https://images.unsplash.com/photo-1516455590571-18256e5bb9ff?auto=format&fit=crop&w=800&q=70',
+  'Maintenance, Custom or Not Sure':
+    'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=800&q=70',
+  Other:
+    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=70',
+};
+
+const stages = ['New Construction', 'Renovation', 'Finished Space', 'Just Planning', 'Other'];
+
+const stageImages: Record<string, string> = {
+  'New Construction':
+    'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=70',
+  Renovation:
+    'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=800&q=70',
+  'Finished Space': '/Living_Room_Modern1.jpg',
+  'Just Planning':
+    'https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=800&q=70',
+  Other:
+    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=70',
+};
+const cities = [
+  'Islamabad',
+  'Rawalpindi',
+  'Lahore',
+  'Karachi',
+  'Peshawar',
+  'Faisalabad',
+  'Multan',
+  'Other',
+];
+
+const wizardSteps: { id: Step; label: string }[] = [
+  { id: 1, label: 'Project' },
+  { id: 2, label: 'Scope' },
+  { id: 3, label: 'Stage' },
+  { id: 4, label: 'Contact' },
+  { id: 5, label: 'Review' },
+];
+
+type Step = 1 | 2 | 3 | 4 | 5;
+
+function isValidPhone(value: string) {
+  const p = value.replace(/[\s-]/g, '');
+  return /^(\+92|0092|92|0)3\d{9}$|^\+(?!92)\d{8,15}$/.test(p);
+}
+
+function ImageOptionCard({
+  label,
+  image,
+  selected,
+  onClick,
+  multi = false,
+}: {
+  label: string;
+  image: string;
+  selected: boolean;
+  onClick: () => void;
+  multi?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      aria-label={label}
+      className={cn(
+        'group relative isolate flex min-h-[132px] overflow-hidden rounded-lg border text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:min-h-[148px]',
+        selected
+          ? 'border-brand ring-2 ring-brand ring-offset-1'
+          : 'border-slate-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md',
+      )}
+    >
+      <Image
+        src={image}
+        alt=""
+        fill
+        sizes="(min-width: 1024px) 220px, (min-width: 640px) 33vw, 50vw"
+        className={cn(
+          'object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]',
+          selected ? 'scale-[1.02]' : '',
+        )}
+      />
+      <div
+        aria-hidden
+        className={cn(
+          'absolute inset-0 transition-colors duration-200',
+          selected
+            ? 'bg-gradient-to-t from-brand-ink/85 via-brand-ink/45 to-brand-ink/25'
+            : 'bg-gradient-to-t from-black/75 via-black/35 to-black/15 group-hover:from-black/80 group-hover:via-black/40',
+        )}
+      />
+      <span
+        aria-hidden
+        className={cn(
+          'absolute right-3 top-3 flex h-5 w-5 items-center justify-center border shadow-sm backdrop-blur-sm transition-colors',
+          multi ? 'rounded-[4px]' : 'rounded-full',
+          selected
+            ? 'border-brand bg-brand text-white'
+            : 'border-white/60 bg-black/20 text-transparent group-hover:border-white/90',
+        )}
+      >
+        {selected ? (
+          multi ? (
+            <Check className="h-3 w-3 stroke-[2.5]" />
+          ) : (
+            <span className="h-1.5 w-1.5 rounded-full bg-white" />
+          )
+        ) : null}
+      </span>
+      <span className="relative z-10 flex w-full items-center justify-center p-4 text-center sm:p-5">
+        <span className="text-sm font-semibold leading-snug text-white drop-shadow-sm sm:text-[15px]">
+          {label}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+export default function ServicesPage() {
+  const whatsappNumber =
+    (process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES || '923174411140').replace(/\D/g, '') ||
+    '923174411140';
+  const inquiry = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+    "Hi Axion, I'd like to discuss a lighting service for my project.",
+  )}`;
+
+  const [serviceList, setServiceList] = useState<ServiceItem[]>(defaultServices);
+  const [showAllServices, setShowAllServices] = useState(false);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  const scrollToSlide = (index: number) => {
+    const cards = carouselRef.current?.querySelectorAll<HTMLElement>('[data-carousel-card]');
+    const target = cards?.[index];
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    setActiveSlide(index);
+  };
+
+  const handleCarouselScroll = () => {
+    const el = carouselRef.current;
+    const cards = el?.querySelectorAll<HTMLElement>('[data-carousel-card]');
+    if (!el || !cards?.length) return;
+    const containerLeft = el.getBoundingClientRect().left;
+    const center = el.clientWidth / 2;
+    let nearest = 0;
+    let best = Number.POSITIVE_INFINITY;
+    cards.forEach((card, index) => {
+      const distance = Math.abs(card.getBoundingClientRect().left - containerLeft + card.offsetWidth / 2 - center);
+      if (distance < best) {
+        best = distance;
+        nearest = index;
+      }
+    });
+    setActiveSlide(nearest);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/services')
+      .then((response) => response.json())
+      .then((result) => {
+        if (!cancelled && result?.success && Array.isArray(result.data) && result.data.length > 0) {
+          setServiceList(result.data);
+        }
+      })
+      .catch(() => {
+        // Keep the bundled services as a fallback.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const visibleServices = showAllServices ? serviceList : serviceList.slice(0, 6);
+  const remainingServices = serviceList.length - 6;
+
+  // quote wizard
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [step, setStep] = useState<Step>(1);
+  const [maxVisitedStep, setMaxVisitedStep] = useState<Step>(1);
+  const [showMoreTypes, setShowMoreTypes] = useState(false);
+  const [projectType, setProjectType] = useState('');
+  const [projectTypeOther, setProjectTypeOther] = useState('');
+  const [selectedRequirements, setSelectedRequirements] = useState<string[]>([]);
+  const [requirementOther, setRequirementOther] = useState('');
+  const [stage, setStage] = useState('');
+  const [stageOther, setStageOther] = useState('');
+  const [phone, setPhone] = useState('');
+  const [city, setCity] = useState('');
+  const [cityOther, setCityOther] = useState('');
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [submitMessage, setSubmitMessage] = useState('');
+
+  const visibleTypes = useMemo(() => {
+    if (showMoreTypes) return quoteProjectTypes;
+    return quoteProjectTypes.filter((t) => primaryTypes.has(t) || t === 'Other');
+  }, [showMoreTypes]);
+
+  const fullValue = (value: string, other: string) =>
+    value === 'Other' ? other.trim() || 'Other' : value;
+  const fullList = (values: string[], other: string) =>
+    values.map((v) => (v === 'Other' ? other.trim() || 'Other' : v)).join(', ');
+
+  const canContinue =
+    step === 1
+      ? !!projectType && (projectType !== 'Other' || !!projectTypeOther.trim())
+      : step === 2
+        ? selectedRequirements.length > 0 &&
+          (!selectedRequirements.includes('Other') || !!requirementOther.trim())
+        : step === 3
+          ? !!stage && (stage !== 'Other' || !!stageOther.trim())
+          : step === 4
+            ? !!phone.trim() && (city !== 'Other' || !!cityOther.trim())
+            : true;
+
+  const resetWizard = () => {
+    setStep(1);
+    setMaxVisitedStep(1);
+    setShowMoreTypes(false);
+    setProjectType('');
+    setProjectTypeOther('');
+    setSelectedRequirements([]);
+    setRequirementOther('');
+    setStage('');
+    setStageOther('');
+    setPhone('');
+    setCity('');
+    setCityOther('');
+    setError('');
+    setIsSubmitting(false);
+    setSubmitStatus('idle');
+    setSubmitMessage('');
+  };
+
+  const openWizard = () => {
+    setWizardOpen(true);
+    setError('');
+    setTimeout(() => {
+      document
+        .getElementById('quote-form-panel')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+  };
+
+  const goToStep = (target: Step) => {
+    if (target <= maxVisitedStep) {
+      setError('');
+      setSubmitStatus('idle');
+      setSubmitMessage('');
+      setStep(target);
+    }
+  };
+
+  const toggleRequirement = (value: string) => {
+    setSelectedRequirements((prev) =>
+      prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value],
+    );
+  };
+
+  const goNext = () => {
+    setError('');
+    if (step === 4) {
+      if (!isValidPhone(phone)) {
+        setError('Enter a valid mobile number, for example 0300 1234567.');
+        return;
+      }
+      setStep(5);
+      setMaxVisitedStep(5);
+      return;
+    }
+    if (step < 4) {
+      const next = (step + 1) as Step;
+      setStep(next);
+      setMaxVisitedStep((prev) => (next > prev ? next : prev));
+    }
+  };
+
+  const goBack = () => {
+    setError('');
+    setSubmitStatus('idle');
+    setSubmitMessage('');
+    if (step > 1) setStep((s) => (s - 1) as Step);
+  };
+
+  const handleSubmitQuote = async () => {
+    setSubmitStatus('idle');
+    setSubmitMessage('');
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch('/api/quotation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectType: fullValue(projectType, projectTypeOther),
+          requirements: selectedRequirements.map((req) =>
+            req === 'Other' ? requirementOther.trim() || 'Other' : req,
+          ),
+          stage: fullValue(stage, stageOther),
+          phone: phone.trim(),
+          city: city ? fullValue(city, cityOther) : '',
+        }),
+      });
+
+      const data = (await response.json().catch(() => null)) as
+        | { success?: boolean; message?: string; error?: string }
+        | null;
+
+      if (!response.ok || !data?.success) {
+        setSubmitStatus('error');
+        setSubmitMessage(
+          data?.error || 'Could not send your quotation request. Please try again.',
+        );
+        return;
+      }
+
+      setSubmitStatus('success');
+      setSubmitMessage(
+        data.message || 'Quotation request sent. Our team will contact you shortly.',
+      );
+    } catch {
+      setSubmitStatus('error');
+      setSubmitMessage('Network error while sending your request. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const allSummaryRows: { label: string; value: string; editStep: Step }[] = [
+    { label: 'Project type', value: fullValue(projectType, projectTypeOther), editStep: 1 },
+    { label: 'Requirements', value: fullList(selectedRequirements, requirementOther), editStep: 2 },
+    { label: 'Project stage', value: fullValue(stage, stageOther), editStep: 3 },
+    { label: 'Phone', value: phone.trim(), editStep: 4 },
+    { label: 'City', value: city ? fullValue(city, cityOther) : '', editStep: 4 },
+  ];
+  const summaryRows = allSummaryRows.filter((row) => !!row.value);
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+          { '@type': 'ListItem', position: 2, name: 'Services', item: servicesUrl },
+        ],
+      },
+      {
+        '@type': 'ItemList',
+        name: 'Axion Lights Services',
+        itemListElement: serviceList.map((service, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: service.name,
+          url: `${servicesUrl}/${service.slug}`,
+        })),
+      },
+    ],
+  };
+
+  return (
+    <div className="bg-white text-slate-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
+      {/* Hero — clean neutral black shade overlay */}
+      <section className="relative isolate overflow-hidden bg-black text-white">
+        <div className="absolute inset-0">
+          <Image
+            src="/Living_Room_Modern1.jpg"
+            alt="Modern living room with architectural backlit stretch ceiling by Axion Lights"
+            fill
+            sizes="100vw"
+            priority
+            className="object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-black/40" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+        </div>
+
+        <div className="relative catalog-container flex min-h-[460px] flex-col items-center justify-end py-14 text-center sm:min-h-[540px] sm:py-20">
+          <div className="max-w-3xl">
+            <h1 className="text-4xl font-semibold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
+              Lighting design, supply, and installation.
+            </h1>
+            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
+              Architectural lighting executed by our in-house team across Pakistan — from layout
+              planning to final handover.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <Button type="button" size="lg" onClick={openWizard} className="h-11 bg-white px-6 text-slate-900 hover:bg-slate-100">
+                Request a quote
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="h-11 border-white/35 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white"
+              >
+                <Link href="/projects">View projects</Link>
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-10 hidden w-full flex-wrap justify-center gap-x-8 gap-y-2 border-t border-white/20 pt-5 text-sm text-white/80 sm:flex">
+            <span>500+ projects delivered</span>
+            <span>In-house installation team</span>
+            <span>1-year warranty</span>
+          </div>
+        </div>
+      </section>
+
+
+      {/* Services grid — asymmetric editorial layout with images inside crisp architectural cards */}
+      <section
+        id="services"
+        aria-labelledby="services-heading"
+        className="scroll-mt-16 catalog-container py-16 sm:py-20"
+      >
+        <div className="mx-auto max-w-2xl text-center">
+          <h2
+            id="services-heading"
+            className="text-3xl font-semibold tracking-tight text-brand-ink sm:text-4xl"
+          >
+            Our Services
+          </h2>
+          <p className="mt-3 text-base text-slate-600">
+            Select a service to see scope, process, and where it works best.
+          </p>
+        </div>
+
+        {/* Mobile: professional swipeable carousel. Desktop: tidy grid. */}
+        <div className="mt-10 md:hidden">
+          <div
+            ref={carouselRef}
+            onScroll={handleCarouselScroll}
+            role="region"
+            tabIndex={0}
+            aria-label="Services carousel"
+            className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-scrollbar]:hidden"
+          >
+            {serviceList.map((service) => (
+              <Link
+                key={service.slug}
+                data-carousel-card
+                href={`/services/${service.slug}`}
+                className="group flex w-[82%] max-w-[320px] shrink-0 snap-center flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              >
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                  <Image
+                    src={service.image}
+                    alt={service.imageAlt}
+                    fill
+                    sizes="82vw"
+                    className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col px-4 py-2">
+                  <h3 className="mb-1 h-12 line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
+                    {service.name}
+                  </h3>
+                  <p className="line-clamp-1 text-xs text-slate-500">
+                    {service.shortDescription}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+          <div className="mt-4 flex items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => scrollToSlide(activeSlide - 1)}
+              disabled={activeSlide === 0}
+              aria-label="Previous service"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden />
+            </button>
+            <div className="flex items-center gap-1.5">
+              {serviceList.map((service, index) => (
+                <button
+                  key={service.slug}
+                  type="button"
+                  onClick={() => scrollToSlide(index)}
+                  aria-label={`Go to ${service.name}`}
+                  aria-current={activeSlide === index ? 'true' : undefined}
+                  className={cn(
+                    'h-1.5 rounded-full transition-all',
+                    activeSlide === index ? 'w-5 bg-brand' : 'w-1.5 bg-slate-300',
+                  )}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => scrollToSlide(activeSlide + 1)}
+              disabled={activeSlide === serviceList.length - 1}
+              aria-label="Next service"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+          <p className="mt-2 text-center text-xs text-slate-500">Swipe to explore services</p>
+        </div>
+
+        <div className="mx-auto mt-10 hidden max-w-6xl gap-5 md:grid md:grid-cols-2 lg:grid-cols-3">
+          {visibleServices.map((service) => (
+            <Link
+              key={service.slug}
+              href={`/services/${service.slug}`}
+              className="group flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            >
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                <Image
+                  src={service.image}
+                  alt={service.imageAlt}
+                  fill
+                  sizes="(min-width: 1024px) 30vw, 45vw"
+                  className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+                />
+              </div>
+              <div className="flex flex-1 flex-col px-4 py-2">
+                <h3 className="mb-1 h-12 line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
+                  {service.name}
+                </h3>
+                <p className="line-clamp-1 text-xs text-slate-500">
+                  {service.shortDescription}
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        {remainingServices > 0 && (
+          <div className="mt-10 hidden justify-center md:flex">
+            <button
+              type="button"
+              onClick={() => setShowAllServices((v) => !v)}
+              aria-expanded={showAllServices}
+              className="inline-flex h-11 items-center justify-center rounded-md border border-slate-300 bg-white px-6 text-sm font-medium text-slate-900 transition-colors hover:border-brand hover:bg-brand-tint hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            >
+              {showAllServices ? 'Show Less' : 'Show More'}
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Applications marquee — full-width black strip */}
+      <section
+        aria-label="Project types we light"
+        className="w-full overflow-hidden bg-black py-4 text-white sm:py-5"
+      >
+        <Marquee className="w-full">
+          <MarqueeContent speed={45} autoFill pauseOnHover>
+            {projectTypes.map((type) => (
+              <MarqueeItem
+                key={type}
+                className="mx-0 flex items-center gap-8 pr-8 sm:gap-10 sm:pr-10"
+              >
+                <span className="whitespace-nowrap text-xs font-medium uppercase tracking-[0.18em] text-white sm:text-sm">
+                  {type}
+                </span>
+                <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-white/50" />
+              </MarqueeItem>
+            ))}
+          </MarqueeContent>
+        </Marquee>
+      </section>
+
+      {/* Why Axion */}
+      <section
+        id="why-axion"
+        aria-labelledby="why-axion-heading"
+        className="scroll-mt-16 border-b border-brand-soft bg-brand-tint/60"
+      >
+        <div className="catalog-container py-16 sm:py-20">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2
+              id="why-axion-heading"
+              className="text-3xl font-semibold tracking-tight text-brand-ink sm:text-4xl"
+            >
+              One team from drawing to switch-on.
+            </h2>
+            <p className="mt-3 text-base leading-relaxed text-slate-600">
+              Over 10 years of combined experience and 500+ completed installations, including
+              President House, Islamabad.
+            </p>
+          </div>
+          <div className="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-brand-soft">
+              <Image
+                src="/pics/gallery_project.webp"
+                alt="Architectural track lighting installed across a gallery space"
+                fill
+                sizes="(min-width: 1024px) 40vw, 100vw"
+                className="object-cover"
+              />
+            </div>
+
+            <dl className="divide-y divide-brand-soft border-y border-brand-soft lg:mt-2">
+              {whyPoints.map((point) => (
+                <div key={point.title} className="grid gap-2 py-6 sm:grid-cols-[210px_1fr] sm:gap-8">
+                  <dt className="text-base font-semibold text-brand-ink">{point.title}</dt>
+                  <dd className="text-sm leading-relaxed text-slate-600 sm:text-base">
+                    {point.description}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {/* Quote & sales support */}
+      <section
+        id="quote-wizard"
+        aria-labelledby="quote-heading"
+        className="scroll-mt-16 bg-brand-ink text-white"
+      >
+        <div className="catalog-container py-16 sm:py-20">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2
+              id="quote-heading"
+              className="text-3xl font-semibold tracking-tight sm:text-4xl"
+            >
+              Get a project quotation
+            </h2>
+            <p className="mt-3 text-base leading-relaxed text-white/80">
+              Share a few project details and our sales team will respond on WhatsApp with next
+              steps and pricing guidance.
+            </p>
+          </div>
+          <div className="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+            <div className="flex flex-wrap justify-center gap-3 lg:justify-start">
+                <a
+                  href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+                    "Hi Axion, I'd like to ask about your lighting products and services.",
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-md border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden />
+                  WhatsApp
+                </a>
+                <a
+                  href="tel:+923174411140"
+                  className="inline-flex h-11 items-center gap-2 rounded-md border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                  <Phone className="h-4 w-4" aria-hidden />
+                  +92 317 4411140
+                </a>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col justify-between rounded-lg border border-white/20 bg-white/[0.06] p-6">
+                <div>
+                  <h3 className="text-lg font-semibold text-white">Product advice</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-white/80">
+                    Need help choosing fixtures, profiles, or drivers for a room? Message the team
+                    directly.
+                  </p>
+                </div>
+                <a
+                  href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+                    "Hi Axion, I'd like some product information.",
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-6 inline-flex h-10 w-fit items-center gap-2 rounded-md border border-white/30 px-4 text-sm font-medium text-white transition-colors hover:bg-white hover:text-brand-ink"
+                >
+                  Ask on WhatsApp
+                  <ArrowUpRight className="h-4 w-4" aria-hidden />
+                </a>
+              </div>
+
+              <div className="flex flex-col justify-between rounded-lg bg-white p-6 text-slate-900">
+                <div>
+                  <h3 className="text-lg font-semibold text-brand-ink">Full project quote</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                    Four brief steps covering project type, scope, stage, and city — sent straight
+                    to our team.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="brand"
+                  onClick={openWizard}
+                  className="mt-6 h-10 w-fit px-4"
+                >
+                  Start quote
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {wizardOpen && (
+            <div
+              id="quote-form-panel"
+              className="mt-10 grid overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-900 shadow-xl lg:grid-cols-[290px_1fr]"
+            >
+              {/* Left split rail — vertical step tracker & live summary */}
+              <aside className="flex flex-col justify-between border-b border-slate-200 bg-slate-50 p-6 lg:border-b-0 lg:border-r lg:p-7">
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      Quotation brief
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWizardOpen(false);
+                        resetWizard();
+                      }}
+                      className="text-xs font-medium text-slate-500 hover:text-slate-900 lg:hidden"
+                    >
+                      Close
+                    </button>
+                  </div>
+
+                  <ol className="mt-5 grid grid-cols-5 gap-2 lg:grid-cols-1 lg:gap-1">
+                    {wizardSteps.map((s) => {
+                      const isActive = step === s.id;
+                      const isComplete = step > s.id || (s.id < maxVisitedStep && !isActive);
+                      const isClickable = s.id <= maxVisitedStep;
+                      return (
+                        <li key={s.id}>
+                          <button
+                            type="button"
+                            onClick={() => goToStep(s.id)}
+                            disabled={!isClickable}
+                            className={cn(
+                              'flex w-full items-center gap-3 rounded-[4px] px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                              isActive
+                                ? 'bg-brand-tint font-semibold text-brand-ink'
+                                : isComplete
+                                  ? 'font-medium text-slate-700 hover:bg-slate-100'
+                                  : 'cursor-default text-slate-400',
+                            )}
+                          >
+                            <span
+                              aria-hidden
+                              className={cn(
+                                'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums transition-colors',
+                                isActive
+                                  ? 'border-brand bg-brand text-white'
+                                  : isComplete
+                                    ? 'border-brand bg-white text-brand'
+                                    : 'border-slate-300 bg-white text-slate-400',
+                              )}
+                            >
+                              {isComplete && !isActive ? (
+                                <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                              ) : (
+                                s.id
+                              )}
+                            </span>
+                            <span className="hidden lg:inline">{s.label}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+
+
+                </div>
+
+                <div className="mt-8 hidden border-t border-slate-200 pt-5 text-xs text-slate-500 lg:block">
+                  <p>Prefer to talk directly?</p>
+                  <a
+                    href="tel:+923174411140"
+                    className="mt-1 inline-block font-semibold text-brand-ink hover:text-brand"
+                  >
+                    +92 317 4411140
+                  </a>
+                </div>
+              </aside>
+
+              {/* Right main workspace */}
+              <div className="flex flex-col justify-between bg-white">
+                <div className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-8 sm:pt-7">
+                  <p className="text-xs font-medium tabular-nums text-slate-400">
+                    Step {step} of {wizardSteps.length}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWizardOpen(false);
+                      resetWizard();
+                    }}
+                    className="hidden text-sm font-medium text-slate-500 transition-colors hover:text-slate-900 lg:inline-block"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                {/* Step body */}
+                <div className="min-h-[340px] flex-1 px-6 py-6 sm:px-8 sm:py-7">
+                {step === 1 && (
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                      Project type
+                    </h3>
+                    <p className="mt-1.5 text-sm text-slate-600">
+                      Select the category that best describes your property or site.
+                    </p>
+                    <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                      {visibleTypes.map((type) => (
+                        <ImageOptionCard
+                          key={type}
+                          label={type}
+                          image={projectTypeImages[type] ?? projectTypeImages.Other}
+                          selected={projectType === type}
+                          onClick={() => {
+                            setProjectType(type);
+                            if (type !== 'Other') setProjectTypeOther('');
+                          }}
+                        />
+                      ))}
+                    </div>
+                    {!showMoreTypes && (
+                      <button
+                        type="button"
+                        onClick={() => setShowMoreTypes(true)}
+                        className="mt-4 text-sm font-medium text-brand underline-offset-4 hover:underline"
+                      >
+                        Show more project types
+                      </button>
+                    )}
+                    {projectType === 'Other' && (
+                      <label className="mt-5 block max-w-md">
+                        <span className="text-sm font-medium text-slate-800">
+                          Specify project type
+                        </span>
+                        <Input
+                          value={projectTypeOther}
+                          onChange={(e) => setProjectTypeOther(e.target.value)}
+                          placeholder="e.g. Sports facility, Exhibition hall"
+                          className="mt-1.5 h-10"
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
+
+                {step === 2 && (
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                      Required scope
+                    </h3>
+                    <p className="mt-1.5 text-sm text-slate-600">
+                      Select all services that apply to your project.
+                    </p>
+                    <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                      {requirements.map((req) => (
+                        <ImageOptionCard
+                          key={req}
+                          label={req}
+                          image={requirementImages[req] ?? requirementImages.Other}
+                          selected={selectedRequirements.includes(req)}
+                          onClick={() => toggleRequirement(req)}
+                          multi
+                        />
+                      ))}
+                    </div>
+                    {selectedRequirements.includes('Other') && (
+                      <label className="mt-5 block max-w-md">
+                        <span className="text-sm font-medium text-slate-800">
+                          Describe your requirement
+                        </span>
+                        <Input
+                          value={requirementOther}
+                          onChange={(e) => setRequirementOther(e.target.value)}
+                          placeholder="Tell us what you need"
+                          className="mt-1.5 h-10"
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
+
+                {step === 3 && (
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                      Current stage
+                    </h3>
+                    <p className="mt-1.5 text-sm text-slate-600">
+                      Helps our team advise on wiring access, timelines, and site visits.
+                    </p>
+                    <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                      {stages.map((s) => (
+                        <ImageOptionCard
+                          key={s}
+                          label={s}
+                          image={stageImages[s] ?? stageImages.Other}
+                          selected={stage === s}
+                          onClick={() => {
+                            setStage(s);
+                            if (s !== 'Other') setStageOther('');
+                          }}
+                        />
+                      ))}
+                    </div>
+                    {stage === 'Other' && (
+                      <label className="mt-5 block max-w-md">
+                        <span className="text-sm font-medium text-slate-800">
+                          Specify project stage
+                        </span>
+                        <Input
+                          value={stageOther}
+                          onChange={(e) => setStageOther(e.target.value)}
+                          placeholder="Describe the current stage"
+                          className="mt-1.5 h-10"
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
+
+                {step === 4 && (
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                      Contact & location
+                    </h3>
+                    <p className="mt-1.5 text-sm text-slate-600">
+                      We will use these details to prepare and follow up on your quotation.
+                    </p>
+                    <div className="mt-6 grid max-w-2xl gap-5 sm:grid-cols-2">
+                      <div>
+                        <label
+                          htmlFor="quote-phone"
+                          className="block text-sm font-medium text-slate-800"
+                        >
+                          Phone or WhatsApp number <span className="text-red-600">*</span>
+                        </label>
+                        <Input
+                          id="quote-phone"
+                          value={phone}
+                          onChange={(e) => {
+                            setPhone(e.target.value);
+                            if (error) setError('');
+                          }}
+                          placeholder="0300 1234567"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          aria-invalid={!!error}
+                          className="mt-1.5 h-10"
+                        />
+                        {error && (
+                          <p className="mt-1.5 text-xs font-medium text-red-600" role="alert">
+                            {error}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="quote-city"
+                          className="block text-sm font-medium text-slate-800"
+                        >
+                          City <span className="font-normal text-slate-500">(optional)</span>
+                        </label>
+                        <Select
+                          value={city}
+                          onValueChange={(value) => {
+                            setCity(value);
+                            if (value !== 'Other') setCityOther('');
+                          }}
+                        >
+                          <SelectTrigger id="quote-city" className="mt-1.5 h-10 w-full">
+                            <SelectValue placeholder="Select a city" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {cities.map((c) => (
+                              <SelectItem key={c} value={c}>
+                                {c}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {city === 'Other' && (
+                        <div className="sm:col-span-2">
+                          <label
+                            htmlFor="quote-city-other"
+                            className="block text-sm font-medium text-slate-800"
+                          >
+                            Enter your city <span className="text-red-600">*</span>
+                          </label>
+                          <Input
+                            id="quote-city-other"
+                            value={cityOther}
+                            onChange={(e) => setCityOther(e.target.value)}
+                            placeholder="e.g. Gujranwala"
+                            className="mt-1.5 h-10 max-w-sm"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {step === 5 && (
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                      {submitStatus === 'success'
+                        ? 'Quotation request sent'
+                        : 'Review quotation request'}
+                    </h3>
+                    <p className="mt-1.5 text-sm text-slate-600">
+                      {submitStatus === 'success'
+                        ? submitMessage
+                        : 'Confirm your details below, then send your request to our sales team.'}
+                    </p>
+
+                    {submitStatus === 'success' && (
+                      <div
+                        role="status"
+                        className="mt-5 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+                      >
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+                        <span>
+                          We’ve emailed your request to our team. We’ll follow up on{' '}
+                          <span className="font-semibold">{phone.trim()}</span>.
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-slate-50/70">
+                      <dl className="divide-y divide-slate-200">
+                        {summaryRows.map((row) => (
+                          <div
+                            key={row.label}
+                            className="flex flex-col gap-1 px-5 py-3.5 sm:grid sm:grid-cols-[160px_1fr_auto] sm:items-center sm:gap-4"
+                          >
+                            <dt className="text-sm font-medium text-slate-500">{row.label}</dt>
+                            <dd className="text-sm font-medium text-slate-900">{row.value}</dd>
+                            {submitStatus !== 'success' && (
+                              <button
+                                type="button"
+                                onClick={() => goToStep(row.editStep)}
+                                className="w-fit text-xs font-semibold text-brand hover:underline"
+                              >
+                                Edit
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+
+                    {submitStatus === 'error' && (
+                      <p className="mt-4 text-sm font-medium text-red-600" role="alert">
+                        {submitMessage}
+                      </p>
+                    )}
+
+                    <div className="mt-6 flex flex-wrap items-center gap-3">
+                      {submitStatus !== 'success' && (
+                        <Button
+                          type="button"
+                          variant="brand"
+                          size="lg"
+                          disabled={isSubmitting}
+                          onClick={handleSubmitQuote}
+                          className="h-11 px-6"
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                              Sending request…
+                            </>
+                          ) : (
+                            <>
+                              Send quotation request
+                              <ArrowRight className="h-4 w-4" aria-hidden />
+                            </>
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+                {/* Footer controls */}
+                <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-6 py-4 sm:px-8">
+                  <button
+                    type="button"
+                    onClick={goBack}
+                    className={cn(
+                      'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                      step === 1 && 'invisible',
+                    )}
+                  >
+                    <ArrowLeft className="h-4 w-4" aria-hidden />
+                    Back
+                  </button>
+
+                  {step < 5 ? (
+                    <Button
+                      type="button"
+                      variant="brand"
+                      onClick={goNext}
+                      disabled={!canContinue}
+                      className="h-10 px-5"
+                    >
+                      {step === 4 ? 'Review request' : 'Continue'}
+                      <ArrowRight className="h-4 w-4" aria-hidden />
+                    </Button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetWizard();
+                        setWizardOpen(false);
+                      }}
+                      className="text-sm font-medium text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline"
+                    >
+                      Start over
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+    </div>
+  );
+}

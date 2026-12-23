@@ -1,7 +1,8 @@
+import { sanitizeRichText, sanitizeRichTextField } from '@/lib/sanitizeRichText';
+import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Blog from '@/models/Blog';
-import { requireAdmin } from '@/lib/adminAuth';
 
 export async function GET(
   request: NextRequest,
@@ -10,7 +11,7 @@ export async function GET(
   try {
     await dbConnect();
     const { slug } = await params;
-    const blog = await Blog.findOne({ slug });
+    const blog = await Blog.findOne({ slug, published: true });
 
     if (!blog) {
       return NextResponse.json(
@@ -21,7 +22,7 @@ export async function GET(
 
     return NextResponse.json({
       success: true,
-      data: blog.toObject(),
+      data: { ...blog.toObject(), content: sanitizeRichText(blog.content ?? '') },
     });
   } catch (error) {
     console.error('Error fetching blog:', error);
@@ -36,6 +37,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  const authError = await requireStaff();
+  if (authError) return authError;
+
   try {
     await dbConnect();
     const { slug } = await params;
@@ -43,7 +47,7 @@ export async function PUT(
 
     const updateData = {
       title: formData.get('title'),
-      content: formData.get('content'),
+      content: sanitizeRichTextField(formData.get('content')),
       excerpt: formData.get('excerpt'),
       author: formData.get('author'),
       tags: formData.getAll('tags'),
@@ -81,6 +85,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  const authError = await requireStaff();
+  if (authError) return authError;
+
   try {
     await dbConnect();
     const { slug } = await params;

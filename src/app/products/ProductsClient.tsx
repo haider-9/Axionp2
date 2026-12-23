@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
 import Pagination from '@/components/Pagination';
 import ProductCard from '@/components/ProductCard';
@@ -15,20 +15,20 @@ import {
   SelectItem,
 } from '@/components/ui/select';
 import Loading from '@/loading';
+import { useActiveSales, type ActiveSale } from '@/contexts/ActiveSalesContext';
 import { Package } from 'lucide-react';
-import type { Product, Category, SaleData, Filters } from '@/types/product';
+import type { Product, Category, Filters } from '@/types/product';
 
 // Dynamic import for QuickView - only loads when needed
 const QuickView = dynamic(() => import('@/components/QuickView'), {
   ssr: false,
-  loading: () => <div className="flex items-center justify-center p-8"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div></div>
+  loading: () => <Loading sizeFactor={0.3} label="Loading Quick View" />
 });
 
 interface ProductsClientProps {
   initialProducts: Product[];
   initialCategories: Category[];
   initialTotalPages: number;
-  initialTotalItems: number;
   initialPage: number;
   initialFilters: {
     category?: string;
@@ -41,13 +41,12 @@ export default function ProductsClient({
   initialProducts,
   initialCategories,
   initialTotalPages,
-  initialTotalItems,
   initialPage,
   initialFilters,
   pageTitle,
 }: ProductsClientProps) {
-  const searchParams = useSearchParams();
   const router = useRouter();
+  const pathname = usePathname();
 
   // State
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -55,7 +54,6 @@ export default function ProductsClient({
   const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(initialPage);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
-  const [totalItems] = useState(initialTotalItems);
 
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
@@ -66,31 +64,6 @@ export default function ProductsClient({
     priceBucket: 'all',
     sortBy: 'default',
   });
-
-  // Update filters when URL parameters change
-  useEffect(() => {
-    const categoryParam = searchParams.get('category');
-    const subcategoryParam = searchParams.get('subcategory');
-    
-    if (categoryParam && categoryParam !== filters.selectedCategory) {
-      setFilters(prev => ({
-        ...prev,
-        selectedCategory: categoryParam
-      }));
-    }
-    
-    if (subcategoryParam && subcategoryParam !== filters.selectedSubcategory) {
-      setFilters(prev => ({
-        ...prev,
-        selectedSubcategory: subcategoryParam
-      }));
-    } else if (!subcategoryParam && filters.selectedSubcategory !== 'all') {
-      setFilters(prev => ({
-        ...prev,
-        selectedSubcategory: 'all'
-      }));
-    }
-  }, [searchParams, filters.selectedCategory, filters.selectedSubcategory]);
 
   // Price buckets
   const priceOptions = useMemo(
@@ -106,120 +79,92 @@ export default function ProductsClient({
 
   const itemsPerPage = 12;
 
-  // Fetch sale data
-  const fetchSale = async (): Promise<SaleData[]> => {
-    try {
-      const response = await fetch('/api/sale?mode=all');
-      if (response.ok) {
-        const result = await response.json();
-        if (result.success && Array.isArray(result.data)) {
-          return result.data.filter((sale: SaleData) => sale.active);
-        }
-      }
-      return [];
-    } catch (error) {
-      console.error('Error fetching sale:', error);
-      return [];
+  const { sales } = useActiveSales();
+
+  const useRoutePagination =
+    filters.selectedCategory === (initialFilters.category || 'all') &&
+    filters.selectedSubcategory === (initialFilters.subcategory || 'all') &&
+    filters.priceBucket === 'all' &&
+    filters.sortBy === 'default';
+  const useInitialProducts = useRoutePagination && currentPage === initialPage;
+
+  const getPageHref = (page: number) => {
+    const params = new URLSearchParams();
+    if (pathname === '/products' && initialFilters.category && initialFilters.category !== 'all') {
+      params.set('category', initialFilters.category);
     }
+    if (initialFilters.subcategory && initialFilters.subcategory !== 'all') {
+      params.set('subcategory', initialFilters.subcategory);
+    }
+    if (page > 1) params.set('page', String(page));
+    return params.size ? `${pathname}?${params}` : pathname;
   };
 
-  // Fetch products when filters change
+
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        // Build API URL with filters and pagination
-        const params = new URLSearchParams();
-        params.append('page', currentPage.toString());
-        params.append('limit', itemsPerPage.toString());
+    if (useInitialProducts) {
+      setLoading(false);
+      return;
+    }
 
-        if (filters.selectedCategory !== 'all') {
-          params.append('category', filters.selectedCategory);
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      page: String(currentPage),
+      limit: String(itemsPerPage),
+    });
+
+    if (filters.selectedCategory !== 'all') params.set('category', filters.selectedCategory);
+    if (filters.selectedSubcategory !== 'all') params.set('subcategory', filters.selectedSubcategory);
+    if (filters.sortBy !== 'default') params.set('sortBy', filters.sortBy);
+
+    const bucket = priceOptions.find((option) => option.value === filters.priceBucket);
+    if (bucket && bucket.value !== 'all') {
+      params.set('minPrice', String(bucket.min));
+      if (Number.isFinite(bucket.max)) params.set('maxPrice', String(bucket.max));
+    }
+
+    setLoading(true);
+    fetch(`/api/products?${params}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const result = await response.json();
+        if (!controller.signal.aborted && result.success && Array.isArray(result.data)) {
+          setProducts(result.data);
+          setTotalPages(result.pagination?.totalPages ?? 1);
         }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) console.error('Error fetching products:', error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
-        if (filters.selectedSubcategory !== 'all') {
-          params.append('subcategory', filters.selectedSubcategory);
-        }
-
-        // Add price filter if not 'all'
-        if (filters.priceBucket !== 'all') {
-          const bucket = priceOptions.find((o) => o.value === filters.priceBucket);
-          if (bucket) {
-            params.append('minPrice', bucket.min.toString());
-            if (bucket.max !== Infinity) {
-              params.append('maxPrice', bucket.max.toString());
-            }
-          }
-        }
-
-        // Add sorting parameter
-        if (filters.sortBy !== 'default') {
-          params.append('sortBy', filters.sortBy);
-        }
-
-        // Fetch products and sale data in parallel
-        const apiUrl = `/api/products?${params.toString()}`;
-
-        const [productsResponse, saleData] = await Promise.all([
-          fetch(apiUrl).then(async (res) => {
-            const data = await res.json();
-            return { response: res, data };
-          }),
-          fetchSale(),
-        ]);
-
-        if (productsResponse.response.ok) {
-          const result = productsResponse.data;
-          if (result.success && Array.isArray(result.data)) {
-            // Set pagination info
-            if (result.pagination) {
-              setTotalPages(result.pagination.totalPages);
-            }
-
-            // Apply sale data to products if there are active sales
-            if (saleData && saleData.length > 0) {
-              const productsWithSale = result.data.map((product: Product) => {
-                const applicableSales = saleData.filter(sale =>
-                  sale.productIds.includes(product._id.toString()) ||
-                  (sale.categorySlugs && sale.categorySlugs.includes(product.category?.slug || ''))
-                );
-
-                if (applicableSales.length > 0) {
-                  const bestSale = applicableSales.reduce((best, current) =>
-                    (current.discountPercent > best.discountPercent) ? current : best
-                  );
-
-                  return {
-                    ...product,
-                    saleInfo: {
-                      discountPercent: bestSale.discountPercent,
-                      endsAt: bestSale.endsAt,
-                      saleName: bestSale.name,
-                    },
-                  };
-                }
-                return product;
-              });
-              setProducts(productsWithSale);
-            } else {
-              setProducts(result.data);
-            }
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching data:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-
-    fetchData();
-  }, [currentPage, filters, itemsPerPage, priceOptions, initialPage]);
+    return () => controller.abort();
+  }, [currentPage, filters, itemsPerPage, priceOptions, useInitialProducts]);
 
   // Apply client-side sorting
   const sortedProducts = useMemo(() => {
-    const sorted = [...products];
+    const visibleProducts = useInitialProducts ? initialProducts : products;
+    const sorted = visibleProducts.map((product) => {
+      const best = sales.reduce<ActiveSale | undefined>((current, sale) => {
+        const applies = sale.productIds?.includes(String(product._id)) ||
+          sale.categorySlugs?.includes(product.category?.slug || '');
+        return applies && (!current || sale.discountPercent > current.discountPercent)
+          ? sale
+          : current;
+      }, undefined);
+
+      if (!best) return product;
+      return {
+        ...product,
+        saleInfo: {
+          discountPercent: best.discountPercent,
+          endsAt: best.endsAt,
+          saleName: best.name,
+        },
+      };
+    });
 
     switch (filters.sortBy) {
       case 'price-asc':
@@ -251,7 +196,7 @@ export default function ProductsClient({
     }
 
     return sorted;
-  }, [products, filters.sortBy]);
+  }, [products, initialProducts, useInitialProducts, sales, filters.sortBy]);
 
   const currentProducts = useMemo(() => sortedProducts, [sortedProducts]);
 
@@ -266,7 +211,7 @@ export default function ProductsClient({
     const productData = {
       ...product,
       inStock: product.inStock !== undefined ? product.inStock : (product.stock || 0) > 0,
-      stock: product.stock !== undefined ? product.stock : 100,
+      stock: product.stock ?? 0,
       variants: product.variants?.map(variant => ({
         ...variant,
         options: variant.options.map(option => ({
@@ -304,7 +249,7 @@ export default function ProductsClient({
             : 'Products'}
         />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="catalog-container py-8">
           {/* Filters Bar */}
           <div className="bg-white border rounded-2xl shadow-sm mb-6 p-4 lg:p-5">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -313,8 +258,7 @@ export default function ProductsClient({
               </div>
 
               <div className="flex flex-wrap items-center gap-4 md:gap-5 w-full md:w-auto">
-                {/* Category - Only show when there's NO category parameter in URL */}
-                {!searchParams.get('category') && !pageTitle && (
+                {!pageTitle && (
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-gray-700">Category:</span>
                     <Select
@@ -324,7 +268,7 @@ export default function ProductsClient({
                         setCurrentPage(1);
                       }}
                     >
-                      <SelectTrigger className="w-56">
+                      <SelectTrigger className="w-56" aria-label="Product category">
                         <SelectValue placeholder="All Categories" />
                       </SelectTrigger>
                       <SelectContent>
@@ -343,7 +287,7 @@ export default function ProductsClient({
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-gray-700">Price:</span>
                   <Select value={filters.priceBucket} onValueChange={handlePriceBucketChange}>
-                    <SelectTrigger className="w-56 ml-6 sm:ml-0">
+                    <SelectTrigger className="w-56 ml-6 sm:ml-0" aria-label="Price range">
                       <SelectValue placeholder="All Prices" />
                     </SelectTrigger>
                     <SelectContent>
@@ -360,7 +304,7 @@ export default function ProductsClient({
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-gray-700">Sort by:</span>
                   <Select value={filters.sortBy} onValueChange={handleSortChange}>
-                    <SelectTrigger className="w-56 ml-3 sm:ml-0">
+                    <SelectTrigger className="w-56 ml-3 sm:ml-0" aria-label="Sort products">
                       <SelectValue placeholder="Default" />
                     </SelectTrigger>
                     <SelectContent>
@@ -377,16 +321,16 @@ export default function ProductsClient({
 
           {/* Products Grid */}
           <div>
-            {loading ? (
+            {loading && !useInitialProducts ? (
               <div className="flex justify-center items-center h-64">
-                <Loading />
+                <Loading sizeFactor={0.45} label="Loading products" />
               </div>
             ) : (
               <>
                 {currentProducts.length > 0 ? (
                   <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {currentProducts.map((product) => (
+                    <div className="catalog-grid">
+                      {currentProducts.map((product, index) => (
                         <ProductCard
                           key={product._id}
                           id={product._id.toString()}
@@ -401,6 +345,10 @@ export default function ProductsClient({
                           variants={product?.variants}
                           onQuickView={() => handleQuickView(product)}
                           product={product}
+                          prefetch={false}
+                          // The first grid row can contain up to three LCP candidates.
+                          prioritizeImage={index < 3}
+                          imageSizes="(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(50vw - 36px), (max-width: 1455px) calc(33.33vw - 64px), 422px"
                         />
                       ))}
                     </div>
@@ -443,19 +391,21 @@ export default function ProductsClient({
             {/* Pagination */}
             <Pagination
               currentPage={currentPage}
-              totalPages={totalPages}
+              totalPages={useInitialProducts ? initialTotalPages : totalPages}
               onPageChange={setCurrentPage}
+              getPageHref={useRoutePagination ? getPageHref : undefined}
             />
           </div>
         </div>
       </div>
 
-      {/* Quick View Component */}
-      <QuickView
-        key={quickViewProduct?._id}
-        product={quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-      />
+      {quickViewProduct && (
+        <QuickView
+          key={quickViewProduct._id}
+          product={quickViewProduct}
+          onClose={() => setQuickViewProduct(null)}
+        />
+      )}
     </div>
   );
 }

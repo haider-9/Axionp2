@@ -1,15 +1,13 @@
 import { NextResponse } from 'next/server';
 import * as bcrypt from 'bcryptjs';
 import clientPromise from '@/lib/mongodb';
-import { isOtpVerified } from '@/models/Otp';
+import { consumeVerifiedOtp } from '@/models/Otp';
 
 interface RegisterData {
   email: string;
   password: string;
   name: string;
   otp?: string;
-  otpVerified?: boolean;
-  isAdmin?: boolean;
   avatar?: {
     url: string;
     publicId?: string;
@@ -18,29 +16,14 @@ interface RegisterData {
 
 export async function POST(request: Request) {
   try {
-    const { email, password, name, otpVerified, isAdmin, avatar }: RegisterData =
+    const { email: submittedEmail, password, name, otp, avatar }: RegisterData =
       await request.json();
 
-    if (!email || !password || !name) {
+    const email = typeof submittedEmail === 'string' ? submittedEmail.trim().toLowerCase() : '';
+
+    if (typeof email !== 'string' || typeof password !== 'string' || typeof name !== 'string' || !name.trim() || password.length < 8 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return NextResponse.json(
         { error: 'Email, password, and name are required' },
-        { status: 400 },
-      );
-    }
-
-    // Verify that OTP has been verified for this email
-    if (!otpVerified) {
-      return NextResponse.json(
-        { error: 'Email verification is required. Please verify your email with OTP.' },
-        { status: 400 },
-      );
-    }
-
-    // Double-check OTP verification status in database
-    const emailVerified = await isOtpVerified(email);
-    if (!emailVerified) {
-      return NextResponse.json(
-        { error: 'Email verification not found or expired. Please verify your email again.' },
         { status: 400 },
       );
     }
@@ -71,33 +54,22 @@ export async function POST(request: Request) {
       avatar: avatar || null,
       createdAt: registrationTime,
       updatedAt: registrationTime,
-      emailVerified: false,
+      emailVerified: true,
       isActive: true,
     };
 
-    let result;
-
-    if (isAdmin) {
-      // Create admin user
-      result = await db.collection('admins').insertOne({
-        ...userData,
-        role: 'admin',
-        permissions: ['read', 'write', 'delete', 'manage_users', 'manage_products'],
-        lastActive: registrationTime,
-      });
-    } else {
-      // Create regular user
-      result = await db.collection('users').insertOne({
-        ...userData,
-        role: 'user',
-        wishlist: [],
-        addresses: [],
-      });
+    const customer = {
+      ...userData,
+      role: 'user',
+      wishlist: [],
+      addresses: [],
+    };
+    if (!await consumeVerifiedOtp(email, otp)) {
+      return NextResponse.json({ error: 'Verify your email with a valid OTP before registering' }, { status: 400 });
     }
 
-    // Return user data without password
-    const { password: _, ...userWithoutPassword } = userData;
-    console.log(_);
+    const result = await db.collection('users').insertOne(customer);
+    const { password: _, ...userWithoutPassword } = customer;
     return NextResponse.json({
       success: true,
       user: {

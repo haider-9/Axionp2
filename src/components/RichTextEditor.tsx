@@ -1,12 +1,13 @@
 'use client';
 
-import { useEditor, EditorContent } from '@tiptap/react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useEditor, useEditorState, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
 import Image from '@tiptap/extension-image';
 import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   Bold,
   Italic,
@@ -38,7 +39,7 @@ export default function RichTextEditor({ value, onChange, placeholder }: RichTex
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
-          class: 'text-blue-600 underline',
+          class: 'text-brand underline',
         },
       }),
       Image.configure({
@@ -61,6 +62,13 @@ export default function RichTextEditor({ value, onChange, placeholder }: RichTex
       },
     },
   });
+
+  const heading = useEditorState({
+    editor,
+    selector: ({ editor }) => String(editor?.getAttributes('heading').level ?? 0),
+  });
+  const returnToEditor = useRef(false);
+  const headingMenuOpen = useRef(false);
 
   useEffect(() => {
     if (editor && value !== editor.getHTML()) {
@@ -137,44 +145,31 @@ const changeFontSize = (delta: number) => {
         <div className="w-px h-6 bg-gray-300 mx-1" />
 
         {/* Headings */}
-        <select
-          onChange={(e) => {
-            const level = parseInt(e.target.value);
-            if (level === 0) {
-              editor.chain().focus().setParagraph().run();
-            } else {
-              editor
-                .chain()
-                .focus()
-                .toggleHeading({ level: level as 1 | 2 | 3 | 4 | 5 | 6 })
-                .run();
-            }
+        <Select
+          value={heading ?? '0'}
+          onOpenChange={(open) => { headingMenuOpen.current = open; }}
+          onValueChange={(value) => {
+            if (value === '0') editor.commands.setParagraph();
+            else editor.commands.setHeading({ level: Number(value) as 1 | 2 | 3 | 4 | 5 | 6 });
+            if (headingMenuOpen.current) returnToEditor.current = true;
+            else editor.commands.focus();
           }}
-          className="px-2 py-1 rounded border text-sm"
-          value={
-            editor.isActive('heading', { level: 1 })
-              ? 1
-              : editor.isActive('heading', { level: 2 })
-                ? 2
-                : editor.isActive('heading', { level: 3 })
-                  ? 3
-                  : editor.isActive('heading', { level: 4 })
-                    ? 4
-                    : editor.isActive('heading', { level: 5 })
-                      ? 5
-                      : editor.isActive('heading', { level: 6 })
-                        ? 6
-                        : 0
-          }
         >
-          <option value={0}>Paragraph</option>
-          <option value={1}>Heading 1</option>
-          <option value={2}>Heading 2</option>
-          <option value={3}>Heading 3</option>
-          <option value={4}>Heading 4</option>
-          <option value={5}>Heading 5</option>
-          <option value={6}>Heading 6</option>
-        </select>
+          <SelectTrigger size="sm" aria-label="Paragraph or heading">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent onCloseAutoFocus={(event) => {
+            if (!returnToEditor.current) return;
+            event.preventDefault();
+            returnToEditor.current = false;
+            editor.commands.focus();
+          }}>
+            <SelectItem value="0">Paragraph</SelectItem>
+            {[1, 2, 3, 4, 5, 6].map((level) => (
+              <SelectItem key={level} value={String(level)}>Heading {level}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         <div className="w-px h-6 bg-gray-300 mx-1" />
 

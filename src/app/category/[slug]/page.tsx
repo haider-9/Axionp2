@@ -1,3 +1,6 @@
+import { getSiteUrl } from '@/lib/sitemap';
+import { serializeJsonLd } from '@/lib/serializeJsonLd';
+import { getCategoryCanonical } from '@/lib/categoryCanonical';
 import { Suspense } from 'react';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
@@ -89,15 +92,15 @@ async function getAllCategories(baseUrl: string): Promise<Category[]> {
 // Generate metadata using category SEO fields with fallbacks
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const { page: pageParam } = await searchParams;
+  const { page: pageParam, subcategory } = await searchParams;
   const page = parseInt(pageParam || '1', 10);
 
   const headersList = await headers();
-  const host = headersList.get('host') || 'axionlights.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
+  const host = headersList.get('host') || 'localhost:3000';
+  const origin = `${host.includes('localhost') ? 'http' : 'https'}://${host}`;
+  const baseUrl = getSiteUrl();
 
-  const category = await getCategory(slug, baseUrl);
+  const category = await getCategory(slug, origin);
 
   if (!category) {
     return {
@@ -120,20 +123,16 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const keywords = category.metaKeywords
     || `${category.name.toLowerCase()} Pakistan, ${category.name.toLowerCase()} LED lights, buy ${category.name.toLowerCase()} Pakistan, Axion Lights`;
 
-  const canonicalUrl = page > 1
-    ? `https://axionlights.com/category/${slug}?page=${page}`
-    : `https://axionlights.com/category/${slug}`;
-
   return {
     title,
     description,
     keywords,
-    alternates: { canonical: canonicalUrl },
+    alternates: { canonical: getCategoryCanonical(slug, page, subcategory) },
     openGraph: {
       title,
       description,
       type: 'website',
-      url: canonicalUrl,
+      url: getCategoryCanonical(slug, page),
       siteName: 'Axion Lights Pakistan',
       images: category.image
         ? [{ url: category.image, width: 1200, height: 630, alt: category.name }]
@@ -208,7 +207,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       item: {
         '@type': 'Product',
         name: product.name,
-        url: `${baseUrl}/product/${product.slug}`,
+        url: `${getSiteUrl()}/product/${product.slug}`,
         image: product.images?.[0] || '',
         offers: {
           '@type': 'Offer',
@@ -226,16 +225,15 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemListSchema) }}
       />
 
       {/* SEO-visible headings and links for crawlers */}
       <div className="sr-only">
-        <h1>{category.name} — Axion Lights Pakistan</h1>
         {category.description && <p>{category.description}</p>}
         <nav aria-label="Product links">
           <ul>
@@ -253,10 +251,10 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       {/* Reuse existing ProductsClient — same UI, pre-filtered by this category */}
       <Suspense fallback={<Loading />}>
         <ProductsClient
+          key={JSON.stringify([slug, subcategory, page])}
           initialProducts={productsData.products}
           initialCategories={allCategories}
           initialTotalPages={productsData.totalPages}
-          initialTotalItems={productsData.totalItems}
           initialPage={page}
           initialFilters={{
             category: slug,

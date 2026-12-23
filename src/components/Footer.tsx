@@ -16,10 +16,10 @@ const Footer = () => {
             {/* Column 1: Brand Information */}
             <div className="space-y-4 sm:space-y-6 flex flex-col items-start col-span-1 sm:col-span-2 lg:col-span-1">
               <div className="size-20 sm:size-24 lg:size-28 overflow-hidden flex items-center justify-start">
-                <Link href={'/'}>
+                <Link href={'/'} aria-label="Axion Lights home">
                   <Image
                     src={'/Logo.svg'}
-                    alt={'logo'}
+                    alt="Axion Lights"
                     width={100}
                     height={100}
                     className="object-cover object-center "
@@ -31,12 +31,14 @@ const Footer = () => {
               <div className="flex space-x-3 sm:space-x-4 justify-start">
                 <a
                   href="https://www.instagram.com/axionlights_"
+                  aria-label="Axion Lights on Instagram"
                   className="w-8 h-8 sm:w-10 sm:h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-white/20 transition-colors"
                 >
                   <Instagram className="w-4 h-4 sm:w-5 sm:h-5" />
                 </a>
                 <a
                   href="https://www.facebook.com/share/14cF6qpnA6u/"
+                  aria-label="Axion Lights on Facebook"
                   className="w-8 h-8 sm:w-10 sm:h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-white/20 transition-colors"
                 >
                   <Facebook className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -116,7 +118,7 @@ const Footer = () => {
                     href="/terms-conditions"
                     className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
                   >
-                    Terms & Condition
+                    Terms & Conditions
                   </Link>
                 </li>
                 <li>
@@ -132,7 +134,7 @@ const Footer = () => {
                     href="/dealers"
                     className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
                   >
-                    Dealer & Distributers
+                    Dealers & Distributors
                   </Link>
                 </li>
               </ul>

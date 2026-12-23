@@ -15,17 +15,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { isProjectApplication, PROJECT_APPLICATIONS } from '@/lib/projectApplications';
 import Image from 'next/image';
 import { Upload, X, Package } from 'lucide-react';
 import Loading from '@/loading';
 import { useAuth } from '@/contexts/AuthContext';
+import type { ProjectProductPreview } from '@/lib/projectProducts';
+import ProjectProductSelector from '@/components/admin/ProjectProductSelector';
 import RelatedProjectSelector, { ProjectOption } from '@/components/admin/RelatedProjectSelector';
-
-interface Category {
-  _id: string;
-  name: string;
-  slug: string;
-}
 
 interface Project {
   _id: string;
@@ -44,7 +41,7 @@ interface Project {
     text: string;
     author: string;
   };
-  category: string;
+  application: string;
   style: string;
   location: string;
   date: string;
@@ -61,8 +58,10 @@ export default function EditProjectPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [project, setProject] = useState<Project | null>(null);
+  const [initialProducts, setInitialProducts] = useState<ProjectProductPreview[]>([]);
+  const [productIds, setProductIds] = useState<string[]>([]);
+  const [productTitles, setProductTitles] = useState<Record<string, string>>({});
   const [relatedProjects, setRelatedProjects] = useState<string[]>([]);
   const [allProjects, setAllProjects] = useState<ProjectOption[]>([]);
   const [formData, setFormData] = useState({
@@ -82,7 +81,7 @@ export default function EditProjectPage() {
       text: '',
       author: '',
     },
-    category: '',
+    application: '',
     style: '',
     location: '',
     date: '',
@@ -97,25 +96,6 @@ export default function EditProjectPage() {
     }
   }, [loading, user, router]);
 
-  // Fetch categories from API
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const response = await fetch('/api/categories');
-        if (response.ok) {
-          const result = await response.json();
-          if (result.success) {
-            setCategories(result.data || []);
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching categories:', error);
-      }
-    };
-
-    fetchCategories();
-  }, []);
-
   // Load all projects for the related-project selector (lightweight)
   useEffect(() => {
     fetch('/api/projects')
@@ -128,7 +108,7 @@ export default function EditProjectPage() {
               title: p.title,
               images: p.images,
               overview: p.overview,
-              category: p.category,
+              application: p.application,
             }))
           );
         }
@@ -162,7 +142,7 @@ export default function EditProjectPage() {
               text: projectData.clientTestimonial?.text || '',
               author: projectData.clientTestimonial?.author || '',
             },
-            category: projectData.category || '',
+            application: projectData.application || '',
             style: projectData.style || '',
             location: projectData.location || '',
             date: projectData.date ? projectData.date.split('T')[0] : '',
@@ -173,7 +153,7 @@ export default function EditProjectPage() {
             title: projectData.title || '',
             overview: projectData.overview || '',
             content: projectData.content || '',
-            category: projectData.category || '',
+            application: projectData.application || '',
             style: projectData.style || '',
             location: projectData.location || '',
             date: projectData.date ? projectData.date.split('T')[0] : '',
@@ -184,6 +164,9 @@ export default function EditProjectPage() {
             setPreviewUrls(projectData.images);
           }
           // Populate related projects
+          setProductIds(Array.isArray(projectData.productIds) ? projectData.productIds : []);
+          setProductTitles(projectData.productTitles ?? {});
+          setInitialProducts(Array.isArray(projectData.productsUsed) ? projectData.productsUsed : []);
           if (Array.isArray(projectData.relatedProjects)) {
             setRelatedProjects(projectData.relatedProjects.slice(0, 3));
           }
@@ -336,6 +319,10 @@ export default function EditProjectPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isProjectApplication(formData.application)) {
+      toast.error('Select an application.');
+      return;
+    }
     setIsLoading(true);
 
     const promise = async () => {
@@ -364,6 +351,8 @@ export default function EditProjectPage() {
           ...updateData,
           images: finalImageUrls,
           relatedProjects,
+          productIds,
+          productTitles: Object.fromEntries(productIds.map((id) => [id, productTitles[id] ?? ''])),
         }),
       });
 
@@ -561,18 +550,18 @@ export default function EditProjectPage() {
                 </div>
 
                 <div>
-                  <Label htmlFor="category" className='py-2'>Category</Label>
+                  <Label htmlFor="application" className='py-2'>Application</Label>
                   <Select
-                    value={formData.category}
-                    onValueChange={(value) => setFormData((prev) => ({ ...prev, category: value }))}
+                    value={formData.application}
+                    onValueChange={(value) => setFormData((prev) => ({ ...prev, application: value }))}
                   >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a category (required)" />
+                    <SelectTrigger id="application">
+                      <SelectValue placeholder="Select an application (required)" />
                     </SelectTrigger>
                     <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem key={category._id} value={category.name}>
-                          {category.name}
+                      {PROJECT_APPLICATIONS.map((application) => (
+                        <SelectItem key={application} value={application}>
+                          {application}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -800,6 +789,8 @@ export default function EditProjectPage() {
             </CardContent>
           </Card>
 
+          <ProjectProductSelector selected={productIds} onChange={setProductIds} titles={productTitles} onTitlesChange={setProductTitles} initialProducts={initialProducts} />
+
           {/* Actions */}
           <div className="flex justify-end gap-4">
             <Button type="button" variant="outline" onClick={() => router.back()}>
@@ -810,7 +801,7 @@ export default function EditProjectPage() {
               type="submit"
               disabled={isLoading}
             >
-              {isLoading ? 'Updating...' : 'Update Project'}
+              {isLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Updating…</> : 'Update Project'}
             </Button>
           </div>
         </form>

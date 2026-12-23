@@ -249,7 +249,7 @@ const AddonManager: React.FC<AddonManagerProps> = ({ addons, onChange }) => {
                     <div className="text-sm text-gray-600">
                       <div className="flex items-center justify-between">
                         <span className="font-medium">{option.label}</span>
-                        <span className="text-blue-600 font-semibold">
+                        <span className="text-brand font-semibold">
                           +Pkr{option.price.toFixed(2)}
                         </span>
                       </div>

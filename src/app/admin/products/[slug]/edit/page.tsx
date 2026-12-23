@@ -1,5 +1,6 @@
 'use client';
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -559,19 +560,20 @@ export default function EditProductPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="category">Category</Label>
-                  <select
-                    id="category"
+                  <Select
                     value={formData.category}
-                    onChange={(e) => handleInputChange('category', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    onValueChange={(value) => handleInputChange('category', value === '__none__' ? '' : value)}
                   >
-                    <option value="">Select a category</option>
-                    {categories.map((category) => (
-                      <option key={category._id} value={category.name}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger id="category" className="w-full">
+                      <SelectValue placeholder="Select a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">Select a category</SelectItem>
+                      {categories.map((category) => (
+                        <SelectItem key={category._id} value={category.name}>{category.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 {availableSubcats.length > 0 && (
                   <div className="space-y-2">
@@ -730,7 +732,7 @@ export default function EditProductPage() {
               disabled={saving}
             >
               {saving ? (
-                <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 max-w-fit border-white mr-2"></div>
+                <Loading inline sizeFactor={0.13} tone="inherit" decorative />
               ) : (
                 <Save className="w-4 h-4 mr-2" />
               )}

@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, JSX } from 'react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Loading from '@/loading';
+import React, { useState, useEffect, useMemo, useRef, JSX } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
@@ -12,33 +14,19 @@ import { toast } from 'sonner';
 import Link from 'next/link';
 import { trackViewItem, trackAddToCart } from '@/lib/analytics';
 
-// Dynamic imports - load only when needed
-const QuickView = dynamic(() => import('@/components/QuickView'), {
-  ssr: false,
-  loading: () => (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-        <p className="text-sm text-gray-600 mt-4">Loading...</p>
-      </div>
-    </div>
-  )
-});
-
 const ReviewImageUpload = dynamic(
   () => import('@/components/ReviewImageUpload').then(mod => ({ default: mod.ReviewImageUpload })),
   {
     ssr: false,
     loading: () => (
       <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
-        <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-blue-500 mx-auto"></div>
-        <p className="text-sm text-gray-500 mt-2">Loading image upload...</p>
+        <Loading sizeFactor={0.25} label="Loading image upload" showLabel />
       </div>
     )
   }
 );
 import { AnimatePresence, motion } from 'framer-motion';
-import YouMayAlsoLike from '@/components/YouMayAlsoLike';
+import { useActiveSales } from '@/contexts/ActiveSalesContext';
 import VariantSelector from '@/components/VariantSelector';
 import AddonSelector from '@/components/AddonSelector';
 import PriceSummary from '@/components/PriceSummary';
@@ -58,6 +46,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import {
   Dialog,
   DialogContent,
+  DialogTrigger,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogDescription,
@@ -137,6 +127,7 @@ export interface Product {
 export interface ProductPageClientProps {
   slug: string;
   initialProduct: Product | null;
+  relatedProducts?: React.ReactNode;
 }
 
 interface WishlistItemType {
@@ -198,7 +189,33 @@ function buildInitialVariants(product: Product): SelectedVariant[] {
   return result;
 }
 
-const ProductPageClient = ({ slug, initialProduct }: ProductPageClientProps) => {
+function ProductSaleCountdown({ endsAt: saleEndsAt }: { endsAt: string }) {
+  const [saleTimeLeft, setSaleTimeLeft] = useState<string | null>(null);
+  useEffect(() => {
+    if (!saleEndsAt) { setSaleTimeLeft(null); return; }
+    const update = () => {
+      const diff = new Date(saleEndsAt).getTime() - Date.now();
+      if (isNaN(diff) || diff <= 0) { setSaleTimeLeft('00:00:00'); return; }
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hh = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
+      const mm = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
+      const ss = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+      setSaleTimeLeft(days > 1 ? `${days}d ${hh}:${mm}:${ss}` : `${hh}:${mm}:${ss}`);
+    };
+    update();
+    const t = setInterval(update, 1000);
+    return () => clearInterval(t);
+  }, [saleEndsAt]);
+
+  if (!saleTimeLeft) return null;
+  return (
+    <div className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-red-600">
+      <ClockFading className="size-4" aria-hidden="true" /> Ends in {saleTimeLeft}
+    </div>
+  );
+}
+
+const ProductPageClient = ({ slug, initialProduct, relatedProducts }: ProductPageClientProps) => {
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { user } = useAuth();
@@ -218,16 +235,16 @@ Please provide me with a detailed quote. Thank you!`,
   );
   const bulkOrderWhatsappLink = `https://wa.me/${bulkOrderNumber}?text=${bulkOrderMessage}`;
 
-  // ─── Core product state: seeded from server prop, refreshed after review POST ───
-  const [product, setProduct] = useState<Product | null>(initialProduct);
-
-  // ─── UI interaction state only ───────────────────────────────────────────────
-  const [selectedImage, setSelectedImage] = useState<string>(
-    () => (initialProduct?.images?.[0] ? getImageUrl(initialProduct.images[0]) : ''),
-  );
+  const product = initialProduct;
   const [selectedVariants, setSelectedVariants] = useState<SelectedVariant[]>(
-    () => (initialProduct ? buildInitialVariants(initialProduct) : []),
+    () => (product ? buildInitialVariants(product) : []),
   );
+  const [selectedImage, setSelectedImage] = useState(() => {
+    if (!product) return '';
+    const image = getVariantImage({ variants: product.variants ?? [], selectedVariants }, product.images);
+    return image ? getImageUrl(image) : '';
+  });
+  const initialSelectedImage = useRef(selectedImage).current;
   const [selectedAddons, setSelectedAddons] = useState<SelectedAddon[]>([]);
   const [selectedColor, setSelectedColor] = useState<string>(
     () =>
@@ -241,46 +258,27 @@ Please provide me with a detailed quote. Thank you!`,
   const [activeTab, setActiveTab] = useState('description');
   const [sortBy, setSortBy] = useState<'recent' | 'highest' | 'lowest'>('recent');
   const [showReviewModal, setShowReviewModal] = useState(false);
-  const [showQuickView, setShowQuickView] = useState(false);
-  const [quickViewProduct] = useState<Product | null>(null);
   const [reviewData, setReviewData] = useState<{ rating: number; comment: string; images: string[] }>({
     rating: 5,
     comment: '',
     images: [],
   });
-  const [userData, setUserData] = useState<{
-    id: string; name: string; email: string; image?: string;
-  } | null>(null);
   const [selectedReview, setSelectedReview] = useState<ReviewType | null>(null);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
 
-  // ─── Sale state (still fetched client-side because sales are dynamic/live) ────
-  const [salePercent, setSalePercent] = useState(0);
-  const [saleName, setSaleName] = useState<string | null>(null);
-  const [saleEndsAt, setSaleEndsAt] = useState<string | null>(null);
-  const [saleTimeLeft, setSaleTimeLeft] = useState<string | null>(null);
-
-  // ─── Load user data from localStorage ────────────────────────────────────────
-  useEffect(() => {
-    const storedUserData = localStorage.getItem('userData');
-    if (storedUserData) {
-      try {
-        const parsed = JSON.parse(storedUserData);
-        setUserData({
-          id: parsed.id || '1',
-          name: parsed.name || 'Anonymous User',
-          email: parsed.email || 'user@example.com',
-          image: parsed.image || '',
-        });
-      } catch (error) {
-        console.error('Error parsing user data:', error);
-      }
-    }
-  }, []);
-
-  // ─── Note: Reviews are now included in the initial product data via SSR ─────
-  // No need to fetch reviews separately - they're calculated in the product API
-
+  const { sales, loading: salesLoading } = useActiveSales();
+  const bestSale = sales.reduce<(typeof sales)[number] | undefined>((best, sale) => {
+    const applies = sale.productIds?.includes(product?._id ?? '') || sale.categorySlugs?.includes(product?.category ?? '');
+    if (!applies) return best;
+    if (!best || sale.discountPercent > best.discountPercent) return sale;
+    if (sale.discountPercent === best.discountPercent && Date.parse(sale.endsAt) < Date.parse(best.endsAt)) return sale;
+    return best;
+  }, undefined);
+  const initialSale = salesLoading ? product?.saleInfo : undefined;
+  const salePercent = bestSale?.discountPercent ?? initialSale?.discountPercent ?? 0;
+  const saleName = bestSale?.name ?? initialSale?.saleName ?? null;
+  const saleEndsAt = bestSale?.endsAt ?? initialSale?.endsAt ?? null;
+  const discount = product?.saleInfo ? salePercent : Math.max(product?.discount ?? 0, salePercent);
   // ─── GA4: fire view_item once when the product is confirmed available ─────────
   useEffect(() => {
     if (!product) return;
@@ -293,108 +291,30 @@ Please provide me with a detailed quote. Thank you!`,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?._id]); // stable on product identity, not every re-render
 
-  // ─── Fetch applicable sale (purely client-side live data) ─────────────────────
-  useEffect(() => {
-    if (!product) {
-      setSalePercent(0); setSaleEndsAt(null); setSaleName(null);
-      return;
-    }
-    const productId = String(product._id ?? '');
-    const categorySlug = String(product.category ?? '');
-    (async () => {
-      try {
-        const res = await fetch('/api/sale?mode=all');
-        const j = await res.json();
-        if (!j?.success || !Array.isArray(j.data)) {
-          setSalePercent(0); setSaleEndsAt(null); setSaleName(null);
-          return;
-        }
-        type SaleEntry = { _id: string; productIds?: string[]; categorySlugs?: string[]; discountPercent?: number; endsAt: string; name?: string };
-        const activeSales = j.data as SaleEntry[];
-        let best: { percent: number; endsAt: string; name?: string } | null = null;
-        for (const s of activeSales) {
-          const appliesById = Array.isArray(s.productIds) && s.productIds.includes(productId);
-          const appliesByCat = Array.isArray(s.categorySlugs) && s.categorySlugs.includes(categorySlug);
-          if (!appliesById && !appliesByCat) continue;
-          const pct = typeof s.discountPercent === 'number' ? s.discountPercent : 0;
-          if (!best || pct > best.percent || (pct === best.percent && new Date(s.endsAt) < new Date(best.endsAt))) {
-            best = { percent: pct, endsAt: s.endsAt, name: s.name };
-          }
-        }
-        if (best) {
-          setSalePercent(best.percent); setSaleEndsAt(best.endsAt); setSaleName(best.name ?? null);
-        } else {
-          setSalePercent(0); setSaleEndsAt(null); setSaleName(null);
-        }
-      } catch {
-        setSalePercent(0); setSaleEndsAt(null); setSaleName(null);
-      }
-    })();
-  }, [product]);
-
-  // ─── Sale countdown timer ──────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!saleEndsAt) { setSaleTimeLeft(null); return; }
-    const update = () => {
-      const diff = new Date(saleEndsAt).getTime() - Date.now();
-      if (isNaN(diff) || diff <= 0) { setSaleTimeLeft('00:00:00'); return; }
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hh = String(Math.floor((diff / (1000 * 60 * 60)) % 24)).padStart(2, '0');
-      const mm = String(Math.floor((diff / (1000 * 60)) % 60)).padStart(2, '0');
-      const ss = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
-      setSaleTimeLeft(days > 1 ? `${days}d ${hh}:${mm}:${ss}` : `${hh}:${mm}:${ss}`);
-    };
-    update();
-    const t = setInterval(update, 1000);
-    return () => clearInterval(t);
-  }, [saleEndsAt]);
-
   // ─── Clamp quantity to available stock when variants/addons change ─────────────
-  const createProductConfiguration = useCallback(
-    (p: Product): ProductConfiguration => {
-      const forcedAddons = (p.addons || []).map((a) => ({ ...a, required: true }));
-      return {
-        variants: (p.variants || []).map((v) => ({
-          ...v,
-          options: v.options.map((o) => ({
-            ...o,
-            selected: selectedVariants.some((sv) => sv.variantName === v.name && sv.optionValue === o.value),
-          })),
-        })),
-        addons: forcedAddons.map((addon) => ({
-          ...addon,
-          options: addon.options.map((option) => ({
-            ...option,
-            selected: selectedAddons.some((sa) => sa.addonName === addon.name && sa.optionLabel === option.label && sa.quantity > 0),
-            quantity: selectedAddons.find((sa) => sa.addonName === addon.name && sa.optionLabel === option.label)?.quantity || 0,
-          })),
-        })),
-        basePrice: p.price,
-        selectedVariants,
-        selectedAddons,
-      };
-    },
-    [selectedVariants, selectedAddons],
+  const config = useMemo<ProductConfiguration>(() => ({
+    variants: product?.variants ?? [],
+    addons: (product?.addons ?? []).map((addon) => ({ ...addon, required: true })),
+    basePrice: product?.price ?? 0,
+    selectedVariants,
+    selectedAddons,
+  }), [product, selectedVariants, selectedAddons]);
+  const availableStock = useMemo(
+    () => config.variants.length ? calculateAvailableStock(config) : Math.max(0, product?.stock ?? 0),
+    [config, product?.stock],
   );
 
   useEffect(() => {
-    if (!product) return;
-    const config = createProductConfiguration(product);
-    const available = calculateAvailableStock(config);
-    if (quantity > available && available > 0) setQuantity(available);
-    else if (available === 0 && quantity > 0) setQuantity(0);
-    else if (quantity === 0 && available > 0) setQuantity(1);
-  }, [selectedVariants, selectedAddons, product, quantity, createProductConfiguration]);
+    if (quantity > availableStock && availableStock > 0) setQuantity(availableStock);
+    else if (availableStock === 0 && quantity > 0) setQuantity(0);
+    else if (quantity === 0 && availableStock > 0) setQuantity(1);
+  }, [availableStock, quantity]);
 
-  // ─── Update selected image when variant changes ────────────────────────────────
   useEffect(() => {
     if (!product) return;
-    const config = createProductConfiguration(product);
-    const variantImg = getVariantImage(config, product.images);
-    if (variantImg) {
-      setSelectedImage(getImageUrl(variantImg));
-    }
-  }, [selectedVariants, product, createProductConfiguration]);
+    const image = getVariantImage({ variants: product.variants ?? [], selectedVariants }, product.images);
+    if (image) setSelectedImage(getImageUrl(image));
+  }, [product, selectedVariants]);
 
   const handleAddonChange = (addonName: string, optionLabel: string, qty: number) => {
     setSelectedAddons((prev) => {
@@ -411,7 +331,7 @@ Please provide me with a detailed quote. Thank you!`,
     return parts.map((part, i) => {
       if (urlRegex.test(part)) {
         return (
-          <a key={`url-${i}-${part}`} href={part} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-600 underline break-all">
+          <a key={`url-${i}-${part}`} href={part} target="_blank" rel="noopener noreferrer nofollow" className="text-brand underline break-all">
             {part}
           </a>
         );
@@ -457,8 +377,8 @@ Please provide me with a detailed quote. Thank you!`,
   if (!product) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] bg-white text-center px-4 py-12">
-        <div className="bg-blue-100 rounded-full w-24 h-24 flex items-center justify-center mb-6 shadow-lg">
-          <span className="text-blue-600 text-4xl font-extrabold">404</span>
+        <div className="bg-brand-soft rounded-full w-24 h-24 flex items-center justify-center mb-6 shadow-lg">
+          <span className="text-brand text-4xl font-extrabold">404</span>
         </div>
         <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">Product Not Found</h1>
         <p className="text-gray-500 mb-6 max-w-md mx-auto">
@@ -466,7 +386,7 @@ Please provide me with a detailed quote. Thank you!`,
           <br />
           Please check the URL or browse our categories for more products.
         </p>
-        <Link href="/products" className="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-full shadow transition-all">
+        <Link href="/products" className="inline-block bg-brand hover:bg-brand-strong text-white font-semibold px-6 py-3 rounded-full shadow transition-all">
           Browse Products
         </Link>
       </div>
@@ -479,8 +399,10 @@ Please provide me with a detailed quote. Thank you!`,
     ...galleryImages.map((img) => ({ type: 'image', url: img })),
     ...(product.video ? [{ type: 'video', url: getImageUrl(product.video) }] : []),
   ];
-  const config = createProductConfiguration(product);
-  const availableStock = calculateAvailableStock(config);
+  const gallerySource = selectedImage || galleryImages[0] || getImageUrl('');
+  const showingVideo = galleryItems.some((item) => item.type === 'video' && item.url === gallerySource);
+  const initialGallerySource = initialSelectedImage || galleryImages[0];
+
 
   return (
     <>
@@ -505,60 +427,69 @@ Please provide me with a detailed quote. Thank you!`,
           {/* ─── Left: Gallery ─────────────────────────────────────────────────── */}
           <div>
             <div className="flex flex-col items-center">
-              <div className="flex items-center justify-center w-full">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl shadow-lg">
                 <AnimatePresence mode="wait">
-                  {selectedImage && selectedImage.startsWith('http') && selectedImage.includes('.mp4') ? (
+                  {!showingVideo ? (
+                    <motion.div
+                      key={gallerySource}
+                      initial={false}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.3 }}
+                      className="absolute inset-0"
+                    >
+                      <Image
+                        src={gallerySource}
+                        alt={product.name || 'Product image'}
+                        fill
+                        sizes="(max-width: 639px) calc(100vw - 64px), (max-width: 767px) calc(100vw - 48px), (max-width: 1023px) calc(50vw - 44px), (max-width: 1455px) calc(50vw - 92px), 636px"
+                        loading="eager"
+                        fetchPriority={gallerySource === initialGallerySource ? 'high' : 'auto'}
+                        className="object-cover"
+                      />
+                    </motion.div>
+                  ) : (
                     <motion.video
-                      key={selectedImage}
-                      src={selectedImage}
+                      key={gallerySource}
+                      src={gallerySource}
                       controls autoPlay loop muted
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.3 }}
-                      className="rounded-xl shadow-lg object-cover mx-auto w-full aspect-[4/3]"
+                      className="h-full w-full object-cover"
                     >
                       Your browser does not support the video tag.
                     </motion.video>
-                  ) : (
-                    <motion.img
-                      key={selectedImage}
-                      src={selectedImage || galleryImages[0]}
-                      alt={product.name || 'Product image'}
-                      fetchPriority="high"
-                      initial={false}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.3 }}
-                      className="rounded-xl shadow-lg object-cover mx-auto w-full aspect-[4/3]"
-                    />
                   )}
                 </AnimatePresence>
               </div>
 
               <div className="flex flex-wrap gap-3 mt-6 sm:justify-center w-full">
                 {galleryItems.map((item, i) => (
-                  <div
+                  <button
                     key={`thumb-${i}-${item.url}`}
+                    type="button"
+                    aria-label={item.type === 'video' ? 'Play product video' : `View product image ${i + 1}`}
+                    aria-pressed={selectedImage === item.url}
                     onClick={() => setSelectedImage(item.url)}
                     className={`relative rounded-lg object-cover object-center cursor-pointer border transition-all duration-200 shadow-sm hover:scale-105 ${
-                      selectedImage === item.url ? 'border-blue-600 ring-2 ring-blue-300' : 'border-gray-300'
+                      selectedImage === item.url ? 'border-brand ring-2 ring-brand-border' : 'border-gray-300'
                     }`}
-                    style={{ boxShadow: selectedImage === item.url ? '0 0 0 2px #2563eb' : undefined, width: '70px', height: '70px' }}
+                    style={{ width: '70px', height: '70px' }}
+                    data-selected={selectedImage === item.url}
+                    data-product-thumbnail
                   >
                     {item.type === 'video' ? (
-                      <>
-                        <video src={item.url} className="w-full h-full object-cover rounded-lg" muted />
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-lg">
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-lg">
                           <svg className="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
                             <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z" />
                           </svg>
-                        </div>
-                      </>
+                      </div>
                     ) : (
-                      <Image src={item.url} alt={`thumb-${i}`} width={70} height={70} className="rounded-lg object-cover object-center w-full h-full" />
+                      <Image src={item.url} alt="" width={70} height={70} className="rounded-lg object-cover object-center w-full h-full" />
                     )}
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -583,7 +514,7 @@ Please provide me with a detailed quote. Thank you!`,
             <div className="mt-4 hidden">
               {salePercent > 0 ? (
                 <div className="space-y-1">
-                  <div className="text-3xl font-bold text-blue-600">Rs. {getPriceRange(product, salePercent).range}</div>
+                  <div className="text-3xl font-bold text-brand">Rs. {getPriceRange(product, salePercent).range}</div>
                   {saleName && (
                     <div className="font-medium inline-flex items-center gap-2">
                       <Tag className="size-4" /> {saleName}
@@ -591,15 +522,11 @@ Please provide me with a detailed quote. Thank you!`,
                   )}
                 </div>
               ) : (
-                <div className="text-3xl font-bold text-blue-600">Rs. {getPriceRange(product).range}</div>
+                <div className="text-3xl font-bold text-brand">Rs. {getPriceRange(product).range}</div>
               )}
             </div>
 
-            {saleEndsAt && saleTimeLeft && (
-              <div className="mt-2 text-sm text-red-600 font-medium inline-flex items-center gap-2">
-                <ClockFading className="w-4 h-4" /> Ends in {saleTimeLeft}
-              </div>
-            )}
+            {saleEndsAt && <ProductSaleCountdown endsAt={saleEndsAt} />}
 
             {Array.isArray(product.subcategories) && product.subcategories.length > 1 && (
               <div className="mt-4">
@@ -623,10 +550,10 @@ Please provide me with a detailed quote. Thank you!`,
                       {product.colors.map((c, idx) => (
                         <button
                           key={`color-${c}-${idx}`}
-                          className={`w-10 h-10 rounded-full border-2 shadow-md hover:scale-110 transition-all duration-200 ${
-                            selectedColor === c ? 'ring-2 ring-blue-600 ring-offset-2 border-blue-600' : 'border-gray-300 hover:border-gray-400'
+                          className={`w-10 h-10 rounded-full border-2 shadow-md bg-[var(--swatch-color)] hover:scale-110 transition-all duration-200 ${
+                            selectedColor === c ? 'ring-2 ring-brand ring-offset-2 border-brand' : 'border-gray-300 hover:border-gray-400'
                           }`}
-                          style={{ backgroundColor: c, boxShadow: c === '#ffffff' || c === 'white' ? 'inset 0 0 0 1px #e5e7eb' : undefined }}
+                          style={{ '--swatch-color': c } as React.CSSProperties}
                           onClick={() => setSelectedColor(c)}
                           title={`Color: ${c}`}
                         />
@@ -641,7 +568,7 @@ Please provide me with a detailed quote. Thank you!`,
                       {product.sizes.map((s, idx) => (
                         <button
                           key={`size-${s}-${idx}`}
-                          className={`px-4 py-2 border rounded-lg ${selectedSize === s ? 'border-blue-600 text-blue-600' : 'border-gray-300'}`}
+                          className={`px-4 py-2 border rounded-lg ${selectedSize === s ? 'border-brand text-brand' : 'border-gray-300'}`}
                           onClick={() => setSelectedSize(s)}
                         >
                           {s}
@@ -664,7 +591,7 @@ Please provide me with a detailed quote. Thank you!`,
             {((product.variants && product.variants.length > 0) || (product.addons && product.addons.length > 0)) && (
               <PriceSummary
                 configuration={config}
-                discountPercent={Math.max(product.discount || 0, salePercent || 0)}
+                discountPercent={discount}
                 saleInfo={salePercent > 0 ? { discountPercent: salePercent, appliesToVariants: true } : undefined}
                 className="mt-6"
               />
@@ -673,11 +600,11 @@ Please provide me with a detailed quote. Thank you!`,
             <div className="mt-6">
               <h2 className="text-lg font-semibold">Quantity</h2>
               <div className="flex items-center gap-3 mt-2">
-                <button onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="p-2 border rounded" disabled={quantity <= 1}>
+                <button type="button" aria-label="Decrease quantity" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="p-2 border rounded" disabled={quantity <= 1}>
                   <Minus />
                 </button>
                 <span className="px-4">{quantity}</span>
-                <button onClick={() => setQuantity((q) => Math.min(availableStock, q + 1))} className="p-2 border rounded" disabled={quantity >= availableStock} title={quantity >= availableStock ? 'Cannot exceed available stock' : undefined}>
+                <button type="button" aria-label="Increase quantity" onClick={() => setQuantity((q) => Math.min(availableStock, q + 1))} className="p-2 border rounded" disabled={quantity >= availableStock} title={quantity >= availableStock ? 'Cannot exceed available stock' : undefined}>
                   <Plus />
                 </button>
               </div>
@@ -687,7 +614,7 @@ Please provide me with a detailed quote. Thank you!`,
             <div className="flex flex-col gap-4 mt-8">
               <div className="flex gap-4">
                 <Button
-                  className="flex-1 bg-blue-900 text-white hover:bg-blue-800"
+                  className="flex-1 bg-brand text-white hover:bg-brand-strong"
                   disabled={Boolean(user?.isAdmin || user?.role === 'admin' || user?.role === 'order admin')}
                   onClick={async () => {
                     const variantValidation = validateRequiredVariants(config);
@@ -734,7 +661,7 @@ Please provide me with a detailed quote. Thank you!`,
 
                     const finalPrice = calculateFinalPrice(config);
                     const variantImage = getVariantImage(config, product.images);
-                    const pct = Math.max(product.discount || 0, salePercent || 0);
+                    const pct = discount;
                     const summaryForCart = pct > 0 ? finalPrice * (1 - pct / 100) : finalPrice;
 
                     const variantsForCart = selectedVariants.map((sv) => {
@@ -806,7 +733,8 @@ Please provide me with a detailed quote. Thank you!`,
                 </Button>
                 <Button
                   variant="outline"
-                  disabled={Boolean(user?.isAdmin || user?.role === 'order admin' || user?.role === 'admin' || !userData)}
+                  aria-label={isInWishlist(product._id.toString()) ? 'Remove from wishlist' : 'Add to wishlist'}
+                  disabled={Boolean(user?.isAdmin || user?.role === 'order admin' || user?.role === 'admin' || !user)}
                   onClick={async (e: React.MouseEvent) => {
                     e.preventDefault();
                     const wishlistItem: WishlistItemType = {
@@ -853,7 +781,7 @@ Please provide me with a detailed quote. Thank you!`,
               <button
                 key={`tab-${tab}`}
                 className={`pb-3 font-semibold capitalize ${
-                  activeTab === tab ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'
+                  activeTab === tab ? 'border-b-2 border-brand text-brand' : 'text-gray-600'
                 }`}
                 onClick={() => setActiveTab(tab)}
               >
@@ -903,16 +831,77 @@ Please provide me with a detailed quote. Thank you!`,
                       <span className="font-medium"> {product.numReviews} Reviews</span>
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <label className="text-sm text-gray-600">Sort</label>
-                    <select value={sortBy} onChange={(e) => setSortBy(e.target.value as 'recent' | 'highest' | 'lowest')} className="border rounded-lg px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                      <option value="recent">Most Recent</option>
-                      <option value="highest">Highest Rated</option>
-                      <option value="lowest">Lowest Rated</option>
-                    </select>
-                    <button onClick={() => setShowReviewModal(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm">
-                      Write a Review
-                    </button>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label htmlFor="review-sort" className="text-sm text-gray-600">Sort</label>
+                    <Select value={sortBy} onValueChange={(value) => setSortBy(value as typeof sortBy)}>
+                      <SelectTrigger id="review-sort" aria-label="Sort reviews">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="recent">Most recent</SelectItem>
+                        <SelectItem value="highest">Highest rated</SelectItem>
+                        <SelectItem value="lowest">Lowest rated</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Dialog open={showReviewModal} onOpenChange={setShowReviewModal}>
+                      <DialogTrigger asChild>
+                        <Button type="button" variant="brand">Write a review</Button>
+                      </DialogTrigger>
+                      <DialogContent
+                        overlayClassName="bg-slate-950/20 backdrop-blur-sm"
+                        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+                      >
+                        <DialogHeader>
+                          <DialogTitle>Write a review</DialogTitle>
+                          <DialogDescription className="sr-only">Rate the product and share your experience.</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-6">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Your Rating</label>
+                            <div className="flex items-center">
+                              {[1, 2, 3, 4, 5].map((star) => (
+                                <button key={star} type="button" onClick={() => setReviewData({ ...reviewData, rating: star })} aria-label={`${star} of 5 stars`} aria-pressed={reviewData.rating === star} className="rounded-sm focus-visible:ring-2 focus-visible:ring-brand">
+                                  <Star className={`w-8 h-8 ${star <= reviewData.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
+                                </button>
+                              ))}
+                              <span className="ml-2 text-sm text-gray-500">{reviewData.rating} out of 5</span>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label htmlFor="review-comment" className="block text-sm font-medium text-gray-700 mb-1">Your Review</label>
+                            <textarea
+                              id="review-comment"
+                              rows={4}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand focus:border-brand"
+                              placeholder="Share your experience with this product..."
+                              value={reviewData.comment}
+                              onChange={(e) => setReviewData({ ...reviewData, comment: e.target.value })}
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">Add Photos (Optional)</label>
+                            <ReviewImageUpload onImagesChange={(images: string[]) => setReviewData({ ...reviewData, images })} maxImages={5} initialImages={reviewData.images} />
+                          </div>
+
+                          {user && (
+                            <div className="bg-gray-50 rounded-lg p-3 flex items-center gap-3">
+                              {user.image && (
+                                <Image src={user.image} alt={user.name || 'User'} width={32} height={32} className="w-8 h-8 rounded-full object-cover" />
+                              )}
+                              <p className="text-sm text-gray-600">
+                                <span className="font-medium">Posting as:</span> {user.name}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                        <DialogFooter>
+                          <Button type="button" variant="outline" onClick={() => setShowReviewModal(false)}>Cancel</Button>
+                          <Button type="button" variant="brand" onClick={handleSubmitReview}>Submit review</Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
                   </div>
                 </div>
 
@@ -937,7 +926,7 @@ Please provide me with a detailed quote. Thank you!`,
                               setIsReviewDialogOpen(true);
                             }
                           }}
-                          className="bg-white rounded-xl p-5 border border-gray-200 shadow-sm cursor-pointer transition-transform hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="bg-white rounded-xl p-5 border border-gray-200 shadow-sm cursor-pointer transition-transform hover:shadow-md focus:outline-none focus:ring-2 focus:ring-brand"
                         >
                           <div className="flex items-start justify-between">
                             <div className="flex items-center gap-3">
@@ -1015,14 +1004,14 @@ Please provide me with a detailed quote. Thank you!`,
                     <li>We request you to allow for slight deviation in measurement data.</li>
                   </ol>
                   <p className="mt-4">If you have any query regarding your orders or you are having trouble dealing with a parcel/shipment, you can contact us at <span className="font-semibold">{process.env.NEXT_PUBLIC_WHATSAPP}</span>.</p>
-                  <p className="mt-4">For the full policy, see our <Link href="/shipping-policy" className="text-blue-600 underline">Shipping and Return Policy</Link> page.</p>
+                  <p className="mt-4">For the full policy, see our <Link href="/shipping-policy" className="text-brand underline">Shipping and Return Policy</Link> page.</p>
                 </div>
               </div>
             )}
 
             {/* Review Detail Dialog */}
             <Dialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
-              <DialogContent className="sm:max-w-xl max-h-[80vh] p-0">
+              <DialogContent overlayClassName="bg-slate-950/20 backdrop-blur-sm" className="sm:max-w-xl max-h-[80vh] p-0">
                 {selectedReview && (
                   <ScrollArea className="max-h-[80vh] p-6">
                     <div className="space-y-4">
@@ -1073,86 +1062,7 @@ Please provide me with a detailed quote. Thank you!`,
           </div>
         </div>
 
-        {/* ─── You May Also Like ─────────────────────────────────────────────── */}
-        <YouMayAlsoLike
-          currentProductId={product._id}
-          categorySlug={typeof product.category === 'string' ? product.category : product.category}
-          limit={4}
-        />
-
-        {showQuickView && (
-          <QuickView product={quickViewProduct} onClose={() => setShowQuickView(false)} />
-        )}
-
-        {/* ─── Review Modal ───────────────────────────────────────────────────── */}
-        {showReviewModal && (
-          <div
-            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-            onClick={(e) => { if (e.target === e.currentTarget) setShowReviewModal(false); }}
-          >
-            <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-lg mx-4 transform transition-all">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-bold text-gray-900">Write a Review</h3>
-                <button onClick={() => setShowReviewModal(false)} className="text-gray-400 hover:text-gray-600 transition-colors p-1 rounded-full hover:bg-gray-100">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Your Rating</label>
-                  <div className="flex items-center">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button key={star} type="button" onClick={() => setReviewData({ ...reviewData, rating: star })} className="focus:outline-none">
-                        <Star className={`w-8 h-8 ${star <= reviewData.rating ? 'text-yellow-400 fill-current' : 'text-gray-300'}`} />
-                      </button>
-                    ))}
-                    <span className="ml-2 text-sm text-gray-500">{reviewData.rating} out of 5</span>
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="review-comment" className="block text-sm font-medium text-gray-700 mb-1">Your Review</label>
-                  <textarea
-                    id="review-comment"
-                    rows={4}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="Share your experience with this product..."
-                    value={reviewData.comment}
-                    onChange={(e) => setReviewData({ ...reviewData, comment: e.target.value })}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Add Photos (Optional)</label>
-                  <ReviewImageUpload onImagesChange={(images: string[]) => setReviewData({ ...reviewData, images })} maxImages={5} initialImages={reviewData.images} />
-                </div>
-
-                {user && (
-                  <div className="bg-gray-50 rounded-lg p-3 flex items-center gap-3">
-                    {user.image && (
-                      <Image src={user.image} alt={user.name || 'User'} width={32} height={32} className="w-8 h-8 rounded-full object-cover" />
-                    )}
-                    <p className="text-sm text-gray-600">
-                      <span className="font-medium">Posting as:</span> {user.name}
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex space-x-3 pt-2">
-                  <button onClick={() => setShowReviewModal(false)} className="flex-1 px-6 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors font-medium text-gray-700">
-                    Cancel
-                  </button>
-                  <button onClick={handleSubmitReview} className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-lg hover:shadow-xl">
-                    Submit Review
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        {relatedProducts}
       </div>
     </>
   );

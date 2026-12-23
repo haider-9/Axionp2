@@ -3,25 +3,19 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   async redirects() {
     return [
-      // /products?category=slug&subcategory=sub → /category/slug?subcategory=sub
-      {
-        source: '/products',
-        has: [
-          { type: 'query', key: 'category', value: '(?<slug>[^&]+)' },
-          { type: 'query', key: 'subcategory', value: '(?<sub>[^&]+)' },
-        ],
-        destination: '/category/:slug?subcategory=:sub',
-        permanent: true,
-      },
-      // /products?category=slug → /category/slug
-      {
-        source: '/products',
-        has: [{ type: 'query', key: 'category', value: '(?<slug>[^&]+)' }],
-        missing: [{ type: 'query', key: 'subcategory' }],
-        destination: '/category/:slug',
-        permanent: true,
-      },
+      { source: '/product', destination: '/products', permanent: true },
+      { source: '/return-policy', destination: '/shipping-policy', permanent: true },
     ];
+  },
+  async headers() {
+    // Prevent preview *.vercel.app deployments from being indexed.
+    // Production (including the primary vercel.app deployment) stays indexable.
+    if (process.env.VERCEL_ENV === 'production') return [];
+    return [{
+      source: '/:path*',
+      has: [{ type: 'host', value: '.*\\.vercel\\.app' }],
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+    }];
   },
   images: {
     qualities: [75, 85],

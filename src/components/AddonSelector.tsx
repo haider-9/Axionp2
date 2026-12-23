@@ -44,10 +44,10 @@ const AddonSelector: React.FC<AddonSelectorProps> = ({
               id={checkboxId}
               checked={isSelected}
               onCheckedChange={(checked) => onAddonChange(addon.name, option.label, checked ? 1 : 0)}
-              className="h-4 w-4 bg-white border-gray-300 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+              className="h-4 w-4 bg-white border-gray-300 data-[state=checked]:bg-brand data-[state=checked]:border-brand"
             />
             <Label htmlFor={checkboxId} className="cursor-pointer text-sm font-medium text-black">
-              {option.label} <span className="text-blue-600 font-semibold">+Rs. {(option.price || 0).toLocaleString()}</span>
+              {option.label} <span className="text-brand font-semibold">+Rs. {(option.price || 0).toLocaleString()}</span>
             </Label>
           </div>
         </div>
@@ -70,7 +70,7 @@ const AddonSelector: React.FC<AddonSelectorProps> = ({
               <div
                 key={`${addon.name}-${option.label}-${index}`}
                 className={`flex items-center gap-2 px-3 py-2 rounded-md border transition-colors duration-150 ${
-                  isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'
+                  isSelected ? 'border-brand bg-brand-tint' : 'border-gray-200 hover:bg-gray-50'
                 } text-black`}
               >
                 {(() => {
@@ -83,13 +83,13 @@ const AddonSelector: React.FC<AddonSelectorProps> = ({
                         onAddonChange(addon.name, option.label, checked ? 1 : 0)
                       }
                       aria-label={`${option.label} addon`}
-                      className="h-4 w-4 bg-white border-gray-300 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                      className="h-4 w-4 bg-white border-gray-300 data-[state=checked]:bg-brand data-[state=checked]:border-brand"
                     />
                   );
                 })()}
                 <div className="flex-1 truncate">
                   <Label className="cursor-pointer text-sm font-medium text-black" htmlFor={`${addon.name}-${option.label}`}>
-                  {option.label} <span className="text-blue-600 font-semibold">+Rs. {(option.price || 0).toLocaleString()}</span>
+                  {option.label} <span className="text-brand font-semibold">+Rs. {(option.price || 0).toLocaleString()}</span>
                   </Label>
                 </div>
               </div>

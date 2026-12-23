@@ -1,10 +1,9 @@
-import { Suspense } from 'react';
-import { headers } from 'next/headers';
+import { serializeJsonLd } from '@/lib/serializeJsonLd';
+import { getCategoryCanonical } from '@/lib/categoryCanonical';
+import { getSiteUrl } from '@/lib/sitemap';
 import ProductsClient from './ProductsClient';
-import Loading from '@/loading';
 import { Metadata } from 'next';
-import Link from 'next/link';
-import type { Product, Category } from '@/types/product';
+import { getStorefrontProducts, getStorefrontCategories } from '@/features/catalog/server/storefront';
 
 interface PageProps {
   searchParams: Promise<{
@@ -12,100 +11,6 @@ interface PageProps {
     subcategory?: string;
     page?: string;
   }>;
-}
-
-interface ProductsResponse {
-  success: boolean;
-  data: Product[];
-  pagination?: {
-    currentPage: number;
-    totalPages: number;
-    totalItems: number;
-    itemsPerPage: number;
-  };
-}
-
-interface CategoriesResponse {
-  success: boolean;
-  data: Category[];
-}
-
-// Fetch products from API (server-side)
-async function getProducts(
-  category?: string,
-  subcategory?: string,
-  page: number = 1,
-): Promise<{ products: Product[]; totalPages: number; totalItems: number }> {
-  try {
-    const headersList = await headers();
-    const host = headersList.get('host') || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
-    const baseUrl = `${protocol}://${host}`;
-
-    const params = new URLSearchParams();
-    params.append('page', page.toString());
-    params.append('limit', '12');
-
-    if (category && category !== 'all') {
-      params.append('category', category);
-    }
-
-    if (subcategory && subcategory !== 'all') {
-      params.append('subcategory', subcategory);
-    }
-
-    const res = await fetch(`${baseUrl}/api/products?${params.toString()}`, {
-      next: { revalidate: 3600 }, // Cache for 1 hour
-    });
-
-    if (!res.ok) {
-      return { products: [], totalPages: 1, totalItems: 0 };
-    }
-
-    const result: ProductsResponse = await res.json();
-
-    if (!result.success || !Array.isArray(result.data)) {
-      return { products: [], totalPages: 1, totalItems: 0 };
-    }
-
-    return {
-      products: result.data,
-      totalPages: result.pagination?.totalPages || 1,
-      totalItems: result.pagination?.totalItems || 0,
-    };
-  } catch (error) {
-    console.error('[getProducts] error:', error);
-    return { products: [], totalPages: 1, totalItems: 0 };
-  }
-}
-
-// Fetch categories from API (server-side)
-async function getCategories(): Promise<Category[]> {
-  try {
-    const headersList = await headers();
-    const host = headersList.get('host') || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
-    const baseUrl = `${protocol}://${host}`;
-
-    const res = await fetch(`${baseUrl}/api/categories`, {
-      next: { revalidate: 3600 }, // Cache for 1 hour
-    });
-
-    if (!res.ok) {
-      return [];
-    }
-
-    const result: CategoriesResponse = await res.json();
-
-    if (!result.success || !Array.isArray(result.data)) {
-      return [];
-    }
-
-    return result.data;
-  } catch (error) {
-    console.error('[getCategories] error:', error);
-    return [];
-  }
 }
 
 // Generate metadata for SEO
@@ -121,14 +26,11 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const ogTitle = 'Shop LED Lighting Online | Axion Lights Pakistan';
   const ogDescription = 'Strip lights, profiles, solar, fiber optic and decorative lights, delivered across Pakistan.';
 
-  if (category) {
-    const categories = await getCategories();
-    const cat = categories.find(c => c.slug === category);
-    if (cat) {
-      title = `${cat.name} | Axion Lights`;
-      description = `Explore our ${cat.name.toLowerCase()} collection. Premium lighting solutions for your space. High-quality, energy-efficient products.`;
-      keywords = `${cat.name.toLowerCase()}, ${cat.name.toLowerCase()} lighting, LED ${cat.name.toLowerCase()}, ${keywords}`;
-    }
+  const cat = category ? (await getStorefrontCategories()).find(c => c.slug === category) : undefined;
+  if (cat) {
+    title = `${cat.name} | Axion Lights`;
+    description = `Explore our ${cat.name.toLowerCase()} collection. Premium lighting solutions for your space. High-quality, energy-efficient products.`;
+    keywords = `${cat.name.toLowerCase()}, ${cat.name.toLowerCase()} lighting, LED ${cat.name.toLowerCase()}, ${keywords}`;
   }
 
   // Add pagination to title if not on first page
@@ -136,22 +38,16 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     title = `${title} - Page ${page}`;
   }
 
-  const headersList = await headers();
-  const host = headersList.get('host') || 'axionlights.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
+  const baseUrl = getSiteUrl();
 
-  // Build canonical URL
-  let canonicalUrl = `${baseUrl}/products`;
-  if (category) {
-    // Canonical points to the clean category URL since we redirect there
-    canonicalUrl = `${baseUrl}/category/${category}`;
-    if (subcategory) {
-      canonicalUrl += `?subcategory=${subcategory}`;
-    }
-  } else if (page > 1) {
-    canonicalUrl += `?page=${page}`;
-  }
+  const canonical = new URL('/products', baseUrl);
+  if (category && category !== 'all') canonical.searchParams.set('category', category);
+  if (subcategory && subcategory !== 'all') canonical.searchParams.set('subcategory', subcategory);
+  if (page > 1) canonical.searchParams.set('page', String(page));
+  const canonicalUrl = cat && category !== 'all'
+    ? getCategoryCanonical(cat.slug, page, subcategory)
+    : canonical.href;
+  const index = !category || category === 'all' || Boolean(cat);
 
   return {
     title,
@@ -182,10 +78,10 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       images: [`${baseUrl}/Logo.png`],
     },
     robots: {
-      index: true,
+      index,
       follow: true,
       googleBot: {
-        index: true,
+        index,
         follow: true,
         'max-video-preview': -1,
         'max-image-preview': 'large',
@@ -204,15 +100,12 @@ export default async function ProductsPage({ searchParams }: PageProps) {
 
   // Fetch data on server
   const [productsData, categories] = await Promise.all([
-    getProducts(category, subcategory, page),
-    getCategories(),
+    getStorefrontProducts(category, subcategory, page),
+    getStorefrontCategories(),
   ]);
 
   // Get base URL for schema
-  const headersList = await headers();
-  const host = headersList.get('host') || 'axionlights.com';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
+  const baseUrl = getSiteUrl();
 
   // Generate ItemList schema for SEO
   const itemListSchema = {
@@ -274,53 +167,26 @@ export default async function ProductsPage({ searchParams }: PageProps) {
       {/* JSON-LD Schema for Product List */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemListSchema) }}
       />
 
       {/* JSON-LD Schema for Breadcrumbs */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
       />
 
-      {/* SEO-friendly product links (hidden but crawlable) */}
-      <div className="sr-only">
-        <h1>
-          {category 
-            ? `${categories.find(c => c.slug === category)?.name || 'Products'} - Axion Lights`
-            : 'All Lighting Products - Axion Lights'
-          }
-        </h1>
-        <p>
-          Browse our collection of {productsData.totalItems} premium lighting products. 
-          {category && ` Filter by ${categories.find(c => c.slug === category)?.name}.`}
-        </p>
-        <nav aria-label="Product links">
-          <ul>
-            {productsData.products.map((product) => (
-              <li key={product._id}>
-                <Link href={`/product/${product.slug}`}>
-                  {product.name} - Rs. {product.price}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
-
-      <Suspense fallback={<Loading />}>
-        <ProductsClient
-          initialProducts={productsData.products}
-          initialCategories={categories}
-          initialTotalPages={productsData.totalPages}
-          initialTotalItems={productsData.totalItems}
-          initialPage={page}
-          initialFilters={{
-            category,
-            subcategory,
-          }}
-        />
-      </Suspense>
+      <ProductsClient
+        key={JSON.stringify([category, subcategory, page])}
+        initialProducts={productsData.products}
+        initialCategories={categories}
+        initialTotalPages={productsData.totalPages}
+        initialPage={page}
+        initialFilters={{
+          category,
+          subcategory,
+        }}
+      />
     </>
   );
 }

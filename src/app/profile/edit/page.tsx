@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { redirect, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -10,15 +10,14 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import PageHeader from '@/components/PageHeader';
 import { Upload, Save, Lock, Eye, EyeOff } from 'lucide-react';
-import { User } from '@/types';
+import { useSession } from 'next-auth/react';
 import { useAuth } from '@/contexts/AuthContext';
 import Loading from '@/loading';
 
 export default function EditProfilePage() {
-  const { user } = useAuth();
+  const { user, loading: isLoading } = useAuth();
+  const { update: refreshSession } = useSession();
   const router = useRouter();
-  const [userData, setUserData] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [showPasswords, setShowPasswords] = useState({
@@ -27,7 +26,6 @@ export default function EditProfilePage() {
     confirm: false,
   });
   const [formData, setFormData] = useState({
-    id: '1',
     firstName: '',
     lastName: '',
     email: '',
@@ -43,47 +41,17 @@ export default function EditProfilePage() {
   const [showPasswordSection, setShowPasswordSection] = useState(false);
 
   useEffect(() => {
-    console.log(setUserData);
-    const storedUserData = localStorage.getItem('userData');
-
-    if (storedUserData) {
-      try {
-        const parsedUserData = JSON.parse(storedUserData);
-        const uploadedAvatarUrl = localStorage.getItem(`uploadedAvatarUrl_${parsedUserData.id}`);
-
-        // Map the data properly
-        const fullName = parsedUserData.name || '';
-        const nameParts = fullName.split(' ');
-        const firstName = nameParts[0] || '';
-        const lastName = nameParts.slice(1).join(' ') || '';
-
-        const mappedData = {
-          id: parsedUserData.id || '1',
-          firstName: firstName,
-          lastName: lastName,
-          email: parsedUserData.email || '',
-          phone: parsedUserData.phone || '',
-          address: parsedUserData.address || '',
-          avatar: uploadedAvatarUrl || parsedUserData.image || parsedUserData.avatar || '',
-        };
-
-        setFormData(mappedData);
-        // Ensure userData state is set so we can persist id and other fields back to localStorage
-        setUserData({
-          id: parsedUserData.id || '1',
-          name: fullName,
-          email: parsedUserData.email || '',
-          role: parsedUserData.role || 'user',
-          isAdmin: !!parsedUserData.isAdmin,
-          image: uploadedAvatarUrl || parsedUserData.image || parsedUserData.avatar || '',
-        } as unknown as User);
-      } catch (error) {
-        console.error('Error parsing user data from localStorage:', error);
-      }
-    }
-
-    setIsLoading(false);
-  }, []);
+    if (!user) return;
+    const [firstName = '', ...lastName] = (user.name || '').split(' ');
+    setFormData({
+      firstName,
+      lastName: lastName.join(' '),
+      email: user.email || '',
+      phone: user.phone || '',
+      address: user.address || '',
+      avatar: user.image || '',
+    });
+  }, [user]);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -134,7 +102,6 @@ export default function EditProfilePage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          userId: userData?.id,
           currentPassword: passwordData.currentPassword,
           newPassword: passwordData.newPassword,
         }),
@@ -162,19 +129,17 @@ export default function EditProfilePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user || isSaving) return;
     setIsSaving(true);
 
     const promise = async () => {
-      // Send PATCH request to backend
       const response = await fetch('/api/users', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          userId: user?.id || user?.id,
           name: `${formData.firstName} ${formData.lastName}`.trim(),
-          email: formData.email,
           phone: formData.phone,
           address: formData.address,
           avatar: formData.avatar,
@@ -187,40 +152,25 @@ export default function EditProfilePage() {
       if (!result.success) {
         throw new Error(result.error || 'Failed to update profile');
       }
-      // Update localStorage and context
-      const updatedUserData = {
-        id: user?.id || userData?.id || formData.id,
-        name: `${formData.firstName} ${formData.lastName}`.trim(),
-        email: formData.email,
-        role: (user as User)?.role || (userData as User)?.role || 'user',
-        isAdmin: Boolean((user as User)?.isAdmin ?? (userData as User)?.isAdmin),
-        phone: formData.phone,
-        address: formData.address,
-        image: formData.avatar,
-        updatedAt: new Date().toISOString(),
-      } as unknown as User;
-      localStorage.setItem('userData', JSON.stringify(updatedUserData));
-      return updatedUserData;
+      try {
+        localStorage.removeItem(`uploadedAvatarUrl_${user.id}`);
+      } catch (error) {
+        console.error('Failed to clear stored avatar', error);
+      }
+      if (!await refreshSession({})) {
+        throw new Error('Profile saved, but the session could not be refreshed.');
+      }
     };
 
-    toast.promise(promise(), {
-      loading: 'Updating profile...',
-      success: () => {
-        setTimeout(() => {
-          router.push('/profile');
-        }, 1000);
-        return 'Profile updated successfully!';
-      },
-      error: (error) => 'Error updating profile. Please try again.' + error,
-      finally: () => {
-        setIsSaving(false);
-      },
-    });
-
     try {
-      await promise();
+      await toast.promise(promise(), {
+        loading: 'Updating profile...',
+        success: 'Profile updated successfully!',
+        error: (error) => error instanceof Error ? error.message : 'Could not update your profile.',
+      }).unwrap();
+      router.push('/profile');
     } catch (error) {
-      console.error('Update error:', error);
+      console.error('Failed to save profile', error);
     } finally {
       setIsSaving(false);
     }
@@ -229,6 +179,8 @@ export default function EditProfilePage() {
   if (isLoading) {
     return <div className='flex items-center justify-center min-h-screen'><Loading /></div>;
   }
+
+  if (!user) redirect('/login');
 
   return (
     <div className="min-h-screen ">
@@ -295,16 +247,6 @@ export default function EditProfilePage() {
                             const data = await res.json();
                             if (data.success && data.url) {
                               handleInputChange('avatar', data.url); // Save Cloudinary URL
-                              // Store uploaded image URL in user-specific localStorage key
-                              const currentUser = JSON.parse(
-                                localStorage.getItem('userData') || '{}',
-                              );
-                              if (currentUser.id) {
-                                localStorage.setItem(
-                                  `uploadedAvatarUrl_${currentUser.id}`,
-                                  data.url,
-                                );
-                              }
                               toast.success('Image uploaded successfully!');
                             } else {
                               toast.error(data.error || 'Failed to upload image');
@@ -358,7 +300,7 @@ export default function EditProfilePage() {
                         id="email"
                         type="email"
                         value={formData.email}
-                        onChange={(e) => handleInputChange('email', e.target.value)}
+                        readOnly
                         required
                         disabled
                       />
@@ -386,7 +328,7 @@ export default function EditProfilePage() {
                   disabled={isSaving}
                 >
                   {isSaving ? (
-                    <>Saving...</>
+                    <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Saving…</>
                   ) : (
                     <>
                       <Save className="w-4 h-4" />

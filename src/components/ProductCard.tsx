@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { ShoppingCart, Star } from 'lucide-react';
+import { getProductCardPriceRange, type ProductCardPriceRange } from '@/features/catalog/pricing';
 import { getImageUrl } from '@/lib/utils';
 import Link from 'next/link';
 import { Button } from './ui/button';
@@ -75,9 +76,13 @@ interface ProductCardProps {
   inStock?: boolean;
   saleEndsAt?: string;
   variants?: Variant[];
+  priceRange?: ProductCardPriceRange;
   onQuickView?: () => void;
   onAddToCart?: () => void;
   hideActions?: boolean;
+  prefetch?: boolean;
+  prioritizeImage?: boolean;
+  imageSizes?: string;
   product?: {
     price: number;
     variants?: Variant[];
@@ -99,8 +104,12 @@ const ProductCard: React.FC<ProductCardProps> = ({
   rating = 0,
   numReviews = 0,
   variants,
+  priceRange: suppliedPriceRange,
   onQuickView,
   hideActions = false,
+  prefetch,
+  prioritizeImage = false,
+  imageSizes = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw",
 }) => {
   const [timeLeft, setTimeLeft] = useState<string | null>(null);
   const [hovered, setHovered] = useState(false);
@@ -108,95 +117,29 @@ const ProductCard: React.FC<ProductCardProps> = ({
   // Normalize images to always be an array
   const images = Array.isArray(img) ? img : [img];
 
-  // Calculate price range from all nested variants
-  const getPriceRange = () => {
-    // If no variants, return base price (even if 0)
-    if (!variants || variants.length === 0) {
-      return { min: price || 0, max: price || 0, hasRange: false };
-    }
-
-    const allPrices: number[] = [];
-
-    const collectPrices = (basePrice: number, options: unknown[]) => {
-      options.forEach((option) => {
-        // @ts-expect-error: option is unknown, but we know its shape
-        const currentPrice = (option.priceModifier || 0);
-        let hasChildren = false;
-
-        // @ts-expect-error: option is unknown, but we know its shape
-        if (option.subVariants?.length > 0) {
-          hasChildren = true;
-          // @ts-expect-error: option is unknown, but we know its shape
-          option.subVariants.forEach((subVariant) =>
-            collectPrices(currentPrice, subVariant.options || []),
-          );
-        }
-
-        // @ts-expect-error: option is unknown, but we know its shape
-        if (option.subSubVariants?.length > 0) {
-          hasChildren = true;
-          // @ts-expect-error: option is unknown, but we know its shape
-          option.subSubVariants.forEach((subSubVariant) =>
-            collectPrices(currentPrice, subSubVariant.options || []),
-          );
-        }
-
-        if (!hasChildren) {
-          allPrices.push(currentPrice);
-        }
-      });
-    };
-
-    variants.forEach((variant) => {
-      collectPrices(price || 0, variant.options || []);
-    });
-
-    if (allPrices.length === 0) {
-      return { min: price || 0, max: price || 0, hasRange: false };
-    }
-
-    const uniquePrices = [...new Set(allPrices)].filter((p) => p >= 0);
-    if (uniquePrices.length === 0) {
-      return { min: price || 0, max: price || 0, hasRange: false };
-    }
-
-    const minPrice = Math.min(...uniquePrices);
-    const maxPrice = Math.max(...uniquePrices);
-
-    return {
-      min: minPrice,
-      max: maxPrice,
-      hasRange: minPrice !== maxPrice,
-    };
-  };
-
-  const priceRange = getPriceRange();
+  const priceRange = suppliedPriceRange ?? getProductCardPriceRange(price, variants);
   const [isProductOnSale, setIsProductOnSale] = useState(false);
-
-  useEffect(() => {
-    if (discount !== undefined && discount > 0 && saleEndsAt) {
-      setIsProductOnSale(new Date(saleEndsAt) > new Date());
-    } else {
-      setIsProductOnSale(false);
-    }
-  }, [discount, saleEndsAt]);
 
   const calculateSalePrice = (originalPrice: number, discountPercent: number) => {
     return originalPrice - (originalPrice * discountPercent) / 100;
   };
 
   useEffect(() => {
-    if (!saleEndsAt) {
+    const end = saleEndsAt ? new Date(saleEndsAt).getTime() : NaN;
+    if (!discount || discount <= 0 || !Number.isFinite(end) || end <= Date.now()) {
+      setIsProductOnSale(false);
       setTimeLeft(null);
       return;
     }
 
+    setIsProductOnSale(true);
     const update = () => {
-      const end = new Date(saleEndsAt).getTime();
       const diff = end - Date.now();
 
-      if (isNaN(end) || diff <= 0) {
-        setTimeLeft('00:00:00');
+      if (diff <= 0) {
+        setIsProductOnSale(false);
+        setTimeLeft(null);
+        clearInterval(timer);
         return;
       }
 
@@ -215,14 +158,15 @@ const ProductCard: React.FC<ProductCardProps> = ({
       }
     };
 
+    const timer = setInterval(update, 1000);
     update();
-    const t = setInterval(update, 1000);
-    return () => clearInterval(t);
-  }, [saleEndsAt]);
+    return () => clearInterval(timer);
+  }, [discount, saleEndsAt]);
 
   return (
     <Link
       href={href}
+      prefetch={prefetch}
       className="bg-white rounded-xl shadow-sm group border border-gray-200 overflow-hidden flex flex-col  transition-shadow"
     >
       <div
@@ -234,8 +178,10 @@ const ProductCard: React.FC<ProductCardProps> = ({
           src={getImageUrl(images.length > 1 && hovered ? images[1] : images[0])}
           alt={name}
           fill
-          className="object-cover transition-all duration-300 ease-in-out group-hover:scale-105"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+          sizes={imageSizes}
+          loading={prioritizeImage && !hovered ? 'eager' : undefined}
+          fetchPriority={prioritizeImage && !hovered ? 'high' : undefined}
         />
         {timeLeft && (
           <div className="mt-1 absolute right-2 top-1 z-10">
@@ -327,6 +273,7 @@ const ProductCard: React.FC<ProductCardProps> = ({
                   <Button
                     variant="outline"
                     size="sm"
+                    aria-label={`Quick view: ${name}`}
                     className="flex-1 bg-(--color-logo) text-white "
                     onClick={(e) => {
                       e.preventDefault();

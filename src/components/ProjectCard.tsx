@@ -7,7 +7,7 @@ export interface ProjectCardProps {
   href: string;
   image: string;
   title: string;
-  category?: string; // e.g., Residential
+  application?: string; // e.g., Residential
   style?: string; // e.g., Modern
   location?: string; // e.g., Islamabad, Pakistan
   type?: string; // e.g., Modern
@@ -19,6 +19,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
   href,
   image,
   title,
+  application,
   style,
   location,
   type,
@@ -45,7 +46,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
 
       <div className="py-3 px-4 pb-4">
         <p className="text-slate-600 capitalize text-sm mb-1 h-10 line-clamp-2">
-          {`${type} - ${style?.split(',').join(' - ') || ''}`}
+          {[application, type, ...(style?.split(',') ?? [])].filter(Boolean).join(' · ')}
         </p>
 
         <h3 className="text-lg md:text-lg font-semibold line-clamp-2 text-slate-900 leading-snug mb-2">

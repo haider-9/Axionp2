@@ -21,7 +21,7 @@ export interface Project {
   _id: string;
   title: string;
   slug: string;
-  category: string;
+  application?: string;
   style: string;
   overview: string;
   features: string[];
@@ -66,7 +66,7 @@ const ProjectManagement: React.FC = () => {
   const filteredProjects = projects.filter((project) => {
     return (
       project.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      project.category?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      project.application?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       project.style?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       project.location?.toLowerCase().includes(searchQuery.toLowerCase())
     );
@@ -118,7 +118,7 @@ const ProjectManagement: React.FC = () => {
           <p className="text-gray-600">Create and manage your projects</p>
         </div>
         <Button
-          className="bg-[#0077B6] hover:bg-[#0077B6]/90 w-full sm:w-auto"
+          className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 w-full sm:w-auto"
           onClick={() => router.push('/projects/new')}
         >
           <Plus className="mr-2 h-4 w-4" />
@@ -150,7 +150,7 @@ const ProjectManagement: React.FC = () => {
             </div>
           </div>
           {loading ? (
-            <Loading />
+            <Loading sizeFactor={0.4} label="Loading projects" />
           ) : (
             <>
               {/* Desktop Table View */}
@@ -160,7 +160,7 @@ const ProjectManagement: React.FC = () => {
                     <TableHeader>
                       <TableRow>
                         <TableHead className="min-w-[150px]">Title</TableHead>
-                        <TableHead className="min-w-[120px]">Category</TableHead>
+                        <TableHead className="min-w-[120px]">Application</TableHead>
                         <TableHead className="min-w-[100px]">Style</TableHead>
                         <TableHead className="min-w-[150px]">Location</TableHead>
                         <TableHead className="min-w-[100px]">Date</TableHead>
@@ -176,8 +176,8 @@ const ProjectManagement: React.FC = () => {
                           >
                             {project.title}
                           </TableCell>
-                          <TableCell className="max-w-[150px] truncate" title={project.category}>
-                            {project.category}
+                          <TableCell className="max-w-[150px] truncate" title={project.application}>
+                            {project.application}
                           </TableCell>
                           <TableCell className="max-w-[120px] truncate" title={project.style}>
                             {project.style}
@@ -235,7 +235,7 @@ const ProjectManagement: React.FC = () => {
                           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2">
                             <div>
                               <h3 className="font-semibold text-lg">{project.title}</h3>
-                              <p className="text-sm text-gray-600">{project.category}</p>
+                              <p className="text-sm text-gray-600">{project.application}</p>
                             </div>
                             <div className="flex gap-2">
                               <Button

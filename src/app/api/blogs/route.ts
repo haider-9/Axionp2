@@ -1,3 +1,5 @@
+import { sanitizeRichTextField } from '@/lib/sanitizeRichText';
+import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
@@ -5,9 +7,15 @@ import Blog from '@/models/Blog';
 
 export async function GET(request: NextRequest) {
   try {
-    await dbConnect();
-    
     const { searchParams } = new URL(request.url);
+    const staffView = searchParams.get('scope') === 'staff';
+    if (staffView) {
+      const authError = await requireStaff();
+      if (authError) return authError;
+    }
+
+    await dbConnect();
+    const filter = staffView ? {} : { published: true };
     const page = parseInt(searchParams.get('page') || '1');
     const limitParam = searchParams.get('limit');
     const fields = searchParams.get('fields'); // 'card' = exclude content
@@ -21,16 +29,19 @@ export async function GET(request: NextRequest) {
       ? { content: 0 }  // exclude content only
       : {};              // return everything
 
-    const total = await Blog.countDocuments({});
-    
-    const blogs = await Blog.find({}, projection)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
+    const [blogs, count] = await Promise.all([
+      Blog.find(filter, projection)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      limit || skip ? Blog.countDocuments(filter) : undefined,
+    ]);
+    const total = count ?? blogs.length;
 
     return NextResponse.json({
       success: true,
-      data: blogs.map((blog) => blog.toObject()),
+      data: blogs,
       pagination: {
         page,
         limit: limit || total,
@@ -47,6 +58,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const authError = await requireStaff();
+  if (authError) return authError;
+
   try {
     await dbConnect();
     const formData = await request.formData();
@@ -71,7 +85,7 @@ export async function POST(request: NextRequest) {
     const blogData = {
       title: formData.get('title'),
       slug: formData.get('slug'),
-      content: formData.get('content'),
+      content: sanitizeRichTextField(formData.get('content')),
       description: formData.get('description'),
       excerpt: formData.get('excerpt'),
       author: formData.get('author'),

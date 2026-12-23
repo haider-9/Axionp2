@@ -1,8 +1,9 @@
 import type { MetadataRoute } from 'next';
 
-const siteUrl = 'https://axionlights.com';
+import { getSiteUrl } from '@/lib/sitemap';
 
 export default function robots(): MetadataRoute.Robots {
+  const siteUrl = getSiteUrl();
   return {
     rules: [
       {

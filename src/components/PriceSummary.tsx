@@ -45,7 +45,7 @@ const PriceSummary: React.FC<PriceSummaryProps> = ({
       <div className={`bg-gray-50 rounded-lg p-4 ${className}`}>
         <div className="flex justify-between items-center">
           <span className="font-semibold text-lg">Total Price:</span>
-          <span className="font-bold text-2xl text-blue-600">
+          <span className="font-bold text-2xl text-brand">
             Rs. 0
           </span>
         </div>
@@ -123,7 +123,7 @@ const PriceSummary: React.FC<PriceSummaryProps> = ({
                 {addon.name}: {addon.option}
                 {addon.quantity > 1 && ` (×${addon.quantity})`}
               </span>
-              <span className="text-blue-600">
+              <span className="text-brand">
                 +Rs. {addon.price.toLocaleString()}
               </span>
             </div>
@@ -155,7 +155,7 @@ const PriceSummary: React.FC<PriceSummaryProps> = ({
         {hasAddons && (
           <div className="flex justify-between items-center">
             <span className="text-sm text-gray-600">Add-ons:</span>
-            <span className="text-blue-600">
+            <span className="text-brand">
               +Rs. {addonsTotal.toLocaleString()}
             </span>
           </div>
@@ -163,7 +163,7 @@ const PriceSummary: React.FC<PriceSummaryProps> = ({
         <div className="flex justify-between items-center pt-2 border-t border-gray-200">
           <span className="font-semibold text-lg">Total Price:</span>
           <div className="flex flex-col items-end">
-            <span className="font-bold text-2xl text-blue-600">
+            <span className="font-bold text-2xl text-brand">
               Rs. {discountedTotal.toFixed(2).replace(/\.00$/, '')}
             </span>
             {effectiveDiscount > 0 && (

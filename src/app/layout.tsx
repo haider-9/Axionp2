@@ -1,4 +1,6 @@
-import type { Metadata } from 'next';
+import { serializeJsonLd } from '@/lib/serializeJsonLd';
+import type { Metadata, Viewport } from 'next';
+import { getSiteUrl } from '@/lib/sitemap';
 import { Poppins } from 'next/font/google';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import Script from 'next/script';
@@ -6,6 +8,7 @@ import Script from 'next/script';
 import Layout from '@/components/Layout';
 import { Providers } from './providers';
 
+import 'lenis/dist/lenis.css';
 import './globals.css';
 import FloatingIcon from '@/components/FloatingIcon';
 const poppins = Poppins({
@@ -18,36 +21,41 @@ const poppins = Poppins({
   adjustFontFallback: true,
 });
 
+export const viewport: Viewport = {
+  themeColor: '#0f172a',
+};
+
 export const metadata: Metadata = {
-  metadataBase: new URL('https://axionlights.com'),
-  alternates: {
-    canonical: '/',
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: 'Axion Lights Pakistan | LED Lights for Home & Projects',
+    template: '%s | Axion Lights Pakistan',
   },
-  title: 'Axion Lights',
   description:
-    'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
-  keywords: 'lighting, indoor lighting, outdoor lighting, premium, modern, luxury, axion',
+    'Premium indoor and outdoor lighting solutions in Pakistan. Modern, trustworthy, and luxurious designs with a warm touch.',
+  applicationName: 'Axion Lights',
+  manifest: '/manifest.webmanifest',
   openGraph: {
-    title: 'Axion Lights',
+    title: 'Axion Lights Pakistan | LED Lights for Home & Projects',
     description:
-      'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
+      'Premium indoor and outdoor lighting solutions in Pakistan. Modern, trustworthy, and luxurious designs with a warm touch.',
     type: 'website',
     locale: 'en_US',
-    url: 'https://axionlights.com',
-    siteName: 'Axion Lights',
+    url: getSiteUrl(),
+    siteName: 'Axion Lights Pakistan',
     images: [
       {
         url: '/Logo.png',
         width: 1200,
         height: 630,
-        alt: 'Axion Lights',
+        alt: 'Axion Lights Pakistan',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Axion Lights',
-    description: 'Premium indoor and outdoor lighting solutions.',
+    title: 'Axion Lights Pakistan | LED Lights for Home & Projects',
+    description: 'Premium indoor and outdoor lighting solutions in Pakistan.',
     images: ['/Logo.png'],
   },
   icons: {
@@ -67,9 +75,10 @@ export default function RootLayout({
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'Axion Lights',
-    url: 'https://axionlights.com',
-    logo: 'https://axionlights.com/Logo.png',
-    description: 'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
+    url: getSiteUrl(),
+    logo: `${getSiteUrl()}/Logo.png`,
+    description:
+      'Premium indoor and outdoor lighting solutions. Modern, trustworthy, and luxurious designs with a warm touch.',
     contactPoint: {
       '@type': 'ContactPoint',
       telephone: '+92-317-4411140',
@@ -88,46 +97,53 @@ export default function RootLayout({
     },
   };
 
+  const trackingEnabled = process.env.NODE_ENV === 'production'
+    && process.env.VERCEL_ENV !== 'preview'
+    && process.env.AXION_DISABLE_ANALYTICS !== 'true';
+
   return (
     <html lang="en">
       <body className={`${poppins.variable} font-poppins`}>
-        {/* Meta Pixel */}
-        <Script id="meta-pixel" strategy="afterInteractive">
-          {`
-            !function(f,b,e,v,n,t,s)
-            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)}(window, document,'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '1622734469498699');
-            fbq('track', 'PageView');
-          `}
-        </Script>
-        <noscript>
-          <img
-            height="1"
-            width="1"
-            style={{ display: 'none' }}
-            src="https://www.facebook.com/tr?id=1622734469498699&ev=PageView&noscript=1"
-            alt=""
-          />
-        </noscript>
+        {trackingEnabled && (
+          <>
+            <Script id="meta-pixel" strategy="lazyOnload">
+              {`
+                !function(f,b,e,v,n,t,s)
+                {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+                n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+                if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+                n.queue=[];t=b.createElement(e);t.async=!0;
+                t.src=v;s=b.getElementsByTagName(e)[0];
+                s.parentNode.insertBefore(t,s)}(window, document,'script',
+                'https://connect.facebook.net/en_US/fbevents.js');
+                fbq('init', '1622734469498699');
+                fbq('track', 'PageView');
+              `}
+            </Script>
+            <noscript>
+              {/* eslint-disable-next-line @next/next/no-img-element -- Tracking beacon for browsers with JavaScript disabled. */}
+              <img
+                height="1"
+                width="1"
+                style={{ display: 'none' }}
+                src="https://www.facebook.com/tr?id=1622734469498699&ev=PageView&noscript=1"
+                alt=""
+                aria-hidden="true"
+              />
+            </noscript>
+          </>
+        )}
         {/* Organization Schema */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationSchema) }}
         />
-        
+
         <Providers>
           <Layout>{children}</Layout>
         </Providers>
         <FloatingIcon />
-        {process.env.NEXT_PUBLIC_GA_ID && (
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />
-        )}
+        {trackingEnabled && process.env.NEXT_PUBLIC_GA_ID && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />}
       </body>
     </html>
   );

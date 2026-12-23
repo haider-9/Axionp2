@@ -1,46 +1,26 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 
-type RouteContext = {
-  params?: Record<string, string>;
-};
+import { isFullAdmin, isStaff } from '@/lib/roles';
 
-export async function requireAdmin(request: NextRequest) {
-  try {
-    // Use the same auth method as the verify endpoint
-    const session = await auth();
+export { isFullAdmin, isStaff } from '@/lib/roles';
 
-    if (!session?.user) {
-      return NextResponse.json(
-        { success: false, error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    const user = session.user;
-    const isAdmin = user.isAdmin || user.role === 'admin' || user.role === 'dev admin';
-    const isOrderAdmin = user.role === 'order admin';
-
-    if (!isAdmin && !isOrderAdmin) {
-      return NextResponse.json({ success: false, error: 'Admin access required' }, { status: 403 });
-    }
-
-    return null; // No error, user is authorized
-  } catch (error) {
-    console.error('Admin auth error:', error);
-    return NextResponse.json({ success: false, error: 'Authentication failed' }, { status: 500 });
-  }
+export function unauthorized() {
+  return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
 }
 
-export async function withAdminAuth(
-  handler: (request: NextRequest, context?: RouteContext) => Promise<NextResponse>,
-) {
-  return async (request: NextRequest, context?: RouteContext) => {
-    const authError = await requireAdmin(request);
-    if (authError) {
-      return authError;
-    }
+export function forbidden() {
+  return NextResponse.json({ success: false, error: 'Access denied' }, { status: 403 });
+}
 
-    return handler(request, context);
-  };
+export async function requireAdmin() {
+  const session = await auth();
+  if (!session?.user?.id) return unauthorized();
+  return isFullAdmin(session.user.role) ? null : forbidden();
+}
+
+export async function requireStaff() {
+  const session = await auth();
+  if (!session?.user?.id) return unauthorized();
+  return isStaff(session.user.role) ? null : forbidden();
 }

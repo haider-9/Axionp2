@@ -1,16 +1,24 @@
 'use client';
 
+import Loading from '@/loading';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { Eye, EyeOff, Mail, Lock, Check, X } from 'lucide-react';
+import { sendSignupCode } from '@/lib/sendSignupCode';
 import { OtpVerificationDialog } from '@/components/auth/OtpVerificationDialog';
 
 export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackParam = searchParams.get('callbackUrl');
+  const callbackUrl =
+    callbackParam && callbackParam.startsWith('/') && !callbackParam.startsWith('//')
+      ? callbackParam
+      : '/';
   const { signIn, user } = useAuth();
   
   // Login form state
@@ -19,20 +27,13 @@ export default function LoginPage() {
     password: '',
   });
   // OTP verification state
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(false);
-  const [otpLoading, setOtpLoading] = useState(false);
-  const [otpError, setOtpError] = useState('');
   const [otpEmail, setOtpEmail] = useState('');
   const [isOtpDialogOpen, setIsOtpDialogOpen] = useState(false);
-  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
-  console.log('OTP State:', { otp, otpSent, otpVerified, otpLoading, otpError, otpEmail, isOtpDialogOpen, isVerifyingOtp });
   useEffect(() => {
     if (user) {
-      router.replace('/'); // prevent going back to login page
+      router.replace(callbackUrl); // prevent going back to login page
     }
-  }, [user, router]);
+  }, [user, router, callbackUrl]);
 
   // Signup form state
   const [signupData, setSignupData] = useState({
@@ -89,7 +90,7 @@ export default function LoginPage() {
   const getPasswordStrengthColor = () => {
     if (passwordStrength <= 1) return 'bg-red-500';
     if (passwordStrength <= 2) return 'bg-yellow-500';
-    if (passwordStrength <= 3) return 'bg-blue-500';
+    if (passwordStrength <= 3) return 'bg-brand';
     if (passwordStrength === 4) return 'bg-green-400';
     return 'bg-green-500';
   };
@@ -118,7 +119,7 @@ export default function LoginPage() {
       const result = await signIn(loginData.email.toLowerCase(), loginData.password);
 
       if (result?.success) {
-        router.push('/');
+        router.push(callbackUrl);
         router.refresh();
       } else {
         throw new Error(result?.error || 'Failed to sign in');
@@ -132,9 +133,8 @@ export default function LoginPage() {
     }
   };
 
-  const handleOtpSuccess = async () => {
+  const handleOtpSuccess = async (verifiedCode: string) => {
     // After OTP is verified, complete the signup
-    setIsVerifyingOtp(true);
     try {
       // Create user account
       const response = await fetch('/api/signup', {
@@ -144,8 +144,9 @@ export default function LoginPage() {
         },
         body: JSON.stringify({
           name: signupData.name,
-          email: signupData.email,
+          email: otpEmail,
           password: signupData.password,
+          otp: verifiedCode,
           ...(signupData.avatar && { avatar: signupData.avatar }),
         }),
       });
@@ -157,13 +158,15 @@ export default function LoginPage() {
       }
 
       // Auto-login after successful signup
-      const result = await signIn(signupData.email, signupData.password);
+      const result = await signIn(otpEmail, signupData.password);
       if (result?.success) {
         toast.success('Account created and logged in successfully!');
         router.push('/');
         router.refresh();
       } else {
-        throw new Error('Account created but failed to log in automatically');
+        toast.success('Account created. Sign in with your new account.');
+        setLoginData({ email: otpEmail, password: '' });
+        setIsSignUp(false);
       }
     } catch (error) {
       console.error('Signup after OTP error:', error);
@@ -171,73 +174,8 @@ export default function LoginPage() {
       toast.error(errorMessage);
       // Don't close the dialog on error
       return false;
-    } finally {
-      setIsVerifyingOtp(false);
     }
     return true;
-  };
-
-  const handleOtpResend = async () => {
-    if (otpLoading) return false;
-    
-    try {
-      setOtpLoading(true);
-      const response = await fetch('/api/otp/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: otpEmail })
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to resend OTP');
-      }
-
-      if (process.env.NODE_ENV === 'development' && result.otp) {
-        console.log('OTP for development:', result.otp);
-      }
-
-      toast.success('New OTP sent to your email!');
-      return true;
-    } catch (error) {
-      console.error('Resend OTP error:', error);
-      toast.error('Failed to resend OTP. Please try again.');
-      return false;
-    } finally {
-      setOtpLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!otp) {
-      toast.error('Please enter the OTP');
-      return;
-    }
-
-    try {
-      const response = await fetch('/api/otp/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          email: signupData.email, 
-          otp: otp 
-        })
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to verify OTP');
-      }
-
-      setOtpVerified(true);
-      toast.success('Email verified successfully!');
-    } catch (error) {
-      console.error('OTP verification failed:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to verify OTP');
-    }
   };
 
   const handleSignupSubmit = async (e: React.FormEvent) => {
@@ -252,59 +190,13 @@ export default function LoginPage() {
 
     setIsLoading(true);
 
-    // OTP is disabled — create account directly
-    if (process.env.NEXT_PUBLIC_OTP_ENABLED !== 'true') {
-      try {
-        const response = await fetch('/api/signup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: signupData.name,
-            email: signupData.email,
-            password: signupData.password,
-          }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Failed to create account');
-
-        const result = await signIn(signupData.email, signupData.password);
-        if (result?.success) {
-          toast.success('Account created successfully!');
-          router.push('/');
-          router.refresh();
-        } else {
-          throw new Error('Account created but failed to log in automatically');
-        }
-      } catch (error) {
-        console.error('Signup error:', error);
-        toast.error(error instanceof Error ? error.message : 'Failed to create account');
-      } finally {
-        setIsLoading(false);
-      }
-      return;
-    }
-
-    // OTP enabled — send OTP and open dialog
-    setOtpEmail(signupData.email);
+    const email = signupData.email.trim().toLowerCase();
     try {
-      const response = await fetch('/api/otp/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: signupData.email })
-      });
-      
-      const result = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to send OTP');
-      }
-      
-      setOtpSent(true);
+      await sendSignupCode(email);
+      setOtpEmail(email);
       setIsOtpDialogOpen(true);
     } catch (error) {
-      console.error('Error sending OTP:', error);
-      toast.error('Failed to send OTP. Please try again.');
-      setIsOtpDialogOpen(false);
+      toast.error(error instanceof Error ? error.message : 'Could not send the verification code.');
     } finally {
       setIsLoading(false);
     }
@@ -318,15 +210,20 @@ export default function LoginPage() {
   const switchToLogin = () => {
     setIsSignUp(false);
     setSignupData({ name: '', email: '', password: '', confirmPassword: '', avatar: null });
-    setOtp('');
-    setOtpSent(false);
-    setOtpVerified(false);
+    setOtpEmail('');
     setShowPassword(false);
     setShowConfirmPassword(false);
   };
 
   return (
     <>
+      {isOtpDialogOpen && (
+        <OtpVerificationDialog
+          email={otpEmail}
+          onOpenChange={setIsOtpDialogOpen}
+          onSuccess={handleOtpSuccess}
+        />
+      )}
     <div className="min-h-screen  flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="bg-white rounded-3xl shadow-md p-8">
@@ -386,7 +283,7 @@ export default function LoginPage() {
                   <input
                     type="email"
                     required
-                    className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="w-full pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
                     placeholder="Email"
                     value={loginData.email}
                     onChange={(e) => setLoginData((prev) => ({ ...prev, email: e.target.value }))}
@@ -397,7 +294,7 @@ export default function LoginPage() {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
-                    className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
                     placeholder="Password"
                     value={loginData.password}
                     onChange={(e) =>
@@ -415,7 +312,7 @@ export default function LoginPage() {
                 <div className="flex justify-end w-full">
                   <a
                     href="/forgot-password"
-                    className="text-xs text-gray-500 hover:text-blue-600 hover:underline mb-4"
+                    className="text-xs text-gray-500 hover:text-brand hover:underline mb-4"
                   >
                     Forgot Password?
                   </a>
@@ -425,7 +322,7 @@ export default function LoginPage() {
                   disabled={isLoading}
                   className="w-full bg-[var(--color-logo)] text-white py-3 px-4 rounded-lg font-medium hover:bg-[var(--color-logo)]/90 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                  {isLoading ? 'Signing in...' : 'Get Started'}
+                  {isLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Signing in…</> : 'Get Started'}
                 </button>
               </form>
 
@@ -440,19 +337,19 @@ export default function LoginPage() {
                   >
                     <svg className="w-5 h-5" viewBox="0 0 24 24">
                       <path
-                        fill="#4285F4"
+                        fill="var(--color-google-blue)"
                         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                       />
                       <path
-                        fill="#34A853"
+                        fill="var(--color-google-green)"
                         d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
                       />
                       <path
-                        fill="#FBBC05"
+                        fill="var(--color-google-yellow)"
                         d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
                       />
                       <path
-                        fill="#EA4335"
+                        fill="var(--color-google-red)"
                         d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                       />
                     </svg>
@@ -471,7 +368,7 @@ export default function LoginPage() {
                   <input
                     type="text"
                     required
-                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
                     placeholder="Full name"
                     value={signupData.name}
                     onChange={(e) => setSignupData((prev) => ({ ...prev, name: e.target.value }))}
@@ -483,55 +380,13 @@ export default function LoginPage() {
                     <input
                       type="email"
                       required
-                      className="flex-1 pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                      className="flex-1 pl-12 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
                       placeholder="Email"
                       value={signupData.email}
                       onChange={(e) => setSignupData((prev) => ({ ...prev, email: e.target.value }))}
-                      disabled={otpSent}
                     />
                   </div>
                 </div>
-                <OtpVerificationDialog
-                  open={isOtpDialogOpen}
-                  onOpenChange={(open) => {
-                    setIsOtpDialogOpen(open);
-                    if (!open) {
-                      // Reset OTP state when dialog is closed
-                      setOtp('');
-                      setOtpSent(false);
-                      setOtpVerified(false);
-                      setOtpError('');
-                    }
-                  }}
-                  email={otpEmail}
-                  onSuccess={handleOtpSuccess}
-                  onResend={handleOtpResend}
-                />
-                {otpSent && !otpVerified && (
-                  <div className="relative">
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        required
-                        className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                        placeholder="Enter OTP"
-                        value={otp}
-                        onChange={(e) => setOtp(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        onClick={handleVerifyOtp}
-                        disabled={!otp || otpVerified || otpLoading}
-                        className="px-4 py-3 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {otpLoading ? 'Verifying...' : 'Verify OTP'}
-                      </button>
-                    </div>
-                    {otpVerified && (
-                      <p className="mt-1 text-xs text-green-600">Email verified successfully!</p>
-                    )}
-                  </div>
-                )}
                 <div className="relative">
                   {/* Icon locked in center */}
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
@@ -544,7 +399,7 @@ export default function LoginPage() {
                           ? 'border-red-500'
                           : 'border-green-500'
                         : 'border-gray-200'
-                      } rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm`}
+                      } rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm`}
                     placeholder="Password"
                     value={signupData.password}
                     onChange={(e) => handlePasswordChange(e.target.value)}
@@ -618,7 +473,7 @@ export default function LoginPage() {
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     required
-                    className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                    className="w-full pl-12 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
                     placeholder="Confirm Password"
                     value={signupData.confirmPassword}
                     onChange={(e) =>
@@ -635,10 +490,10 @@ export default function LoginPage() {
                 </div>
                 <button
                   type="submit"
-                  disabled={isLoading || otpLoading}
+                  disabled={isLoading}
                   className="w-full bg-[var(--color-logo)] text-white py-3 px-4 rounded-lg font-medium hover:bg-[var(--color-logo)]/90 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                  {otpLoading ? 'Sending OTP...' : 'Get Started'}
+                  {isLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Sending OTP…</> : 'Get Started'}
                 </button>
               </form>
             </div>

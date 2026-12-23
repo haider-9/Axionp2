@@ -1,5 +1,6 @@
 'use client';
 
+import Loading from '@/loading';
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -80,7 +81,7 @@ export default function ResetPasswordForm() {
   const getPasswordStrengthColor = (strength: number) => {
     if (strength <= 1) return 'bg-red-500';
     if (strength <= 2) return 'bg-yellow-500';
-    if (strength <= 3) return 'bg-blue-500';
+    if (strength <= 3) return 'bg-brand';
     return 'bg-green-500';
   };
 
@@ -142,7 +143,7 @@ export default function ResetPasswordForm() {
   if (isValidToken === null) {
     return (
       <div className="flex justify-center items-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        <Loading sizeFactor={0.4} label="Checking reset link" />
       </div>
     );
   }
@@ -152,7 +153,7 @@ export default function ResetPasswordForm() {
       <div className="text-center p-8">
         <h2 className="text-xl font-semibold text-red-600 mb-4">Invalid or Expired Link</h2>
         <p className="text-gray-600 mb-4">The password reset link is invalid or has expired.</p>
-        <Link href="/forgot-password" className="text-blue-600 hover:underline">
+        <Link href="/forgot-password" className="text-brand hover:underline">
           Request a new reset link
         </Link>
       </div>
@@ -185,7 +186,7 @@ export default function ResetPasswordForm() {
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
                 placeholder="••••••••"
               />
               <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
@@ -245,7 +246,7 @@ export default function ResetPasswordForm() {
               minLength={6}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-brand focus:border-brand"
               placeholder="••••••"
             />
             <button
@@ -266,9 +267,9 @@ export default function ResetPasswordForm() {
           <Button
             type="submit"
             disabled={isLoading}
-            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-brand hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand disabled:opacity-50"
           >
-            {isLoading ? 'Resetting...' : 'Reset Password'}
+            {isLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Resetting…</> : 'Reset Password'}
           </Button>
         </div>
       </form>

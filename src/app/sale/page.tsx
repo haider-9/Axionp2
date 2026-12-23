@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useActiveSales, type ActiveSale as SaleConfig } from '@/contexts/ActiveSalesContext';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   Dialog,
@@ -17,10 +18,16 @@ import PageHeader from '@/components/PageHeader';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import Loading from '@/loading';
 import ProductCard from '@/components/ProductCard';
+import Pagination from '@/components/Pagination';
+import SaleBanner from '@/components/SaleBanner';
+import { isDecemberSale } from '@/lib/saleCampaign';
 import Image from 'next/image';
-import QuickView from '@/components/QuickView';
+import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
+
+const QuickView = dynamic(() => import('@/components/QuickView'));
+const PRODUCTS_PER_PAGE = 12;
 
 interface ProductVariant {
   name: string;
@@ -56,16 +63,6 @@ type Product = {
   sizes: string[];
 };
 
-type SaleConfig = {
-  _id: string;
-  name: string;
-  categorySlugs?: string[];
-  productIds?: string[];
-  endsAt: string;
-  active: boolean;
-  discountPercent?: number;
-};
-
 export default function SalePage() {
   const { user } = useAuth();
   const isAdmin = Boolean(user?.isAdmin);
@@ -79,13 +76,24 @@ export default function SalePage() {
   const [submitting, setSubmitting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editingSaleId, setEditingSaleId] = useState<string | null>(null);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [saleDialogOpen, setSaleDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [saleToDelete, setSaleToDelete] = useState<{ id: string; name: string } | null>(null);
 
-  const [sales, setSales] = useState<SaleConfig[]>([]);
+  const { sales, loading: salesLoading, refresh } = useActiveSales();
   const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedPage, setLoadedPage] = useState<string | null>(null);
+  const [selection, setSelection] = useState({ targets: '', page: 1 });
+  const [totalPages, setTotalPages] = useState(1);
+  const [productsFailed, setProductsFailed] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const targets = [...new Set(sales.flatMap((sale) => [
+    ...(sale.productIds ?? []).map((id) => `product:${id}`),
+    ...(sale.categorySlugs ?? []).map((slug) => `category:${slug}`),
+  ]))].sort().join(',');
+  const page = selection.targets === targets ? selection.page : 1;
+  const pageKey = JSON.stringify([targets, page]);
+  const loading = salesLoading || Boolean(targets && loadedPage !== pageKey);
   const [quickViewProduct, setQuickViewProduct] = useState<{
     slug: string;
     _id: string;
@@ -156,8 +164,10 @@ export default function SalePage() {
     };
   };
 
-  // Load products once
+  // Load the product picker for admins
   useEffect(() => {
+    if (!isAdmin) return;
+
     const load = async () => {
       try {
         const res = await fetch('/api/products');
@@ -166,73 +176,49 @@ export default function SalePage() {
       } catch {}
     };
     load();
-  }, []);
-
-  // Fetch all active sales and their products
-  const fetchSale = async () => {
-    try {
-      const res = await fetch('/api/sale?mode=all');
-      const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        setSales(json.data);
-
-        // Collect all unique product IDs from all sales
-        const allProductIds = new Set<string>();
-        const allCategorySlugs = new Set<string>();
-
-        json.data.forEach((sale: SaleConfig) => {
-          sale.productIds?.forEach((id) => allProductIds.add(id));
-          sale.categorySlugs?.forEach((slug) => allCategorySlugs.add(slug));
-        });
-
-        // Fetch products by IDs
-        let productsList: Product[] = [];
-        if (allProductIds.size > 0) {
-          const ids = Array.from(allProductIds).join(',');
-          const r = await fetch(`/api/products?ids=${encodeURIComponent(ids)}`);
-          const j = await r.json();
-          if (j.success) productsList = j.data || [];
-        }
-
-        // Fetch products by categories
-        if (allCategorySlugs.size > 0) {
-          const results = await Promise.all(
-            Array.from(allCategorySlugs).map((slug: string) =>
-              fetch(`/api/products?category=${encodeURIComponent(slug)}`).then((r) => r.json()),
-            ),
-          );
-          const categoryProducts: Product[] = results
-            .filter((r) => r?.success)
-            .flatMap((r) => r.data ?? []);
-
-          // Merge with existing products, avoiding duplicates
-          const productMap = new Map(productsList.map((p) => [p._id, p]));
-          categoryProducts.forEach((p) => {
-            if (!productMap.has(p._id)) {
-              productMap.set(p._id, p);
-            }
-          });
-          productsList = Array.from(productMap.values());
-        }
-
-        setProducts(productsList);
-      } else {
-        setSales([]);
-        setProducts([]);
-      }
-    } catch {
-      setSales([]);
-      setProducts([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [isAdmin]);
 
   useEffect(() => {
-    fetchSale();
-    const id = setInterval(fetchSale, 30 * 1000); // Refetch after 30s
-    return () => clearInterval(id);
-  }, []);
+    if (!targets) {
+      setProducts([]);
+      setLoadedPage(null);
+      setProductsFailed(false);
+      return;
+    }
+
+    const request = new AbortController();
+    setProductsFailed(false);
+    const params = new URLSearchParams({
+      scope: 'active-sales',
+      page: String(page),
+      limit: String(PRODUCTS_PER_PAGE),
+    });
+    fetch(`/api/products?${params}`, { signal: request.signal })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok || !result.success || !Array.isArray(result.data)) {
+          throw new Error('Could not load sale products');
+        }
+        if (request.signal.aborted) return;
+        const lastPage = Math.max(1, result.pagination?.totalPages ?? 1);
+        if (page > lastPage) {
+          setSelection({ targets, page: lastPage });
+          return;
+        }
+        setTotalPages(lastPage);
+        setProducts(result.data);
+      })
+      .catch((error) => {
+        if (request.signal.aborted) return;
+        console.error('Could not load sale products', error);
+        setProductsFailed(true);
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setLoadedPage(pageKey);
+      });
+
+    return () => request.abort();
+  }, [targets, page, pageKey, retryCount]);
 
   // Filter products based on query
   const filteredProducts = useMemo(() => {
@@ -267,7 +253,7 @@ export default function SalePage() {
     setSelectedProductIds(saleToEdit.productIds || []);
     setEndsAt(saleToEdit.endsAt ? new Date(saleToEdit.endsAt) : undefined);
     setDiscountPercent(saleToEdit.discountPercent || 0);
-    setEditDialogOpen(true);
+    setSaleDialogOpen(true);
   };
 
   // Admin submit with toast
@@ -306,8 +292,8 @@ export default function SalePage() {
         }
 
         resetForm();
-        await fetchSale();
-        setEditDialogOpen(false);
+        await refresh();
+        setSaleDialogOpen(false);
         return parsed;
       } finally {
         setSubmitting(false);
@@ -355,7 +341,7 @@ export default function SalePage() {
         throw new Error(parsed?.error || `Failed to delete sale (${res.status})`);
       }
 
-      await fetchSale();
+      await refresh();
       setDeleteDialogOpen(false);
       setSaleToDelete(null);
       return parsed;
@@ -368,46 +354,21 @@ export default function SalePage() {
     });
   };
   return (
-    <section className="max-w-[85rem] mx-auto px-8 sm:px-6 py-8">
+    <section className="catalog-container py-8">
       <PageHeader title="Sale" />
 
-      {/* Sale Banner */}
-      <div className="w-full mb-6 overflow-hidden rounded-xl">
-        <div className="hidden sm:block w-full">
-          <Image
-            src="/desktop sale banner 12.12.webp"
-            alt="12.12 Mega Sale"
-            width={750}
-            height={213}
-            className="w-full h-auto"
-            sizes="100vw"
-            priority
-          />
-        </div>
-        <div className="block sm:hidden w-full">
-          <Image
-            src="/Mobile Sale Banner 12.12 Sale.webp"
-            alt="12.12 Mega Sale"
-            width={1086}
-            height={1448}
-            className="w-full h-auto"
-            sizes="100vw"
-            priority
-          />
-        </div>
-      </div>
-
-
+      {sales.some((sale) => isDecemberSale(sale.name)) && (
+        <SaleBanner className="mb-6 block w-full overflow-hidden rounded-xl" />
+      )}
 
       <div className="flex items-center justify-between mb-6">
         {isAdmin && (
           <div className="flex gap-2">
-            <Dialog>
+            <Dialog open={saleDialogOpen} onOpenChange={setSaleDialogOpen}>
               <DialogTrigger asChild>
                 <Button
                   className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 text-white"
                   onClick={() => {
-                    setIsEditing(false);
                     resetForm();
                   }}
                 >
@@ -552,7 +513,7 @@ export default function SalePage() {
                                     }
                                     className={`relative border rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition ${
                                       checked
-                                        ? 'ring-2 ring-[var(--color-logo)] bg-blue-50'
+                                        ? 'ring-2 ring-[var(--color-logo)] bg-brand-tint'
                                         : 'bg-white'
                                     }`}
                                   >
@@ -599,8 +560,14 @@ export default function SalePage() {
 
                     {/* Action Buttons */}
                     <div className="flex justify-end gap-3 pt-4 border-t">
-                      <Button variant="outline" onClick={resetForm}>
-                        Reset
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          if (isEditing) setSaleDialogOpen(false);
+                          resetForm();
+                        }}
+                      >
+                        {isEditing ? 'Cancel' : 'Reset'}
                       </Button>
                       <Button
                         onClick={submitSale}
@@ -609,7 +576,7 @@ export default function SalePage() {
                           submitting || selectedProductIds.length === 0 || !endsAt || !name.trim()
                         }
                       >
-                        {submitting ? 'Saving...' : isEditing ? 'Update Sale' : 'Save Sale'}
+                        {submitting ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Saving…</> : isEditing ? 'Update Sale' : 'Save Sale'}
                       </Button>
                     </div>
                   </div>
@@ -672,11 +639,16 @@ export default function SalePage() {
 
       <div className="mt-8">
         {loading ? (
-          <Loading />
-        ) : products.length === 0 ? (
+          <Loading sizeFactor={0.4} label="Loading sale products" />
+        ) : productsFailed && targets ? (
+          <Button variant="outline" onClick={() => {
+            setLoadedPage(null);
+            setRetryCount((count) => count + 1);
+          }}>Retry loading sale products</Button>
+        ) : !targets || products.length === 0 ? (
           <p className="text-gray-500">No Sales Available this time </p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mt-8 sm:mt-10 max-w-[85rem] mx-auto">
+          <div className="catalog-grid mt-8 sm:mt-10">
             {products.map((product) => {
               // Find the best applicable sale for this product
               const applicableSales = sales.filter((sale) => {
@@ -722,6 +694,13 @@ export default function SalePage() {
             })}
           </div>
         )}
+        {!loading && !productsFailed && targets && totalPages > 1 && (
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={(nextPage) => setSelection({ targets, page: nextPage })}
+          />
+        )}
       </div>
 
       <div className="mt-8">
@@ -762,209 +741,10 @@ export default function SalePage() {
         </DialogContent>
       </Dialog>
 
-      {/* Edit Sale Dialog */}
-      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-              <DialogContent className="max-w-[80vw] max-h-[80vh] w-full sm:max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>Edit Sale</DialogTitle>
-          </DialogHeader>
-
-          <ScrollArea className="h-[70vh] pr-4">
-            <div className="space-y-6">
-              {/* Sale Name */}
-              <div>
-                <h3 className="font-semibold mb-2">Sale Name</h3>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full border rounded-lg px-3 py-2"
-                  placeholder="e.g., Summer Mega Sale"
-                />
-              </div>
-
-              {/* Discount and End Date */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <h3 className="font-semibold mb-2">Discount (%)</h3>
-                  <input
-                    type="number"
-                    min={0}
-                    max={95}
-                    step={1}
-                    value={discountPercent}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      if (value === '') {
-                        setDiscountPercent('');
-                      } else {
-                        const numValue = Number(value);
-                        if (!isNaN(numValue)) {
-                          setDiscountPercent(Math.max(0, Math.min(95, numValue)));
-                        }
-                      }
-                    }}
-                    className="w-full border rounded-lg px-3 py-2"
-                    placeholder="e.g., 15"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">How much off? (0–95)</p>
-                </div>
-                <div>
-                  <h3 className="font-semibold mb-2">Ends At</h3>
-                  <DateTimePicker
-                    date={endsAt}
-                    onDateChange={setEndsAt}
-                    placeholder="Select end date and time"
-                  />
-                </div>
-              </div>
-
-              {/* Product Search */}
-              <div>
-                <h3 className="font-semibold mb-2">Select Products</h3>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                  <input
-                    type="text"
-                    placeholder="Search products..."
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    className="w-full pl-10 pr-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-logo)]"
-                  />
-                </div>
-              </div>
-
-              {/* Selected Products */}
-              {selectedProductIds.length > 0 && (
-                <div>
-                  <h3 className="font-semibold mb-3">
-                    Selected Products ({selectedProductIds.length})
-                  </h3>
-                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {selectedProductIds.map((id) => {
-                      const prod = allProducts.find((ap) => ap._id === id);
-                      if (!prod) return null;
-                      return (
-                        <div
-                          key={id}
-                          className="relative border rounded-lg overflow-hidden bg-white shadow-sm hover:shadow-md transition group"
-                        >
-                          <button
-                            onClick={() =>
-                              setSelectedProductIds((prev) => prev.filter((pid) => pid !== id))
-                            }
-                            className="absolute top-2 right-2 z-10 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                            aria-label={`Remove ${prod.name}`}
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                          <Image
-                            src={prod.images?.[0] ?? '/placeholder.png'}
-                            alt={prod.name}
-                            width={200}
-                            height={200}
-                            className="w-full h-32 object-cover"
-                          />
-                          <div className="p-2">
-                            <p className="text-sm font-medium line-clamp-2">{prod.name}</p>
-                            <p className="text-xs text-gray-500 mt-1">
-                              Rs. {prod.price.toFixed(2)}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Search Results */}
-              {query.trim() && (
-                <div>
-                  <h3 className="font-semibold mb-3">Search Results</h3>
-                  <ScrollArea className="h-[400px] w-full rounded-md border p-3">
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                      {filteredProducts.length > 0 ? (
-                        filteredProducts.slice(0, 20).map((p) => {
-                          const checked = selectedProductIds.includes(p._id);
-                          return (
-                            <div
-                              key={p._id}
-                              onClick={() =>
-                                setSelectedProductIds((prev) =>
-                                  checked ? prev.filter((id) => id !== p._id) : [...prev, p._id],
-                                )
-                              }
-                              className={`relative border rounded-lg overflow-hidden cursor-pointer hover:shadow-md transition ${
-                                checked ? 'ring-2 ring-[var(--color-logo)] bg-blue-50' : 'bg-white'
-                              }`}
-                            >
-                              {checked && (
-                                <div className="absolute top-2 left-2 z-10 bg-[var(--color-logo)] text-white rounded-full p-1">
-                                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                    <path
-                                      fillRule="evenodd"
-                                      d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                      clipRule="evenodd"
-                                    />
-                                  </svg>
-                                </div>
-                              )}
-                              <Image
-                                src={p.images?.[0] ?? '/placeholder.png'}
-                                alt={p.name}
-                                width={200}
-                                height={200}
-                                className="w-full h-32 object-cover"
-                              />
-                              <div className="p-2">
-                                <p className="text-sm font-medium line-clamp-2">{p.name}</p>
-                                <p className="text-xs text-gray-500 mt-1">
-                                  Rs. {p.price.toFixed(2)}
-                                </p>
-                              </div>
-                            </div>
-                          );
-                        })
-                      ) : (
-                        <p className="text-gray-500 text-sm col-span-full text-center py-8">
-                          No products found.
-                        </p>
-                      )}
-                    </div>
-                  </ScrollArea>
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="flex justify-end  gap-3 pt-4 border-t">
-                <Button
-                  variant="outline"
-                  className="hover:bg-(--color-logo)"
-                  onClick={() => {
-                    resetForm();
-                    setEditDialogOpen(false);
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={submitSale}
-                  className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 text-white"
-                  disabled={
-                    submitting || selectedProductIds.length === 0 || !endsAt || !name.trim()
-                  }
-                >
-                  {submitting ? 'Saving...' : 'Update Sale'}
-                </Button>
-              </div>
-            </div>
-          </ScrollArea>
-        </DialogContent>
-      </Dialog>
-
       {/* QuickView Modal */}
-      <QuickView key={quickViewProduct?._id} product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
+      {quickViewProduct && (
+        <QuickView key={quickViewProduct._id} product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
+      )}
     </section>
   );
 }

@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 
 import Footer from './Footer';
 import Header from './Header';
-import { motion } from 'framer-motion';
 interface LayoutProps {
   children: ReactNode;
 }
@@ -13,28 +12,31 @@ interface LayoutProps {
 const Layout = ({ children }: LayoutProps) => {
   const pathname = usePathname();
 
-  // Hide header on dashboard routes
-  const hideHeader = pathname?.startsWith('/dashboard');
+  const isAdminWorkspace = pathname === '/dashboard' || pathname?.startsWith('/admin/')
+    || pathname === '/category/new' || pathname === '/projects/new' || /^\/projects\/[^/]+\/edit$/.test(pathname ?? '');
 
-  // Hide padding on home page — fallback to '/' to avoid SSR null mismatch on Vercel
-  const hidePadding = (pathname ?? '/') === '/';
+  // Hide padding on full-bleed pages — fallback to '/' to avoid SSR null mismatch on Vercel
+  const hidePadding =
+    (pathname ?? '/') === '/' ||
+    (pathname?.startsWith('/services') ?? false) ||
+    isAdminWorkspace;
 
   return (
-    <div className={`relative min-h-screen w-full ${hidePadding ? '' : 'lg:px-12'}`}>
+    <div className={`site-shell relative flex min-h-dvh w-full flex-col ${hidePadding ? '' : 'lg:px-12'}`}>
+      {!isAdminWorkspace && (
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-slate-900 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-logo)]"
+        >
+          Skip to content
+        </a>
+      )}
       {/* Conditionally render Header */}
-      {!hideHeader && <Header />}
-      <motion.div
-      initial={false}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-      className="w-full"
-      >
-
-      {/* Main Content */}
-      <main className="relative w-full overflow-x-hidden">{children}</main>
-      </motion.div>
-      <Footer />
+      {!isAdminWorkspace && <Header />}
+      <div className="flex w-full flex-1 flex-col">
+        <main id="main-content" tabIndex={-1} className="relative w-full flex-1 overflow-x-hidden">{children}</main>
+      </div>
+      {!isAdminWorkspace && <Footer />}
     </div>
   );
 };

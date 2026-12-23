@@ -17,6 +17,7 @@ interface PreviewFile {
 }
 
 interface ImagePreviewProps {
+  heading?: string;
   initialUrls?: string[];
   onChange?: (files: File[], urls: string[]) => void;
 }
@@ -25,7 +26,7 @@ interface ImagePreviewProps {
 let idCounter = 0;
 const generateId = () => `preview-${++idCounter}`;
 
-export default function ImagePreview({ initialUrls = [], onChange }: ImagePreviewProps) {
+export default function ImagePreview({ initialUrls = [], onChange, heading }: ImagePreviewProps) {
   const [previewFiles, setPreviewFiles] = useState<PreviewFile[]>(() => {
     return initialUrls.map((url, index) => ({
       id: generateId(),
@@ -128,12 +129,13 @@ export default function ImagePreview({ initialUrls = [], onChange }: ImagePrevie
   }, [previewFiles]);
 
   return (
-    <Card className="p-4">
+    <Card className="gap-4 p-6">
+      {heading && <h2 className="font-semibold">{heading}</h2>}
       <div>
         {/* Dropzone */}
         <div
           {...getRootProps()}
-          className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:bg-gray-50 transition"
+          className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center cursor-pointer bg-muted hover:border-brand-border hover:bg-brand-tint focus-visible:ring-2 focus-visible:ring-brand transition-colors"
         >
           <input {...getInputProps()} />
           <p className="text-gray-600">Drag & drop images here, or click to select</p>
@@ -152,7 +154,7 @@ export default function ImagePreview({ initialUrls = [], onChange }: ImagePrevie
                     width={100}
                     className="object-cover w-full h-full"
                   />
-                  <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="absolute top-2 right-2 flex gap-1 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                     <Button
                       type="button"
                       variant="secondary"

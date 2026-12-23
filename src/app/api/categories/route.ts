@@ -1,30 +1,13 @@
+import { listCatalogCategories } from '@/features/catalog/server/categories';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Category from '@/models/Category';
-import Product from '@/models/Products';
 import { requireAdmin } from '@/lib/adminAuth';
 
 export async function GET() {
   try {
-    await dbConnect();
-    const categories = await Category.find({}).sort({ name: 1 });
-
-    const counts = await Product.aggregate([
-      { $group: { _id: '$category', count: { $sum: 1 } } },
-    ]);
-    const countMap = new Map<string, number>(
-      counts.map((c) => [String(c._id), c.count])
-    );
-
-    return NextResponse.json({
-      success: true,
-      data: categories.map((cat) => {
-        const obj = cat.toObject();
-        const id = String(cat._id);
-        return { ...obj, productCount: countMap.get(id) || 0 };
-      }),
-    });
+    return NextResponse.json({ success: true, data: await listCatalogCategories() });
   } catch (error) {
     console.error('Error fetching categories:', error);
     return NextResponse.json(
@@ -35,7 +18,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const authError = await requireAdmin(request);
+  const authError = await requireAdmin();
   if (authError) return authError;
 
   try {

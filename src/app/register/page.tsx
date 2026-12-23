@@ -1,66 +1,38 @@
 'use client';
 
+import Loading from '@/loading';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
 import PageHeader from '@/components/PageHeader';
 import { UserPlus, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
+import { sendSignupCode } from '@/lib/sendSignupCode';
 import { OtpVerificationDialog } from '@/components/auth/OtpVerificationDialog';
 
-interface UserData {
-  id?: string;
-  name?: string;
-  email?: string;
-  role?: string;
-  isAdmin?: boolean;
-  isOrderAdmin?: boolean;
-  image?: string;
-  address?: string | null;
-  phone?: string | null;
-}
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const [user, setUser] = useState<UserData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, loading: isLoading } = useAuth();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
     confirmPassword: '',
-    isAdmin: false,
     avatar: null as File | null,
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [, setIsSubmitting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // OTP verification state
   const [isOtpDialogOpen, setIsOtpDialogOpen] = useState(false);
   const [otpEmail, setOtpEmail] = useState('');
-  const [otpVerified, setOtpVerified] = useState(false);
-  const [verifiedOtp, setVerifiedOtp] = useState('');
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
-
-  // Load user data from localStorage
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const userData = localStorage.getItem('userData');
-      if (userData) {
-        try {
-          setUser(JSON.parse(userData));
-        } catch (e) {
-          console.error('Failed to parse user data', e);
-        }
-      }
-      setIsLoading(false);
-    }
-  }, []);
 
   // Redirect if user is not a dev admin
   useEffect(() => {
@@ -81,8 +53,6 @@ export default function RegisterPage() {
 
   const handleOtpSuccess = async (otp: string) => {
     // After OTP is verified, complete the registration
-    setVerifiedOtp(otp);
-    setOtpVerified(true);
     setIsVerifyingOtp(true);
     try {
       let avatarUrl = '';
@@ -114,11 +84,9 @@ export default function RegisterPage() {
         },
         body: JSON.stringify({
           name: formData.name,
-          email: formData.email,
+          email: otpEmail,
           password: formData.password,
-          isAdmin: formData.isAdmin,
-          otp: verifiedOtp,
-          otpVerified: true,
+          otp,
           ...(avatarUrl && { avatar: avatarUrl }),
         }),
       });
@@ -134,7 +102,7 @@ export default function RegisterPage() {
 
       // Redirect after successful registration
       setTimeout(() => {
-        router.push(formData.isAdmin ? '/login' : '/login');
+        router.push('/login');
       }, 1000);
 
       return true;
@@ -149,35 +117,9 @@ export default function RegisterPage() {
     }
   };
 
-  const handleOtpResend = async () => {
-    try {
-      const response = await fetch('/api/otp/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: otpEmail }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to resend OTP');
-      }
-
-      if (process.env.NODE_ENV === 'development' && result.otp) {
-        console.log('OTP for development:', result.otp);
-      }
-
-      toast.success('New OTP sent to your email!');
-      return true;
-    } catch (error) {
-      console.error('Resend OTP error:', error);
-      toast.error('Failed to resend OTP. Please try again.');
-      return false;
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting || isVerifyingOtp) return;
 
     // Validate passwords match
     if (formData.password !== formData.confirmPassword) {
@@ -194,39 +136,17 @@ export default function RegisterPage() {
     setIsSubmitting(true);
 
     try {
-      // Set the OTP email and open the dialog
-      setOtpEmail(formData.email);
-
-      // Send OTP automatically when dialog opens
-      const response = await fetch('/api/otp/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: formData.email }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to send OTP');
-      }
-
-      if (process.env.NODE_ENV === 'development' && result.otp) {
-        console.log('OTP for development:', result.otp);
-      }
-
+      const email = formData.email.trim().toLowerCase();
+      await sendSignupCode(email);
+      setOtpEmail(email);
       setIsOtpDialogOpen(true);
-      toast.success('OTP sent to your email. Please verify to complete registration.');
     } catch (error) {
-      console.error('Error sending OTP:', error);
-      toast.error('Failed to send OTP. Please try again.');
+      toast.error(error instanceof Error ? error.message : 'Could not send the verification code.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  useEffect(() => {
-    // This check is now handled in the useEffect above
-  }, []);
   return (
     <div className="min-h-screen bg-gray-50">
       <PageHeader
@@ -243,8 +163,7 @@ export default function RegisterPage() {
               Register New User
             </CardTitle>
             <CardDescription>
-              Create a new user account with email verification. Check the admin box to create an
-              admin user.
+              Create a customer account with email verification.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -272,11 +191,8 @@ export default function RegisterPage() {
                   onChange={handleInputChange}
                   placeholder="Enter email address"
                   required
-                  disabled={otpVerified}
                 />
-                {otpVerified && (
-                  <p className="text-sm text-green-600 mt-1">✓ Email verified successfully!</p>
-                )}
+
               </div>
 
               <div>
@@ -344,27 +260,11 @@ export default function RegisterPage() {
                 )}
               </div>
 
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="isAdmin"
-                  name="isAdmin"
-                  checked={formData.isAdmin}
-                  onCheckedChange={(checked) =>
-                    setFormData((prev) => ({ ...prev, isAdmin: Boolean(checked) }))
-                  }
-                />
-                <label
-                  htmlFor="isAdmin"
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                >
-                  Register as Admin (This will create an admin account with full access)
-                </label>
-              </div>
               <Button
                 type="submit"
                 className="w-full"
                 disabled={
-                  isLoading ||
+                  isLoading || isSubmitting ||
                   !formData.name ||
                   !formData.email ||
                   !formData.password ||
@@ -374,37 +274,22 @@ export default function RegisterPage() {
                   isVerifyingOtp
                 }
               >
-                {isLoading
-                  ? 'Sending OTP...'
+                {(isSubmitting || isVerifyingOtp) && <Loading inline sizeFactor={0.13} tone="inherit" decorative />}
+                {isSubmitting
+                  ? 'Sending OTP…'
                   : isVerifyingOtp
-                    ? 'Creating User...'
+                    ? 'Creating user…'
                     : 'Register User'}
               </Button>
             </form>
 
-            {/* OTP Verification Dialog */}
-            <OtpVerificationDialog
-              open={isOtpDialogOpen}
-              onOpenChange={(open) => {
-                setIsOtpDialogOpen(open);
-                if (!open) {
-                  // Reset OTP state when dialog is closed
-                  setOtpVerified(false);
-                }
-              }}
-              email={otpEmail}
-              onSuccess={handleOtpSuccess}
-              onResend={handleOtpResend}
-            />
-
-            <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
-              <h4 className="font-medium text-blue-900 mb-2">Registration with OTP Verification</h4>
-              <p className="text-sm text-blue-700">
-                Registration now includes email verification via OTP. You&apos;ll receive a 6-digit code
-                to verify your email address before the account is created. This ensures secure
-                account registration and email validation.
-              </p>
-            </div>
+            {isOtpDialogOpen && (
+              <OtpVerificationDialog
+                email={otpEmail}
+                onOpenChange={setIsOtpDialogOpen}
+                onSuccess={handleOtpSuccess}
+              />
+            )}
           </CardContent>
         </Card>
       </div>

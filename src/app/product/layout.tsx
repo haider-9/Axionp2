@@ -1,3 +1,4 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import type { Metadata } from 'next';
 
 // Fallback metadata for /product — individual slugs override this via generateMetadata
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
     title: 'Axion Lights Product Details',
     description: 'Specs, sizes and pricing for Axion LED lighting.',
     type: 'website',
-    url: 'https://axionlights.com/product',
+    url: `${getSiteUrl()}/product`,
     siteName: 'Axion Lights Pakistan',
     images: [{ url: '/Logo.png', width: 1200, height: 630, alt: 'Axion Lights Product' }],
   },

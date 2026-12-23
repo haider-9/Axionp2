@@ -109,7 +109,7 @@ export default function ProductsPage() {
             </div>
             <Button
               onClick={() => router.push('/admin/products/new')}
-              className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
+              className="bg-brand hover:bg-brand-strong w-full sm:w-auto"
             >
               <Plus className="w-4 h-4 mr-2" />
               Add Product
@@ -177,7 +177,7 @@ export default function ProductsPage() {
               {!searchQuery && (
                 <Button
                   onClick={() => router.push('/admin/products/new')}
-                  className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
+                  className="bg-brand hover:bg-brand-strong w-full sm:w-auto"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   Add Product
@@ -232,7 +232,7 @@ export default function ProductsPage() {
                   <p className="text-sm text-gray-500">Total Value</p>
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-blue-600">
+                  <p className="text-2xl font-bold text-brand">
                     {filteredAndSortedProducts.reduce((sum, p) => sum + (p.stock || 0), 0)}
                   </p>
                   <p className="text-sm text-gray-500">Total Stock</p>

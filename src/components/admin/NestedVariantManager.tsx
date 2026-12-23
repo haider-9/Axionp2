@@ -779,6 +779,11 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
     onChange(updated);
   };
 
+  const getSwatchStyle = (value: string) =>
+    ({
+      '--swatch-color': isColorValue(value) ? normalizeColorForDisplay(value) : 'var(--color-white)',
+    }) as React.CSSProperties;
+
   const handleColorChange = (color: ColorResult, config: ColorPickerConfig) => {
     const colorValue =
       color.rgb.a === 1
@@ -908,7 +913,7 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
             configurations
           </p>
           {hasVariants && (
-            <div className="text-sm mt-1 text-blue-600">
+            <div className="text-sm mt-1 text-brand">
               Total Stock: {totalStock} units across all variant levels
             </div>
           )}
@@ -1029,12 +1034,8 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                         </Button>
                         {variant.type === 'color' && (
                           <div
-                            className="w-4 h-4 rounded-full border border-gray-300"
-                            style={{
-                              backgroundColor: isColorValue(option.value)
-                                ? normalizeColorForDisplay(option.value)
-                                : '#ffffff',
-                            }}
+                            className="w-4 h-4 rounded-full border border-gray-300 bg-[var(--swatch-color)]"
+                            style={getSwatchStyle(option.value)}
                           />
                         )}
                         <span className="font-medium text-sm">
@@ -1126,12 +1127,8 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                 {variant.type === 'color' && (
                                   <>
                                     <div
-                                      className="absolute left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full border border-gray-300 cursor-pointer"
-                                      style={{
-                                        backgroundColor: isColorValue(option.value)
-                                          ? normalizeColorForDisplay(option.value)
-                                          : '#ffffff',
-                                      }}
+                                      className="absolute left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full border border-gray-300 cursor-pointer bg-[var(--swatch-color)]"
+                                      style={getSwatchStyle(option.value)}
                                       onClick={() =>
                                         setShowColorPicker({
                                           type: 'variant',
@@ -1376,12 +1373,8 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                             <div className="flex items-center gap-2 flex-1 min-w-0">
                                               {subVariant.type === 'color' && (
                                                 <div
-                                                  className="w-4 h-4 rounded-full border border-gray-300 flex-shrink-0"
-                                                  style={{
-                                                    backgroundColor: isColorValue(subOption.value)
-                                                      ? normalizeColorForDisplay(subOption.value)
-                                                      : '#ffffff',
-                                                  }}
+                                                  className="w-4 h-4 rounded-full border border-gray-300 flex-shrink-0 bg-[var(--swatch-color)]"
+                                                  style={getSwatchStyle(subOption.value)}
                                                 />
                                               )}
                                               <span className="text-sm truncate">
@@ -1515,16 +1508,8 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                       {subVariant.type === 'color' && (
                                                         <>
                                                           <div
-                                                            className="absolute left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full border border-gray-300 cursor-pointer"
-                                                            style={{
-                                                              backgroundColor: isColorValue(
-                                                                subOption.value,
-                                                              )
-                                                                ? normalizeColorForDisplay(
-                                                                    subOption.value,
-                                                                  )
-                                                                : '#ffffff',
-                                                            }}
+                                                            className="absolute left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full border border-gray-300 cursor-pointer bg-[var(--swatch-color)]"
+                                                            style={getSwatchStyle(subOption.value)}
                                                             onClick={() =>
                                                               setShowColorPicker({
                                                                 type: 'subvariant',
@@ -1827,17 +1812,8 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                           {subSubVariant.type ===
                                                                             'color' && (
                                                                             <div
-                                                                              className="w-4 h-4 rounded-full border border-gray-300 flex-shrink-0"
-                                                                              style={{
-                                                                                backgroundColor:
-                                                                                  isColorValue(
-                                                                                    subSubOption.value,
-                                                                                  )
-                                                                                    ? normalizeColorForDisplay(
-                                                                                        subSubOption.value,
-                                                                                      )
-                                                                                    : '#ffffff',
-                                                                              }}
+                                                                              className="w-4 h-4 rounded-full border border-gray-300 flex-shrink-0 bg-[var(--swatch-color)]"
+                                                                              style={getSwatchStyle(subSubOption.value)}
                                                                             />
                                                                           )}
                                                                           <span className="text-xs truncate">
@@ -1980,17 +1956,8 @@ const NestedVariantManager: React.FC<NestedVariantManagerProps> = ({ variants = 
                                                                                     'color' && (
                                                                                     <>
                                                                                       <div
-                                                                                        className="absolute left-1 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full border border-gray-300 cursor-pointer"
-                                                                                        style={{
-                                                                                          backgroundColor:
-                                                                                            isColorValue(
-                                                                                              subSubOption.value,
-                                                                                            )
-                                                                                              ? normalizeColorForDisplay(
-                                                                                                  subSubOption.value,
-                                                                                                )
-                                                                                              : '#ffffff',
-                                                                                        }}
+                                                                                        className="absolute left-1 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full border border-gray-300 cursor-pointer bg-[var(--swatch-color)]"
+                                                                                        style={getSwatchStyle(subSubOption.value)}
                                                                                         onClick={() =>
                                                                                           setShowColorPicker(
                                                                                             {

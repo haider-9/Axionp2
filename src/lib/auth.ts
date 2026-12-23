@@ -1,3 +1,4 @@
+import { isFullAdmin, isStaff } from '@/lib/roles';
 import NextAuth, { getServerSession, type AuthOptions, DefaultSession } from 'next-auth';
 import { signIn as nextSignIn, signOut as nextSignOut } from 'next-auth/react';
 import CredentialsProvider from 'next-auth/providers/credentials';
@@ -25,6 +26,7 @@ interface UserData {
   email?: string | null;
   role: 'user' | 'admin' | 'order admin' | 'dev admin';
   address?: string | null;
+  phone?: string | null;
   image?: string | null;
   isAdmin?: boolean;
   isOrderAdmin?: boolean;
@@ -96,6 +98,7 @@ export const authOptions: AuthOptions = {
           email: string;
           name?: string;
           address?: string;
+          phone?: string;
           password: string;
           avatar?: string;
           role?: 'user' | 'admin' | 'order admin' | 'dev admin';
@@ -134,6 +137,7 @@ export const authOptions: AuthOptions = {
           role: role as 'user' | 'admin' | 'order admin' | 'dev admin',
           image: userDoc.avatar || null,
           address: userDoc.address || undefined,
+          phone: userDoc.phone || undefined,
 
           isAdmin: role === 'admin',
           isOrderAdmin: role === 'order admin',
@@ -164,25 +168,40 @@ export const authOptions: AuthOptions = {
   },
 
   callbacks: {
-    async jwt({
-      token,
-      user,
-    }: {
-      token: import('next-auth/jwt').JWT;
-      user?: import('next-auth').User;
-    }) {
+    async jwt({ token, user, trigger }) {
       if (user) {
         token.id = user.id;
         token.role = user.role;
-        token.isAdmin = user.role === 'admin';
-        token.isOrderAdmin = user.role === 'order admin';
-        token.isDevAdmin = user.role === 'dev admin';
         // Include all user data in the token
         if (user.email) token.email = user.email;
         if (user.name) token.name = user.name;
         if (user.image) token.image = user.image;
         if (user.address) token.address = user.address;
+        if (user.phone) token.phone = user.phone;
       }
+      if (isStaff(token.role)) {
+        await dbConnect();
+        const admin = await Admin.findById(token.id).select('role').lean<{ role?: typeof token.role }>();
+        token.role = admin ? admin.role ?? token.role : 'user';
+      }
+
+      if (trigger === 'update' && token.id) {
+        await dbConnect();
+        const fields = 'name phone address avatar';
+        type Profile = Pick<UserData, 'name' | 'phone' | 'address'> & { avatar?: string };
+        const profile = await User.findById(token.id).select(fields).lean<Profile>()
+          ?? await Admin.findById(token.id).select(fields).lean<Profile>();
+        if (profile) {
+          token.name = profile.name ?? null;
+          token.phone = profile.phone ?? null;
+          token.address = profile.address ?? null;
+          token.image = profile.avatar ?? null;
+        }
+      }
+
+      token.isAdmin = isFullAdmin(token.role);
+      token.isOrderAdmin = token.role === 'order admin';
+      token.isDevAdmin = token.role === 'dev admin';
       return token;
     },
     async session({
@@ -199,9 +218,10 @@ export const authOptions: AuthOptions = {
         session.user.isOrderAdmin = token.isOrderAdmin;
         // Ensure we have the user's name and email in session
         if (typeof token.email === 'string') session.user.email = token.email;
-        if (typeof token.name === 'string') session.user.name = token.name;
-        if (typeof token.image === 'string') session.user.image = token.image;
-        if (typeof token.address === 'string') session.user.address = token.address;
+        if (token.name !== undefined) session.user.name = token.name;
+        if (token.image !== undefined) session.user.image = token.image;
+        session.user.address = token.address;
+        session.user.phone = token.phone;
       }
       return session;
     },

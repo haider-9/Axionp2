@@ -1,5 +1,8 @@
 'use client';
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import DashboardMetrics from './DashboardMetrics';
+import { useActiveSales, type ActiveSale } from '@/contexts/ActiveSalesContext';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,20 +25,11 @@ interface Product {
   category?: { name: string; slug: string } | null;
 }
 
-interface SaleConfig {
-  _id: string;
-  name: string;
-  productIds?: string[];
-  categorySlugs?: string[];
-  endsAt: string;
-  active: boolean;
-  discountPercent?: number;
-}
-
 export default function SaleManagement() {
   const [allProducts, setAllProducts] = useState<Product[]>([]);
-  const [sales, setSales] = useState<SaleConfig[]>([]);
+  const { sales, loading: salesLoading, refresh } = useActiveSales();
   const [loading, setLoading] = useState(true);
+  const [productsAvailable, setProductsAvailable] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editingSaleId, setEditingSaleId] = useState<string | null>(null);
@@ -52,10 +46,11 @@ export default function SaleManagement() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [pr, sr] = await Promise.all([fetch('/api/products'), fetch('/api/sale?mode=all')]);
-      const [pj, sj] = await Promise.all([pr.json(), sr.json()]);
-      if (pj.success) setAllProducts(pj.data || []);
-      if (sj.success) setSales(sj.data || []);
+      const response = await fetch('/api/products');
+      const result = await response.json();
+      if (!response.ok || !result.success || !Array.isArray(result.data)) throw new Error('Products unavailable');
+      setAllProducts(result.data);
+      setProductsAvailable(true);
     } catch { toast.error('Failed to load data'); }
     finally { setLoading(false); }
   }, []);
@@ -87,7 +82,7 @@ export default function SaleManagement() {
 
   const openCreate = () => { resetForm(); setDialogOpen(true); };
 
-  const openEdit = (sale: SaleConfig) => {
+  const openEdit = (sale: ActiveSale) => {
     setIsEditing(true); setEditingSaleId(sale._id); setName(sale.name);
     setDiscountPercent(sale.discountPercent || 0);
     setEndsAt(sale.endsAt ? new Date(sale.endsAt) : undefined);
@@ -122,7 +117,7 @@ export default function SaleManagement() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || 'Failed');
-      await fetchData(); setDialogOpen(false); resetForm(); return json;
+      await refresh(); setDialogOpen(false); resetForm(); return json;
     })();
     toast.promise(promise, {
       loading: isEditing ? 'Updating...' : 'Creating...',
@@ -141,10 +136,18 @@ export default function SaleManagement() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || 'Failed');
-      await fetchData(); setDeleteDialogOpen(false); setSaleToDelete(null); return json;
+      await refresh(); setDeleteDialogOpen(false); setSaleToDelete(null); return json;
     })();
     toast.promise(promise, { loading: 'Deleting...', success: 'Deleted!', error: (e) => e?.message || 'Failed' });
   };
+
+  const saleProductIds = new Set(sales.flatMap((sale) => sale.productIds ?? []));
+  const saleCategories = new Set(sales.flatMap((sale) => sale.categorySlugs ?? []));
+  const discountedCount = allProducts.filter((product) =>
+    saleProductIds.has(product._id) || saleCategories.has(product.category?.slug ?? ''),
+  ).length;
+  const expiryCutoff = Date.now() + 3 * 86_400_000;
+  const expiringCount = sales.filter((sale) => Date.parse(sale.endsAt) <= expiryCutoff).length;
 
   return (
     <div className="space-y-6 p-4 md:p-6">
@@ -154,16 +157,24 @@ export default function SaleManagement() {
           <h2 className="text-2xl font-bold text-gray-900">Sale Management</h2>
           <p className="text-gray-600">Create and manage product sales and discounts</p>
         </div>
-        <Button onClick={openCreate} className="bg-[#0077B6] hover:bg-[#0077B6]/90 w-full sm:w-auto">
+        <Button onClick={openCreate} className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 w-full sm:w-auto">
           <Plus className="w-4 h-4 mr-2" /> New Sale
         </Button>
       </div>
+
+      {!loading && !salesLoading && (
+        <DashboardMetrics metrics={[
+          { label: 'Active promotions', value: sales.length, detail: 'Discounts live now', tone: 'brand' },
+          { label: 'Discounted products', value: productsAvailable ? discountedCount : 'Unavailable', detail: 'Unique products across active promotions' },
+          { label: 'Ending soon', value: expiringCount, detail: 'Promotions ending within 72 hours', tone: 'attention' },
+        ]} />
+      )}
 
       {/* Sales list */}
       <Card>
         <CardContent className="p-4 md:p-6">
           <h3 className="text-lg font-semibold mb-4">Active Sales <span className="text-sm font-normal text-gray-500">({sales.length})</span></h3>
-          {loading ? <Loading /> : sales.length === 0 ? (
+          {loading || salesLoading ? <Loading sizeFactor={0.4} label="Loading sales" /> : sales.length === 0 ? (
             <div className="text-center py-12 text-gray-500">
               <Tag className="w-12 h-12 mx-auto mb-4 text-gray-300" />
               <p className="font-medium">No active sales</p>
@@ -176,7 +187,7 @@ export default function SaleManagement() {
                   <div className="flex justify-between items-start mb-2">
                     <div>
                       <h4 className="font-semibold text-lg">{sale.name}</h4>
-                      <p className="text-2xl font-bold text-[#0077B6]">{sale.discountPercent}% OFF</p>
+                      <p className="text-2xl font-bold text-[var(--color-logo)]">{sale.discountPercent}% OFF</p>
                     </div>
                     <Badge className={sale.active ? 'bg-green-500' : 'bg-gray-400'}>{sale.active ? 'Active' : 'Inactive'}</Badge>
                   </div>
@@ -236,7 +247,7 @@ export default function SaleManagement() {
                     const p = allProducts.find(x => x._id === id);
                     if (!p) return null;
                     return (
-                      <span key={id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full text-xs">
+                      <span key={id} className="inline-flex items-center gap-1 px-2 py-0.5 bg-brand-soft text-brand-strong rounded-full text-xs">
                         {p.name.length > 15 ? p.name.substring(0, 15) + '…' : p.name}
                         <button onClick={() => toggleProduct(id)} className="hover:text-red-500"><X className="w-3 h-3" /></button>
                       </span>
@@ -247,8 +258,8 @@ export default function SaleManagement() {
               </div>
 
               <Button onClick={submitSale} disabled={submitting || !name.trim() || !endsAt || selectedCount === 0}
-                className="w-full bg-[#0077B6] hover:bg-[#0077B6]/90">
-                {submitting ? 'Saving...' : isEditing ? 'Update Sale' : 'Create Sale'}
+                className="w-full bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90">
+                {submitting ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Saving…</> : isEditing ? 'Update Sale' : 'Create Sale'}
               </Button>
             </div>
 
@@ -281,11 +292,18 @@ export default function SaleManagement() {
               </div>
 
               {/* Category filter */}
-              <select value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}
-                className="border rounded-lg px-3 py-2 text-sm bg-white w-full mb-2">
-                <option value="">All Categories</option>
-                {categories.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-              </select>
+              <Select
+                value={categoryFilter || '__all_categories__'}
+                onValueChange={(value) => setCategoryFilter(value === '__all_categories__' ? '' : value)}
+              >
+                <SelectTrigger aria-label="Filter products by category" className="mb-2 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all_categories__">All categories</SelectItem>
+                  {categories.map(({ slug, name }) => <SelectItem key={slug} value={slug}>{name}</SelectItem>)}
+                </SelectContent>
+              </Select>
 
               <p className="text-xs text-gray-500 mb-2">{filteredProducts.length} products · {selectedCount} selected</p>
 
@@ -297,9 +315,9 @@ export default function SaleManagement() {
                     return (
                       <div key={p._id} onClick={() => toggleProduct(p._id)}
                         className={`relative border rounded-lg overflow-hidden cursor-pointer transition-all hover:shadow-md ${
-                          checked ? 'ring-2 ring-[#0077B6] bg-blue-50 border-blue-300' : 'bg-white hover:border-gray-300'}`}>
+                          checked ? 'ring-2 ring-[var(--color-logo)] bg-brand-tint border-brand-border' : 'bg-white hover:border-gray-300'}`}>
                         {checked && (
-                          <div className="absolute top-1.5 left-1.5 z-10 bg-[#0077B6] text-white rounded-full p-0.5">
+                          <div className="absolute top-1.5 left-1.5 z-10 bg-[var(--color-logo)] text-white rounded-full p-0.5">
                             <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                               <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                             </svg>

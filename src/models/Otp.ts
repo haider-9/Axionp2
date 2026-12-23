@@ -7,6 +7,7 @@ interface IOtp extends Document {
   code: string;
   expiresAt: Date;
   verified: boolean;
+  attempts: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -33,6 +34,7 @@ const otpSchema = new mongoose.Schema<IOtp>(
       required: true,
       index: { expires: 0 } // TTL index for automatic cleanup
     },
+    attempts: { type: Number, default: 0 },
     verified: {
       type: Boolean,
       required: true,
@@ -88,53 +90,42 @@ export const verifyOtp = async (email: string, code: string) => {
   
   const otp = await Otp.findOneAndUpdate(
     {
-      email: email.toLowerCase(),
-      code,
+      email,
       verified: false,
-      expiresAt: { $gt: new Date() }
+      expiresAt: { $gt: new Date() },
+      $or: [{ attempts: { $lt: 5 } }, { attempts: { $exists: false } }],
     },
-    {
-      $set: { verified: true }
-    },
-    { new: true }
+    { $inc: { attempts: 1 } },
+    { new: true, sort: { createdAt: -1 } }
   );
 
-  if (!otp) {
-    return { 
-      success: false, 
-      message: 'Invalid or expired OTP. Please request a new one.' 
-    };
+  const verified = otp?.code === code && await Otp.updateOne(
+    { _id: otp._id, verified: false, expiresAt: { $gt: new Date() } },
+    { $set: { verified: true } }
+  );
+
+  if (!verified || verified.modifiedCount !== 1) {
+    return { success: false, message: 'Invalid or expired OTP. Please request a new one.' };
   }
-
-  return { 
-    success: true, 
-    message: 'OTP verified successfully' 
-  };
+  return { success: true, message: 'OTP verified successfully' };
 };
 
-// Check if email is verified
-export const isOtpVerified = async (email: string): Promise<boolean> => {
+export async function consumeVerifiedOtp(email: string, code: unknown): Promise<boolean> {
+  if (typeof code !== 'string' || !/^\d{6}$/.test(code)) return false;
+
   await dbConnect();
-  
-  const otp = await Otp.findOne({
-    email: email.toLowerCase(),
+  const otp = await Otp.findOneAndDelete({
+    email,
+    code,
     verified: true,
-    expiresAt: { $gt: new Date() }
+    expiresAt: { $gt: new Date() },
   });
+  return Boolean(otp);
+}
 
-  return !!otp;
-};
-
-// Rate limiting
-export const getOtpAttempts = async (email: string, timeWindowMinutes = 5): Promise<number> => {
+export async function hasRecentOtp(email: string): Promise<boolean> {
   await dbConnect();
-  
-  const timeThreshold = new Date(Date.now() - timeWindowMinutes * 60 * 1000);
-  
-  return Otp.countDocuments({
-    email: email.toLowerCase(),
-    createdAt: { $gt: timeThreshold }
-  });
-};
+  return Boolean(await Otp.exists({ email, createdAt: { $gt: new Date(Date.now() - 30_000) } }));
+}
 
 export default Otp;

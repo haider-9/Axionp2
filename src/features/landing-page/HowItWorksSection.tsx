@@ -36,7 +36,7 @@ const steps = [
 
 const HowItWorksSection = () => {
   return (
-    <section className="py-12 md:py-20 bg-#F4F6F8">
+    <section className="py-12 md:py-20 bg-[var(--color-surface)]">
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="text-center mb-8 md:mb-16">

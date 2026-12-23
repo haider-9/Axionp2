@@ -1,15 +1,13 @@
+import { sanitizeRichTextField } from '@/lib/sanitizeRichText';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Blog from '@/models/Blog';
-import { requireAdmin } from '@/lib/adminAuth';
+import { requireStaff } from '@/lib/adminAuth';
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ slug: string }> }
-) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   // Check admin authorization
-  const authError = await requireAdmin(request);
+  const authError = await requireStaff();
   if (authError) return authError;
 
   try {
@@ -18,10 +16,7 @@ export async function GET(
     const blog = await Blog.findOne({ slug });
 
     if (!blog) {
-      return NextResponse.json(
-        { success: false, error: 'Blog post not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ success: false, error: 'Blog post not found' }, { status: 404 });
     }
 
     return NextResponse.json({
@@ -37,12 +32,9 @@ export async function GET(
   }
 }
 
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ slug: string }> }
-) {
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   // Check admin authorization
-  const authError = await requireAdmin(request);
+  const authError = await requireStaff();
   if (authError) return authError;
 
   try {
@@ -76,7 +68,7 @@ export async function PUT(
       title: formData.get('title'),
       // Only update slug if a non-empty value was submitted
       ...(newSlug && { slug: newSlug }),
-      content: formData.get('content'),
+      content: sanitizeRichTextField(formData.get('content')),
       description: formData.get('description'),
       excerpt: formData.get('excerpt'),
       author: formData.get('author'),
@@ -95,30 +87,25 @@ export async function PUT(
           const parsed = JSON.parse(raw as string);
           if (!Array.isArray(parsed)) return [];
           return parsed.filter((s: unknown) => typeof s === 'string' && s.trim()).slice(0, 3);
-        } catch { return []; }
+        } catch {
+          return [];
+        }
       })(),
     };
 
-    const blog = await Blog.findOneAndUpdate(
-      { slug },
-      updateData,
-      { new: true }
-    );
+    const blog = await Blog.findOneAndUpdate({ slug }, updateData, { new: true });
 
     if (!blog) {
-      return NextResponse.json(
-        { success: false, error: 'Blog post not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ success: false, error: 'Blog post not found' }, { status: 404 });
     }
 
     // Bust ISR cache immediately so changes show without hard refresh
-    revalidatePath(`/blog/${slug}`);          // old slug (in case it changed)
+    revalidatePath(`/blog/${slug}`); // old slug (in case it changed)
     const savedSlug = blog.slug as string;
     if (savedSlug && savedSlug !== slug) {
-      revalidatePath(`/blog/${savedSlug}`);   // new slug
+      revalidatePath(`/blog/${savedSlug}`); // new slug
     }
-    revalidatePath('/blog');                  // listing page
+    revalidatePath('/blog'); // listing page
 
     return NextResponse.json({
       success: true,
@@ -135,10 +122,10 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ slug: string }> }
+  { params }: { params: Promise<{ slug: string }> },
 ) {
   // Check admin authorization
-  const authError = await requireAdmin(request);
+  const authError = await requireStaff();
   if (authError) return authError;
 
   try {
@@ -147,10 +134,7 @@ export async function DELETE(
     const blog = await Blog.findOneAndDelete({ slug });
 
     if (!blog) {
-      return NextResponse.json(
-        { success: false, error: 'Blog post not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ success: false, error: 'Blog post not found' }, { status: 404 });
     }
 
     return NextResponse.json({

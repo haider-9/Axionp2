@@ -1,3 +1,4 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
     title: 'Axion Lights Sale | Save on LED Lighting',
     description: 'Limited-time deals on LED, solar and decorative lighting in Pakistan.',
     type: 'website',
-    url: 'https://axionlights.com/sale',
+    url: `${getSiteUrl()}/sale`,
     siteName: 'Axion Lights Pakistan',
     images: [{ url: '/Logo.png', width: 1200, height: 630, alt: 'Axion Lights Sale' }],
   },

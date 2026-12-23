@@ -145,7 +145,7 @@ export function DateTimePicker({
             )}
           </div>
 
-          <Button onClick={() => setIsOpen(false)} className="w-full mt-3 bg-[#0077B6] hover:bg-[#0077B6]/90" size="sm">
+          <Button onClick={() => setIsOpen(false)} className="w-full mt-3 bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90" size="sm">
             Confirm
           </Button>
         </div>

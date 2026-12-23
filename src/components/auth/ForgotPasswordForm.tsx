@@ -1,5 +1,6 @@
 'use client';
 
+import Loading from '@/loading';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -67,7 +68,7 @@ export default function ForgotPasswordForm() {
         </p>
       </div>
       
-      <div className="mb-6 p-4 bg-blue-50 text-blue-700 rounded-md text-sm">
+      <div className="mb-6 p-4 bg-brand-tint text-brand-strong rounded-md text-sm">
         <p>For security reasons, we don&apos;t reveal whether an email is registered in our system.</p>
       </div>
       
@@ -91,7 +92,7 @@ export default function ForgotPasswordForm() {
               className={`block w-full pl-10 pr-3 py-2 border ${
                 email && !validateEmail(email) 
                   ? 'border-red-300 focus:ring-red-500 focus:border-red-500' 
-                  : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
+                  : 'border-gray-300 focus:ring-brand focus:border-brand'
               } rounded-md shadow-sm focus:outline-none focus:ring-2`}
               placeholder="you@example.com"
               disabled={isLoading}
@@ -103,9 +104,9 @@ export default function ForgotPasswordForm() {
           <Button
             type="submit"
             disabled={isLoading}
-            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-brand hover:bg-brand-strong focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? 'Sending...' : 'Send Reset Link'}
+            {isLoading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Sending…</> : 'Send Reset Link'}
           </Button>
         </div>
       </form>
@@ -113,7 +114,7 @@ export default function ForgotPasswordForm() {
       <div className="mt-6 text-center">
         <p className="text-sm text-gray-600">
           Remember your password?{' '}
-          <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
+          <Link href="/login" className="font-medium text-brand hover:text-brand">
             Sign in
           </Link>
         </p>

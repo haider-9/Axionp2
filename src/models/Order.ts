@@ -12,6 +12,8 @@ const orderSchema = new mongoose.Schema(
       }
     },
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: false },
+    checkoutKey: { type: String, select: false },
+    inventoryReserved: { type: Boolean, default: false },
     customerEmail: { type: String, required: false },
     orderItems: [
       {
@@ -22,6 +24,11 @@ const orderSchema = new mongoose.Schema(
         size: { type: String, required: false },
         image: { type: String, required: true },
         price: { type: Number, required: true },
+        addons: [{
+          addonName: String,
+          optionLabel: String,
+          quantity: Number,
+        }],
         // Optional sale metadata per item
         saleName: { type: String, required: false },
         salePercent: { type: Number, required: false },
@@ -126,6 +133,10 @@ orderSchema.pre('save', function(next) {
 
 // Add index for better query performance
 orderSchema.index({ user: 1 });
+orderSchema.index(
+  { user: 1, checkoutKey: 1 },
+  { unique: true, partialFilterExpression: { checkoutKey: { $type: 'string' } } },
+);
 orderSchema.index({ createdAt: -1 });
 orderSchema.index({ isPaid: 1, isDelivered: 1, isCancelled: 1 });
 

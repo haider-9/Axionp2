@@ -9,22 +9,24 @@ import PageHeader from '@/components/PageHeader';
 import { Project } from '@/types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getImageUrl } from '@/lib/utils';
+import type { ProjectProductPreview } from '@/lib/projectProducts';
 
 interface RelatedProject {
   slug: string;
   title: string;
   images?: string[];
   overview?: string;
-  category?: string;
+  application?: string;
   location?: string;
 }
 
 interface ProjectDetailClientProps {
   project: Project;
   relatedProjects?: RelatedProject[];
+  productsUsed?: ProjectProductPreview[];
 }
 
-const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, relatedProjects = [] }) => {
+const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, relatedProjects = [], productsUsed = [] }) => {
   const router = useRouter();
 
   // Track selected main image
@@ -81,13 +83,13 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
                         .filter(Boolean)
                         .map((feature: string, index: number) => (
                           <div key={index} className="flex items-start gap-3">
-                            <div className="w-2 h-2 bg-[#0077B6] rounded-full mt-2 flex-shrink-0"></div>
+                            <div className="w-2 h-2 bg-[var(--color-logo)] rounded-full mt-2 flex-shrink-0"></div>
                             <p className="text-gray-700">{feature.trim()}</p>
                           </div>
                         ))
                     : project.features?.map((feature: string, index: number) => (
                         <div key={index} className="flex items-start gap-3">
-                          <div className="w-2 h-2 bg-[#0077B6] rounded-full mt-2 flex-shrink-0"></div>
+                          <div className="w-2 h-2 bg-[var(--color-logo)] rounded-full mt-2 flex-shrink-0"></div>
                           <p className="text-gray-700">{feature}</p>
                         </div>
                       ))}
@@ -103,7 +105,7 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
                   {/* Technical specs rendering logic */}
                   {project.technicalSpecs && Object.entries(project.technicalSpecs).map(([key, value]) => (
                     <div key={key} className="flex items-start gap-3">
-                      <div className="w-2 h-2 bg-[#0077B6] rounded-full mt-2 flex-shrink-0"></div>
+                      <div className="w-2 h-2 bg-[var(--color-logo)] rounded-full mt-2 flex-shrink-0"></div>
                       <p className="text-gray-700">
                         <span className="font-medium capitalize">{key.replace(/([A-Z])/g, ' $1').trim()}:</span> {value}
                       </p>
@@ -147,7 +149,7 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
                     key={i}
                     onClick={() => setSelectedImage(img)}
                     className={`relative aspect-square rounded-lg overflow-hidden border-2 transition ${
-                      selectedImage === img ? 'border-[#0077B6]' : 'border-transparent'
+                      selectedImage === img ? 'border-[var(--color-logo)]' : 'border-transparent'
                     }`}
                   >
                     <Image src={img} alt={`Thumbnail ${i + 1}`} fill className="object-cover" sizes="(max-width: 640px) 20vw, 10vw" />
@@ -173,6 +175,28 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
           </section>
         )}
 
+        {productsUsed.length > 0 && (
+          <section className="mt-12 sm:mt-16" aria-labelledby="project-products-heading">
+            <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-slate-600">What we installed</p>
+            <h2 id="project-products-heading" className="mb-6 text-2xl font-semibold tracking-tight text-slate-900 sm:mb-8 sm:text-3xl">
+              Fixtures used in this project
+            </h2>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {productsUsed.map((product) => (
+                <li key={product._id}>
+                  <Link
+                    href={`/product/${encodeURIComponent(product.slug)}`}
+                    className="flex h-full min-h-20 items-center justify-between gap-4 border border-slate-200 px-5 py-4 text-base font-semibold text-slate-900 transition-colors hover:border-brand-border hover:bg-brand-tint hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  >
+                    <h3 className="text-base font-semibold">{product.displayTitle || product.name}</h3>
+                    <ArrowUpRight className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {/* CTA Section */}
         <div className="relative rounded-xl overflow-hidden mt-16">
           <Image
@@ -188,7 +212,7 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
               Ready to transform your home or commercial space with premium lighting solutions?
             </p>
             <Button
-              className="bg-[#0d3361] text-white px-6 py-3 rounded-lg shadow-md transition"
+              className="bg-[var(--color-logo)] text-white px-6 py-3 rounded-lg shadow-md transition"
               onClick={() => router.push('/contact')}
             >
               Start Your Project <ArrowRight />
@@ -220,9 +244,9 @@ const ProjectDetailClient: React.FC<ProjectDetailClientProps> = ({ project, rela
                     ) : (
                       <div className="w-full h-full bg-gray-200" />
                     )}
-                    {related.category && (
+                    {related.application && (
                       <span className="absolute top-3 left-3 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
-                        {related.category}
+                        {related.application}
                       </span>
                     )}
                   </div>

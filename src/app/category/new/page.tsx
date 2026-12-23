@@ -1,8 +1,9 @@
 'use client';
 
+import Loading from '@/loading';
+import { CreateActions, CreatePage } from '@/components/admin/CreatePage';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,12 +24,8 @@ export default function NewCategoryPage() {
     image: ''
   });
 
-  if (!loading && user?.role !== 'admin') {
-    if (typeof window !== 'undefined') {
-      router.replace('/');
-    }
-    return <div className="p-8 text-center text-red-500">Not authorized</div>;
-  }
+  if (loading) return <Loading label="Checking access" />;
+  if (!user?.isAdmin) return null;
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -92,7 +89,7 @@ export default function NewCategoryPage() {
     toast.promise(promise(), {
       loading: 'Creating category...',
       success: () => {
-        router.push('/category');
+        router.push('/dashboard?tab=categories');
         return 'Category created successfully!';
       },
       error: (error) => {
@@ -112,15 +109,13 @@ export default function NewCategoryPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <Card className="max-w-2xl mx-auto">
-        <CardHeader>
-          <CardTitle>Create New Category</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <Label htmlFor="name">Category Name</Label>
+    <CreatePage title="Create category" backLabel="Categories" backHref="/dashboard?tab=categories" narrow>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <Card>
+          <CardHeader><CardTitle>Category details</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Category name</Label>
               <Input
                 id="name"
                 name="name"
@@ -131,7 +126,7 @@ export default function NewCategoryPage() {
               />
             </div>
 
-            <div>
+            <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -143,8 +138,8 @@ export default function NewCategoryPage() {
               />
             </div>
 
-            <div>
-              <Label htmlFor="image">Category Image</Label>
+            <div className="space-y-2">
+              <Label htmlFor="image">Category image (optional)</Label>
               <Input
                 id="image"
                 name="image"
@@ -157,7 +152,7 @@ export default function NewCategoryPage() {
                 <div className="mt-2">
                   <Image
                     src={imagePreview} 
-                    alt="Preview" 
+                    alt="Selected category image"
                     width={100}
                     height={100}
                     className="w-32 h-32 object-cover rounded-md border"
@@ -165,22 +160,10 @@ export default function NewCategoryPage() {
                 </div>
               )}
             </div>
-
-            <div className="flex gap-4">
-              <Button type="submit" disabled={isLoading}>
-                {isLoading ? 'Creating...' : 'Create Category'}
-              </Button>
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={() => router.push('/category')}
-              >
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+          </CardContent>
+        </Card>
+        <CreateActions cancelHref="/dashboard?tab=categories" label="Create category" pending={isLoading} pendingLabel="Creating…" />
+      </form>
+    </CreatePage>
   );
 }

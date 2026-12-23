@@ -26,13 +26,10 @@ import { orderService } from '@/lib/orderService';
 import { OrderData } from '@/types';
 import Loading from '@/loading';
 import Pagination from '@/components/Pagination';
+import DashboardMetrics from './DashboardMetrics';
+import type { OrderWorkload } from '@/lib/orderWorkload';
 
-interface OrdersManagementProps {
-  isOrderAdmin: boolean;
-}
-
-export default function OrdersManagement({ isOrderAdmin }: OrdersManagementProps) {
-  console.log(isOrderAdmin);
+export default function OrdersManagement() {
   const router = useRouter();
   const [orders, setOrders] = useState<OrderData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,22 +37,15 @@ export default function OrdersManagement({ isOrderAdmin }: OrdersManagementProps
   const [statusFilter, setStatusFilter] = useState('all');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  console.log(setItemsPerPage);
-  // Order status counts
-  const [orderStats, setOrderStats] = useState({
-    ordered: 0,
-    confirmed: 0,
-    shipped: 0,
-    delivered: 0,
-    cancelled: 0,
-  });
+  const itemsPerPage = 10;
+  const [workload, setWorkload] = useState<OrderWorkload | null>(null);
 
   const fetchOrders = useCallback(async () => {
     try {
       // setLoading(true);
 
       const result = await orderService.fetchOrders({
+        includeWorkload: true,
         retries: 3,
         timeout: 12000,
       });
@@ -72,36 +62,16 @@ export default function OrdersManagement({ isOrderAdmin }: OrdersManagementProps
 
         setOrders(validOrders);
 
-        // Calculate stats
-        const stats = validOrders.reduce(
-          (
-            acc: {
-              ordered: number;
-              confirmed: number;
-              shipped: number;
-              delivered: number;
-              cancelled: number;
-            },
-            order: OrderData,
-          ) => {
-            if (order.isCancelled) acc.cancelled++;
-            else if (order.isDelivered) acc.delivered++;
-            else if (order.isShipped) acc.shipped++;
-            else if (order.isConfirmed) acc.confirmed++;
-            else acc.ordered++;
-            return acc;
-          },
-          { ordered: 0, confirmed: 0, shipped: 0, delivered: 0, cancelled: 0 },
-        );
-
-        setOrderStats(stats);
+        setWorkload(result.workload ?? null);
       } else {
         console.error('Failed to fetch orders:', result.error);
         setOrders([]);
+        setWorkload(null);
       }
     } catch (error) {
       console.error('Error fetching orders:', error);
       setOrders([]);
+      setWorkload(null);
     } finally {
       setLoading(false);
     }
@@ -161,7 +131,7 @@ export default function OrdersManagement({ isOrderAdmin }: OrdersManagementProps
       case 'confirmed':
         return 'bg-purple-100 text-purple-800';
       case 'shipped':
-        return 'bg-blue-100 text-blue-800';
+        return 'bg-brand-soft text-brand-ink';
       case 'delivered':
         return 'bg-green-100 text-green-800';
       case 'cancelled':
@@ -222,65 +192,13 @@ export default function OrdersManagement({ isOrderAdmin }: OrdersManagementProps
         </div>
       </div>
 
-      {/* Order Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        {[
-          {
-            label: 'Ordered',
-            value: orderStats.ordered,
-            color: 'text-yellow-600',
-            bg: 'bg-yellow-100',
-            icon: <Package className="w-5 h-5 text-yellow-600" />,
-          },
-          {
-            label: 'Confirmed',
-            value: orderStats.confirmed,
-            color: 'text-purple-600',
-            bg: 'bg-purple-100',
-            icon: <CheckCircle className="w-5 h-5 text-purple-600" />,
-          },
-          {
-            label: 'Shipped',
-            value: orderStats.shipped,
-            color: 'text-blue-600',
-            bg: 'bg-blue-100',
-            icon: <Truck className="w-5 h-5 text-blue-600" />,
-          },
-          {
-            label: 'Delivered',
-            value: orderStats.delivered,
-            color: 'text-green-600',
-            bg: 'bg-green-100',
-            icon: <CheckCircle className="w-5 h-5 text-green-600" />,
-          },
-          {
-            label: 'Cancelled',
-            value: orderStats.cancelled,
-            color: 'text-red-600',
-            bg: 'bg-red-100',
-            icon: <XCircle className="w-5 h-5 text-red-600" />,
-          },
-        ].map((item, i) => (
-          <Card key={i} className="bg-white border border-gray-200 rounded-xl shadow-sm">
-            <CardContent className="p-3 sm:p-4">
-              <div className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:text-left sm:gap-3">
-                <div
-                  className={`w-10 h-10 ${item.bg} rounded-lg flex items-center justify-center mb-2 sm:mb-0`}
-                >
-                  {item.icon}
-                </div>
-                <div>
-                  <p className="text-xs sm:text-sm text-gray-600">{item.label}</p>
-                  <p className={`text-lg sm:text-xl md:text-2xl font-bold ${item.color}`}>
-                    {item.value}
-                  </p>
-                  <p className="text-[10px] sm:text-xs text-gray-500">Orders</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {workload ? (
+        <DashboardMetrics metrics={[
+          { label: 'Awaiting payment', value: workload.awaitingPayment, detail: 'Unpaid orders that have not shipped', tone: 'attention' },
+          { label: 'Ready to dispatch', value: workload.readyToDispatch, detail: 'Paid orders that have not shipped', tone: 'brand' },
+          { label: 'In transit', value: workload.inTransit, detail: 'Shipped orders awaiting delivery' },
+        ]} />
+      ) : !loading && <p className="text-sm text-muted-foreground">Order workload is unavailable.</p>}
 
       {/* Mobile Filter Toggle */}
       <div className="lg:hidden">
@@ -329,7 +247,7 @@ export default function OrdersManagement({ isOrderAdmin }: OrdersManagementProps
           </div>
 
           {loading ? (
-            <Loading />
+            <Loading sizeFactor={0.4} label="Loading orders" />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full hidden md:table">

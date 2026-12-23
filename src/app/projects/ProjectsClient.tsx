@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
+import Link from 'next/link';
+import { PROJECT_APPLICATIONS, projectApplicationPath, type ProjectApplication } from '@/lib/projectApplications';
 import PageHeader from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -11,55 +13,57 @@ import Pagination from '@/components/Pagination';
 import type { Project } from '@/types/project';
 
 interface ProjectsClientProps {
-  initialProjects: Project[];
-  initialCategories: string[];
+  projects: Project[];
+  activeApplication?: ProjectApplication;
+  subtitle?: string;
 }
 
-export default function ProjectsClient({ initialProjects, initialCategories }: ProjectsClientProps) {
+export default function ProjectsClient({ projects, activeApplication, subtitle }: ProjectsClientProps) {
   const router = useRouter();
-  const [activeFilter, setActiveFilter] = useState<string>('All');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 9;
   const { user } = useAuth();
 
-  const filteredProjects =
-    activeFilter === 'All'
-      ? initialProjects
-      : initialProjects.filter((p) => p.category === activeFilter || p.style === activeFilter);
-
-  // Reset to first page when filter changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeFilter]);
+  const filters = [
+    { name: 'All', application: undefined, href: '/projects' },
+    ...PROJECT_APPLICATIONS.map((application) => ({
+      name: application, application, href: projectApplicationPath(application),
+    })),
+  ];
 
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentItems = filteredProjects.slice(startIndex, startIndex + itemsPerPage);
+  const currentItems = projects.slice(startIndex, startIndex + itemsPerPage);
 
   return (
     <div className="min-h-screen bg-white">
       <PageHeader
-        title="Our"
-        titleHighlight="Projects"
-        subtitle="Showcasing our finest lighting installations and creative solutions."
+        title={activeApplication ? `${activeApplication} Lighting Projects` : 'Our'}
+        titleHighlight={activeApplication ? undefined : 'Projects'}
+        subtitle={subtitle ?? 'Showcasing our finest lighting installations and creative solutions.'}
+        breadcrumbs={activeApplication ? [
+          { name: 'Home', href: '/' },
+          { name: 'Projects', href: '/projects' },
+          { name: activeApplication },
+        ] : undefined}
       />
 
       <div className="max-w-[85rem] mx-auto px-8 sm:px-6 py-8">
         {/* Filters and Add Button */}
         <div className="flex flex-wrap justify-between items-center gap-4 mb-10">
           <div className="flex flex-wrap gap-3">
-            {initialCategories.map((category) => (
+            {filters.map((filter) => (
               <Button
-                key={category}
-                variant={activeFilter === category ? 'default' : 'outline'}
-                onClick={() => setActiveFilter(category)}
+                key={filter.href}
+                asChild
+                variant={activeApplication === filter.application ? 'brand' : 'outline'}
                 className={cn(
                   'rounded-lg text-sm shadow-sm',
-                  activeFilter === category
-                    ? 'bg-[var(--color-logo)]  text-white hover:bg-[var(--color-logo)]/90'
-                    : ' text-black hover:bg-[var(--color-logo)] hover:text-white',
+                  activeApplication !== filter.application && 'text-black hover:bg-brand-tint hover:text-brand-ink',
                 )}
               >
-                {category}
+                <Link href={filter.href} aria-current={activeApplication === filter.application ? 'page' : undefined}>
+                  {filter.name}
+                </Link>
               </Button>
             ))}
           </div>
@@ -74,8 +78,9 @@ export default function ProjectsClient({ initialProjects, initialCategories }: P
         </div>
 
         {/* Projects Grid */}
-        {filteredProjects.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 gap-8">
+        {projects.length > 0 ? (
+          <section aria-labelledby="project-results-heading" className="grid grid-cols-1 gap-8 md:grid-cols-3">
+            <h2 id="project-results-heading" className="sr-only">Project results</h2>
             {currentItems.map((project) => (
               <ProjectCard
                 key={project._id}
@@ -83,13 +88,13 @@ export default function ProjectsClient({ initialProjects, initialCategories }: P
                 type={project.technicalSpecs?.projectType}
                 image={project.images?.[0] || '/404-error-page.jpg'}
                 title={project.title}
-                category={project.category}
+                application={project.application}
                 style={project.style}
                 location={project.location}
                 date={project.date}
               />
             ))}
-          </div>
+          </section>
         ) : (
           <div className="text-center py-12">
             <div className="w-12 h-12 mx-auto text-gray-300 mb-4">
@@ -102,7 +107,7 @@ export default function ProjectsClient({ initialProjects, initialCategories }: P
                 />
               </svg>
             </div>
-            <h4 className="text-gray-500">No projects found</h4>
+            <h2 className="text-gray-500">No projects found</h2>
             <p className="text-sm text-gray-400 mt-1">
               Try adjusting your filters or add some projects
             </p>
@@ -113,7 +118,7 @@ export default function ProjectsClient({ initialProjects, initialCategories }: P
         <div className="mt-10">
           <Pagination
             currentPage={currentPage}
-            totalPages={Math.ceil(filteredProjects.length / itemsPerPage) || 1}
+            totalPages={Math.ceil(projects.length / itemsPerPage) || 1}
             onPageChange={setCurrentPage}
           />
         </div>

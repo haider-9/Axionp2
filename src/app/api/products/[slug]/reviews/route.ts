@@ -1,3 +1,5 @@
+import { auth } from '@/lib/auth';
+import { unauthorized } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Product from '@/models/Products';
@@ -17,12 +19,17 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  const session = await auth();
+  if (!session?.user?.id) return unauthorized();
+  const { id: userId, email: userEmail, image: userImage } = session.user;
+  const userName = session.user.name || 'Customer';
+
   try {
     await dbConnect();
     
-    const { userId, userName, userEmail, userImage, rating, comment, images } = await request.json();
+    const { rating, comment, images } = await request.json();
     
-    if (!userId || !userName || !userEmail || !rating || !comment) {
+    if (!userEmail || !Number.isInteger(rating) || typeof comment !== 'string' || !comment.trim()) {
       return NextResponse.json(
         { success: false, error: 'All required fields must be provided' },
         { status: 400 }
@@ -128,6 +135,7 @@ export async function GET(
 
     // Get all reviews for this product, sorted by newest first
     const reviews = await Review.find({ productId: product._id })
+      .select('-userEmail -userId')
       .sort({ createdAt: -1 })
       .lean();
 

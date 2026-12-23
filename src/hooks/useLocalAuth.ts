@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { signIn as nextAuthSignIn, signOut as nextAuthSignOut } from 'next-auth/react';
+import { signIn as nextAuthSignIn, signOut as nextAuthSignOut, useSession } from 'next-auth/react';
+import { isFullAdmin } from '@/lib/roles';
 
 export interface UserData {
   id: string;
@@ -16,51 +17,40 @@ export interface UserData {
 }
 
 export const useLocalAuth = () => {
-  const [user, setUser] = useState<UserData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: session } = useSession();
+  const sessionUser = session?.user;
+  const [resolvedSession, setResolvedSession] = useState<{
+    sessionUser: typeof sessionUser;
+    user: UserData | null;
+  }>();
 
-  // Load and verify user from server on mount
   useEffect(() => {
-    const verifyAuth = async () => {
-      try {
-        const response = await fetch('/api/auth/verify');
-        const data = await response.json();
-        
-        if (data.authenticated && data.user) {
-          // Update localStorage with server-verified data
-          const verifiedUser = data.user;
-          
-          // Check for user-specific uploaded avatar URL (only on client)
-          if (typeof window !== 'undefined') {
-            const uploadedAvatarUrl = localStorage.getItem(`uploadedAvatarUrl_${verifiedUser.id}`);
-            if (uploadedAvatarUrl) {
-              verifiedUser.image = uploadedAvatarUrl;
-            }
-            localStorage.setItem('userData', JSON.stringify(verifiedUser));
-          }
-          
-          setUser(verifiedUser);
-        } else {
-          // Clear invalid localStorage data (only on client)
-          if (typeof window !== 'undefined') {
-            localStorage.removeItem('userData');
-          }
-          setUser(null);
-        }
-      } catch (error) {
-        console.error('Failed to verify authentication', error);
-        // Clear localStorage on verification failure (only on client)
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem('userData');
-        }
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    };
+    if (session === undefined) return;
 
-    verifyAuth();
-  }, []);
+    let user: UserData | null = null;
+    if (sessionUser) {
+      const role = sessionUser.role ?? 'user';
+      user = {
+        ...sessionUser,
+        role,
+        isAdmin: isFullAdmin(role),
+        isOrderAdmin: role === 'order admin',
+      };
+    }
+
+    if (user) {
+      try {
+        user.image = localStorage.getItem(`uploadedAvatarUrl_${user.id}`) || user.image;
+      } catch (error) {
+        console.error('Failed to read the stored avatar', error);
+      }
+    }
+
+    setResolvedSession({ sessionUser, user });
+  }, [session, sessionUser]);
+
+  const loading = !resolvedSession || resolvedSession.sessionUser !== sessionUser;
+  const user = loading ? null : resolvedSession.user;
 
   const signIn = async (email: string, password: string, options: { otp?: string } = {}) => {
     try {
@@ -101,51 +91,9 @@ export const useLocalAuth = () => {
         return { success: false, error: errorMessage };
       }
 
-      // Get the session data
-      const response = await fetch('/api/auth/session');
-
-      if (!response.ok) {
-        console.error('Failed to fetch session:', response.status, response.statusText);
-        return {
-          success: false,
-          error: 'Authentication service is currently unavailable. Please try again later.',
-        };
+      if (!result?.ok) {
+        return { success: false, error: 'Sign in failed. Please try again.' };
       }
-
-      let session;
-      try {
-        session = await response.json();
-      } catch (error) {
-        console.error('Failed to parse session data:', error);
-        return {
-          success: false,
-          error: 'Invalid response from authentication service. Please try again.',
-        };
-      }
-
-      if (!session?.user) {
-        console.error('No user data in session:', session);
-        return {
-          success: false,
-          error: 'Failed to retrieve user data. Please try again.',
-        };
-      }
-
-      const userData = {
-        id: session.user.id,
-        name: session.user.name,
-        email: session.user.email,
-        role: session.user.role || 'user',
-        isAdmin: session.user.isAdmin || false,
-        image: session.user.image || null,
-        address: session.user.address || null,
-        phone: session.user.phone || null,
-      };
-
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('userData', JSON.stringify(userData));
-      }
-      setUser(userData);
 
       return { success: true };
     } catch (error) {
@@ -169,8 +117,7 @@ export const useLocalAuth = () => {
       // Clear wishlist on logout
       localStorage.removeItem('wishlist');
     }
-    
-    setUser(null);
+
   };
 
   return {

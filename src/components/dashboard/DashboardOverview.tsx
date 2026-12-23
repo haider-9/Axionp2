@@ -4,15 +4,20 @@ import { useMemo, useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { TrendingUp, CheckCircle, Clock, AlertTriangle, ShoppingCart, Edit, Package } from 'lucide-react';
+import { TrendingUp, AlertTriangle, Edit, Package } from 'lucide-react';
 import Link from 'next/link';
 import LineChartComponent from './LineChartComponent';
+import DashboardMetrics from './DashboardMetrics';
 import Loading from '@/loading';
 import RestockDialog from './RestockDialog';
 
 import { DashboardData } from '@/lib/actions/dashboard';
 import { Badge } from '../ui/badge';
 import Pagination from '@/components/Pagination';
+
+const currency = new Intl.NumberFormat('en-PK', {
+  style: 'currency', currency: 'PKR', maximumFractionDigits: 0,
+});
 
 interface DashboardOverviewProps {
   dashboardData: DashboardData;
@@ -61,73 +66,33 @@ export default function DashboardOverview({
     return dashboardData.lowStockProducts.slice(start, end);
   }, [dashboardData.lowStockProducts, lsPage, totalLsPages, lsPageSize]);
 
+  const priorityStock = dashboardData.lowStockProducts.filter(({ stock }) => stock <= 5).length;
+  const change = dashboardData.totals.previousPaidValue > 0
+    ? Math.round(100 * (dashboardData.totals.paidValue / dashboardData.totals.previousPaidValue - 1))
+    : 0;
+  const bestSellerUnits = dashboardData.topProducts[0]?.units ?? 1;
+
   return (
     <div className="space-y-6">
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Total Orders */}
-        <Card className="bg-white border border-gray-200">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                <ShoppingCart className="w-6 h-6 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-xs sm:text-sm md:text-base font-medium text-gray-600">
-                  Total Orders
-                </p>
-                <p className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900">
-                  {loadingData ? '...' : dashboardData.totalOrders}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Pending Orders */}
-        <Card className="bg-white border border-gray-200">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
-                <Clock className="w-6 h-6 text-orange-600" />
-              </div>
-              <div>
-                <p className="text-xs sm:text-sm md:text-base font-medium text-gray-600">
-                  Pending Orders
-                </p>
-                <p className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900">
-                  {loadingData ? '...' : dashboardData.pendingOrders}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Completed Orders */}
-        <Card className="bg-white border border-gray-200">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                <CheckCircle className="w-6 h-6 text-green-600" />
-              </div>
-              <div>
-                <p className="text-xs sm:text-sm md:text-base font-medium text-gray-600">
-                  Delivered Orders
-                </p>
-                <p className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900">
-                  {loadingData ? '...' : dashboardData.completedOrders}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <DashboardMetrics metrics={[
+        {
+          label: 'Paid order value',
+          value: currency.format(dashboardData.totals.paidValue),
+          detail: dashboardData.totals.previousPaidValue > 0
+            ? `${change > 0 ? '+' : ''}${change}% vs. prior 30 days`
+            : 'Last 30 days · no prior paid value',
+          tone: 'brand',
+        },
+        { label: 'Awaiting payment', value: dashboardData.workload.awaitingPayment, detail: 'Open orders that have not shipped', tone: 'attention' },
+        { label: 'Ready to dispatch', value: dashboardData.workload.readyToDispatch, detail: 'Paid orders that have not shipped' },
+        { label: 'Restock priorities', value: priorityStock, detail: 'Stock entries with 5 units or fewer', tone: 'attention' },
+      ]} />
 
       {/* Charts and Tables Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Orders Per Day Chart */}
+        {/* Paid order value */}
         <div className='col-span-2'>
-          <LineChartComponent />
+          <LineChartComponent data={dashboardData.paidTrend} paidOrders={dashboardData.totals.paidOrders} />
         </div>
 
         {/* Last 5 Orders */}
@@ -145,14 +110,14 @@ export default function DashboardOverview({
                 <div>Total</div>
               </div>
               {loadingData ? (
-                <Loading />
+                <Loading sizeFactor={0.4} label="Refreshing dashboard" />
               ) : dashboardData.recentOrders.length > 0 ? (
                 dashboardData.recentOrders.map((order) => (
                   <div key={order.id} className="grid grid-cols-3 gap-4 text-sm py-2">
-                    <div className="font-medium text-gray-900">{order.id}</div>
+                    <div className="break-all font-medium text-gray-900">{order.id}</div>
                     <div className="text-gray-600">{order.customer}</div>
                     <div className="font-semibold text-green-600">
-                      Rs.{order.total.toLocaleString()}
+                      {currency.format(order.total)}
                     </div>
                   </div>
                 ))
@@ -162,34 +127,35 @@ export default function DashboardOverview({
             </div>
           </CardContent>
         </Card>
-        {/* Top Products */}
+        {/* Best sellers by units */}
         <Card className="bg-white col-span-2 lg:col-span-1 border border-gray-200">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                 <TrendingUp className="w-5 h-5" />
-                Top Products
+                Best sellers by units
               </CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">Paid orders, last 30 days</p>
             </div>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {loadingData ? (
-                <Loading />
+                <Loading sizeFactor={0.4} label="Refreshing dashboard" />
               ) : dashboardData.topProducts.length > 0 ? (
                 dashboardData.topProducts.map((product) => (
-                  <div key={product.name} className="space-y-2">
+                  <div key={product.id} className="space-y-2">
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-medium text-gray-900 truncate" title={product.name}>
                         {product.name}
                       </span>
-                      <span className="text-gray-500 ml-2">{product.value}%</span>
+                      <span className="shrink-0 text-gray-500 ml-2">{product.units.toLocaleString()} units</span>
                     </div>
-                    <Progress value={product.value} className="h-2" />
+                    <Progress value={100 * product.units / bestSellerUnits} className="h-2" />
                   </div>
                 ))
               ) : (
-                <div className="text-center py-8 text-gray-500">No product data available</div>
+                <div className="text-center py-8 text-gray-500">No paid product sales in the last 30 days</div>
               )}
             </div>
           </CardContent>
@@ -218,7 +184,7 @@ export default function DashboardOverview({
                 <div className="col-span-2">Actions</div>
               </div>
               {loadingData ? (
-                <Loading />
+                <Loading sizeFactor={0.4} label="Refreshing dashboard" />
               ) : dashboardData.lowStockProducts.length > 0 ? (
                 paginatedLowStock.map((product, idx) => (
                   <div key={idx} className="grid grid-cols-5 gap-4 items-center py-2">
@@ -235,7 +201,7 @@ export default function DashboardOverview({
                     <div className="text-sm text-gray-600">{product.stock} pc(s)</div>
                     <div>
                       <Badge
-                        className={`${product.status === 'Low'
+                        className={`${product.stock <= 5
                             ? 'bg-red-100 text-red-800'
                             : 'bg-orange-100 text-orange-800'
                           }`}

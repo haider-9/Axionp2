@@ -123,7 +123,7 @@ export default function AdminCategoriesPage() {
           </div>
           <Button
             onClick={() => router.push('/category/new')}
-            className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
+            className="bg-brand hover:bg-brand-strong w-full sm:w-auto"
           >
             <Plus className="w-4 h-4 mr-2" />
             New Category
@@ -157,7 +157,7 @@ export default function AdminCategoriesPage() {
                 {searchQuery ? 'Try adjusting your search' : 'Get started by creating your first category'}
               </p>
               {!searchQuery && (
-                <Button onClick={() => router.push('/category/new')} className="bg-blue-600 hover:bg-blue-700">
+                <Button onClick={() => router.push('/category/new')} className="bg-brand hover:bg-brand-strong">
                   <Plus className="w-4 h-4 mr-2" />
                   New Category
                 </Button>

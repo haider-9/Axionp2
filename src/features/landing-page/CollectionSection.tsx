@@ -8,49 +8,51 @@ const collections = [
     name: 'INDOOR LIGHTING',
     description: 'Modern indoor lighting solutions',
     image: '/collection-1.jpg',
-    href: '/category/indoor-lighting',
+    category: 'indoor-lighting',
     span: 'md:col-span-2 md:row-span-2', // Large featured
   },
   {
     name: 'OUTDOOR LIGHTING',
     description: 'Bold lighting for open spaces',
     image: '/collection-3.jpg',
-    href: '/category/outdoor-landscape-lighting',
+    category: 'outdoor-lighting',
     span: 'md:col-span-1 md:row-span-2', // Tall
   },
   {
     name: 'SOLAR LIGHTING',
     description: 'Eco-friendly solar powered lights',
     image: '/collection-2.jpg',
-    href: '/category/solar-lighting',
+    category: 'solar-lighting',
     span: 'md:col-span-1 md:row-span-1', // Small
   },
   {
     name: 'MAGNETIC TRACK LIGHTS',
     description: 'Sleek magnetic track lighting systems',
     image: '/office.webp',
-    href: '/category/magnetic-track-lights',
+    category: 'office-lighting',
+    subcategory: 'track-lighting',
     span: 'md:col-span-1 md:row-span-1', // Small
   },
   {
     name: 'FANCY LIGHTS',
     description: 'Decorative and artistic lights',
     image: '/fancy.jpeg',
-    href: '/category/fancy-lights',
+    category: 'indoor-lighting',
+    subcategory: 'chandelier',
     span: 'md:col-span-2 md:row-span-1', // Wide
   },
   {
     name: 'SWIMMING POOL & FOUNTAINS',
     description: 'Waterproof pool illumination',
     image: '/poll.jpg',
-    href: '/category/swimming-pool-fountains',
+    category: 'swimming-pool-fountains',
     span: 'md:col-span-1 md:row-span-1', // Small
   },
   {
     name: 'ALUMINIUM AND SILICONE PROFILE',
     description: 'LED channels and profiles',
     image: '/silicon.png',
-    href: '/category/aluminum-and-silicone-profile',
+    category: 'aluminum-silicon-profiles',
     span: 'md:col-span-1 md:row-span-1', // Small
   },
 ];
@@ -71,16 +73,18 @@ export default function Collections() {
 
       {/* Bento Grid */}
       <div className="grid grid-cols-1 md:grid-cols-4 auto-rows-[180px] gap-3 sm:gap-4 mx-auto px-4 sm:px-6 max-w-7xl">
-        {collections.map((collection, index) => (
+        {collections.map((collection) => (
           <div 
-            key={index} 
+            key={collection.name}
             className={`relative rounded-2xl overflow-hidden group ${collection.span}`}
           >
             <Image
               src={collection.image}
               alt={collection.name}
-              width={800}
-              height={600}
+              fill
+              sizes={collection.span.includes('col-span-2')
+                ? '(max-width: 767px) calc(100vw - 32px), (max-width: 1279px) 48vw, 608px'
+                : '(max-width: 767px) calc(100vw - 32px), (max-width: 1279px) 24vw, 300px'}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent group-hover:from-black/80 group-hover:via-black/40 transition-all duration-300"></div>
@@ -94,7 +98,10 @@ export default function Collections() {
                 </p>
 
                 <Link
-                  href={collection.href}
+                  href={{
+                    pathname: `/category/${collection.category}`,
+                    query: collection.subcategory ? { subcategory: collection.subcategory } : undefined,
+                  }}
                   className="inline-flex items-center bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-full backdrop-blur-md transition-all duration-300 text-xs sm:text-sm font-medium group-hover:bg-white group-hover:text-black"
                 >
                   Explore

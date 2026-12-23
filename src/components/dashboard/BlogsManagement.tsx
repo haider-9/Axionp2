@@ -67,7 +67,7 @@ export default function BlogsManagement() {
   useEffect(() => {
     const fetchBlogs = async () => {
       try {
-        const response = await fetch('/api/blogs?limit=all');
+        const response = await fetch('/api/blogs?limit=all&scope=staff');
 
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
@@ -152,7 +152,7 @@ export default function BlogsManagement() {
         <div className="flex flex-wrap gap-3">
             <>
               <Link href="/admin/blogs/new" className="w-full sm:w-auto">
-                <Button className="bg-[#0077B6] hover:bg-[#0077B6]/90 w-full sm:w-auto">
+                <Button className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 w-full sm:w-auto">
                   <FileText className="w-4 h-4 mr-2" />
                   New Blog Post
                 </Button>
@@ -186,7 +186,7 @@ export default function BlogsManagement() {
           </div>
 
           {loading ? (
-            <Loading />
+            <Loading sizeFactor={0.4} label="Loading blogs" />
           ) : (
             <div className="overflow-x-auto">
               {/* Desktop Table */}

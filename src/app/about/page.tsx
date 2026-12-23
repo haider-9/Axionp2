@@ -1,3 +1,4 @@
+import { getSiteUrl } from '@/lib/sitemap';
 import PageHeader from '@/components/PageHeader';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
     title: 'About Axion Lights | Our Story & Mission',
     description: 'Design-led lighting made accessible. Learn how Axion is changing the way Pakistan experiences light.',
     type: 'website',
-    url: 'https://axionlights.com/about',
+    url: `${getSiteUrl()}/about`,
     siteName: 'Axion Lights Pakistan',
     images: [{ url: '/Logo.png', width: 1200, height: 630, alt: 'About Axion Lights' }],
   },

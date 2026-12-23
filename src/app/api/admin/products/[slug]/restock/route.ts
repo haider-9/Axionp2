@@ -2,115 +2,91 @@ import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Product from '@/models/Products';
 import { requireAdmin } from '@/lib/adminAuth';
+import { getInventoryEntries } from '@/lib/inventoryEntries';
 
-// Type definitions for product structure
-interface ProductOption {
-  _id?: string;
-  sku?: string;
-  value?: string;
-  stock?: number;
-  subVariants?: SubVariant[];
-  subSubVariants?: SubSubVariant[];
+type RestockProduct = Parameters<typeof getInventoryEntries>[0] & {
+  _id: unknown;
+  name: string;
+  updatedAt?: Date;
+};
+
+type RouteContext = { params: Promise<{ slug: string }> };
+
+function failure(error: string, status: number) {
+  return NextResponse.json({ success: false, error }, { status });
 }
 
-interface SubVariant {
-  options?: ProductOption[];
+function readStock(product: RestockProduct) {
+  return {
+    name: product.name,
+    items: getInventoryEntries(product).map(({ id, label, stock }) => ({ id, label, stock })),
+  };
 }
 
-interface SubSubVariant {
-  options?: ProductOption[];
+async function findStock(slug: string) {
+  await dbConnect();
+  return Product.findOne({ slug }, 'name stock variants updatedAt').lean<RestockProduct>();
 }
 
-interface Variant {
-  options?: ProductOption[];
-}
-
-interface ProductDocument {
-  variants?: Variant[];
-  save(): Promise<ProductDocument>;
-  toObject(): Record<string, unknown>;
-}
-
-export async function POST(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
-  // Admin auth
-  const authError = await requireAdmin(request);
+export async function GET(_request: NextRequest, { params }: RouteContext) {
+  const authError = await requireAdmin();
   if (authError) return authError;
 
   try {
-    await dbConnect();
-    const { slug } = await params;
-    const body = await request.json();
-    const stocks: Array<{ id: string; stock: number }> = Array.isArray(body?.stocks) ? body.stocks : [];
-
-    if (!stocks.length) {
-      return NextResponse.json({ success: false, error: 'No stock data provided' }, { status: 400 });
-    }
-
-    const product = await Product.findOne({ slug });
-    if (!product) {
-      return NextResponse.json({ success: false, error: 'Product not found' }, { status: 404 });
-    }
-
-    // Helper to update nested option stock by matching _id or sku
-    const updateOptionStock = (opt: ProductOption) => {
-      const optId = opt._id ? String(opt._id) : undefined;
-      for (const s of stocks) {
-        if ((optId && optId === String(s.id)) || (opt.sku && opt.sku === s.id) || (opt.value && opt.value === s.id)) {
-          opt.stock = Number(s.stock || 0);
-        }
-      }
-    };
-
-    // Traverse variants and nested structures
-    const productDoc = product as ProductDocument;
-    if (Array.isArray(productDoc.variants)) {
-      productDoc.variants.forEach((variant: Variant) => {
-        if (!Array.isArray(variant.options)) return;
-        variant.options.forEach((option: ProductOption) => {
-          // If option has subVariants
-          if (Array.isArray(option.subVariants) && option.subVariants.length > 0) {
-            option.subVariants.forEach((sv: SubVariant) => {
-              if (Array.isArray(sv.options)) {
-                sv.options.forEach((subOpt: ProductOption) => {
-                  // deeper subSubVariants
-                  if (Array.isArray(subOpt.subSubVariants) && subOpt.subSubVariants.length > 0) {
-                    subOpt.subSubVariants.forEach((ssv: SubSubVariant) => {
-                      if (Array.isArray(ssv.options)) {
-                        ssv.options.forEach((leaf: ProductOption) => updateOptionStock(leaf));
-                      }
-                    });
-                  }
-                  updateOptionStock(subOpt);
-                });
-              }
-            });
-            // Also update stock on option if applicable
-            updateOptionStock(option);
-            return;
-          }
-
-          // If option has subSubVariants directly
-          if (Array.isArray(option.subSubVariants) && option.subSubVariants.length > 0) {
-            option.subSubVariants.forEach((ssv: SubSubVariant) => {
-              if (Array.isArray(ssv.options)) {
-                ssv.options.forEach((leaf: ProductOption) => updateOptionStock(leaf));
-              }
-            });
-            updateOptionStock(option);
-            return;
-          }
-
-          // Leaf option
-          updateOptionStock(option);
-        });
-      });
-    }
-
-    await productDoc.save();
-
-    return NextResponse.json({ success: true, data: productDoc.toObject() });
+    const product = await findStock((await params).slug);
+    if (!product) return failure('Product not found.', 404);
+    return NextResponse.json({ success: true, data: readStock(product) });
   } catch (error) {
-    console.error('Error in restock route:', error);
-    return NextResponse.json({ success: false, error: 'Failed to update stocks' }, { status: 500 });
+    console.error('Failed to load stock', error);
+    return failure('Could not load current stock.', 500);
+  }
+}
+
+function validQuantity(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+export async function POST(request: NextRequest, { params }: RouteContext) {
+  const authError = await requireAdmin();
+  if (authError) return authError;
+
+  try {
+    const body = await request.json().catch(() => null);
+    const stocks: { id: string; stock: number; previousStock?: number }[] = Array.isArray(body?.stocks) ? body.stocks : [];
+    if (!stocks.length || !stocks.every((item) =>
+      item && typeof item.id === 'string' && item.id && validQuantity(item.stock)
+      && (item.previousStock === undefined || Number.isFinite(item.previousStock)),
+    ) || new Set(stocks.map(({ id }) => id)).size !== stocks.length) {
+      return failure('Submit one non-negative whole quantity per stock entry.', 400);
+    }
+
+    const product = await findStock((await params).slug);
+    if (!product) return failure('Product not found.', 404);
+
+    const entries = getInventoryEntries(product);
+    const changes: Record<string, number> = {};
+    const expected: Record<string, number | { $in: (number | null)[] }> = {};
+    for (const { id, stock, previousStock } of stocks) {
+      const matches = entries.filter((entry) => entry.id === id);
+      if (matches.length !== 1 || (previousStock !== undefined && matches[0].stock !== previousStock)) {
+        return failure('Stock changed since you opened this dialog. Reload stock and review your edits.', 409);
+      }
+      const entry = matches[0];
+      changes[entry.path] = stock;
+      expected[entry.path] = entry.stock === 0 ? { $in: [0, null] } : entry.stock;
+    }
+
+    const result = await Product.updateOne(
+      { _id: product._id, updatedAt: product.updatedAt ?? { $exists: false }, ...expected },
+      { $set: changes },
+      { runValidators: true },
+    );
+    if (result.matchedCount !== 1) {
+      return failure('Stock changed while you were saving. Reload stock and review your edits.', 409);
+    }
+    return NextResponse.json({ success: true, updated: stocks.length });
+  } catch (error) {
+    console.error('Failed to restock product', error);
+    return failure('Could not save stock changes.', 500);
   }
 }
