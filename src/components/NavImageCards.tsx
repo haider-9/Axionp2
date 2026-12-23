@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { getImageUrl } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 interface NavImageCard {
   name: string;
@@ -8,12 +9,21 @@ interface NavImageCard {
   image?: string;
 }
 
-export default function NavImageCards({ cards, onNavigate }: {
+export default function NavImageCards({
+  cards,
+  onNavigate,
+  imageAspectClassName = 'aspect-[4/3]',
+  imageSizes = '(min-width: 1280px) 300px, 22vw',
+  gridClassName = 'grid-cols-3',
+}: {
   cards: NavImageCard[];
   onNavigate: () => void;
+  imageAspectClassName?: string;
+  imageSizes?: string;
+  gridClassName?: string;
 }) {
   return (
-    <ul className="grid grid-cols-3 gap-4">
+    <ul className={cn('grid gap-4', gridClassName)}>
       {cards.map(({ name, href, image }) => (
         <li key={href}>
           <Link
@@ -22,16 +32,21 @@ export default function NavImageCards({ cards, onNavigate }: {
             className="group block text-sm font-medium text-slate-800 hover:text-brand"
             onClick={onNavigate}
           >
-            <div className="relative mb-2 aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
+            <div
+              className={cn(
+                'relative mb-2 overflow-hidden rounded-lg bg-slate-100',
+                imageAspectClassName,
+              )}
+            >
               <Image
                 src={getImageUrl(image ?? '')}
                 alt=""
                 fill
-                sizes="(min-width: 1280px) 300px, 22vw"
+                sizes={imageSizes}
                 className="object-cover transition-transform motion-safe:group-hover:scale-[1.03]"
               />
             </div>
-            <span className="block truncate">{name}</span>
+            <span className="line-clamp-2 min-h-10">{name}</span>
           </Link>
         </li>
       ))}

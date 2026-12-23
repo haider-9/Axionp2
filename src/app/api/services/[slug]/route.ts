@@ -5,16 +5,22 @@ import Service from '@/models/Service';
 import { requireAdmin } from '@/lib/adminAuth';
 import { findServiceBySlug, normalizeService } from '@/lib/servicesServer';
 import { parseServicePayload, revalidateServiceRoutes } from '@/lib/servicesPayload';
+import { defaultServices } from '@/lib/services';
 
 interface RouteContext {
   params: Promise<{ slug: string }>;
 }
 
 export async function GET(_request: Request, { params }: RouteContext) {
+  const includeDrafts = new URL(_request.url).searchParams.get('includeDrafts') === 'true';
+  if (includeDrafts) {
+    const authError = await requireAdmin();
+    if (authError) return authError;
+  }
   try {
     const { slug } = await params;
     const service = await findServiceBySlug(decodeURIComponent(slug));
-    if (!service) {
+    if (!service || (!includeDrafts && service.status === 'draft')) {
       return NextResponse.json({ success: false, error: 'Service not found' }, { status: 404 });
     }
     return NextResponse.json({ success: true, data: service });
@@ -44,11 +50,20 @@ export async function PUT(request: Request, { params }: RouteContext) {
       if (!defaultService || currentSlug !== defaultService.slug) {
         return NextResponse.json({ success: false, error: 'Service not found' }, { status: 404 });
       }
-      const data = parseServicePayload({ ...defaultService, ...body, slug: currentSlug });
-      if (!data.name) {
+      const data = parseServicePayload({ ...defaultService, ...body });
+      if (!data.name || !data.slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.slug)) {
         return NextResponse.json({ success: false, error: 'Service name is required' }, { status: 400 });
       }
-      const created = await Service.create(data);
+      const conflict = defaultServices.some((service) =>
+        service.slug !== currentSlug &&
+        (service.slug === data.slug || service.name.toLowerCase() === data.name.toLowerCase()),
+      );
+      const databaseConflict = await Service.findOne({ $or: [{ slug: data.slug }, { name: data.name }] }).lean();
+      if (conflict || databaseConflict) {
+        return NextResponse.json({ success: false, error: 'Another service already uses this name or address' }, { status: 409 });
+      }
+      const oldSlugs = data.slug === currentSlug ? [] : [currentSlug];
+      const created = await Service.create({ ...data, oldSlugs });
       revalidateServiceRoutes(created.slug);
       revalidatePath(`/services/${currentSlug}`);
       return NextResponse.json({ success: true, data: normalizeService(created.toObject()) });
@@ -69,14 +84,22 @@ export async function PUT(request: Request, { params }: RouteContext) {
       _id: { $ne: existing._id },
       $or: [{ slug: data.slug }, { name: data.name }],
     }).lean();
-    if (conflict) {
+    const defaultConflict = defaultServices.some((service) =>
+      service.slug !== currentSlug &&
+      (service.slug === data.slug || service.name.toLowerCase() === data.name.toLowerCase()),
+    );
+    if (conflict || defaultConflict) {
       return NextResponse.json(
         { success: false, error: 'Another service already uses this name or slug' },
         { status: 409 },
       );
     }
 
-    existing.set(data);
+    const oldSlugs = new Set<string>([
+      ...((existing.oldSlugs || []) as string[]),
+      ...(data.slug !== currentSlug ? [currentSlug] : []),
+    ]);
+    existing.set({ ...data, oldSlugs: [...oldSlugs] });
     await existing.save();
     revalidateServiceRoutes(currentSlug);
     revalidateServiceRoutes(data.slug);

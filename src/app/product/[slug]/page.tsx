@@ -192,6 +192,7 @@ export default async function ProductPage({ params }: PageProps) {
       {/* Product Page Component */}
       <ProductPageClient
         slug={slug}
+        productUrl={`${baseUrl}/product/${slug}`}
         initialProduct={product}
         relatedProducts={(
           <Suspense fallback={null}>

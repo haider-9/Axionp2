@@ -256,10 +256,6 @@ export default function ServicesPage() {
   const whatsappNumber =
     (process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES || '923174411140').replace(/\D/g, '') ||
     '923174411140';
-  const inquiry = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-    "Hi Axion, I'd like to discuss a lighting service for my project.",
-  )}`;
-
   const [serviceList, setServiceList] = useState<ServiceItem[]>(defaultServices);
   const [showAllServices, setShowAllServices] = useState(false);
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -590,18 +586,18 @@ export default function ServicesPage() {
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                   <Image
-                    src={service.image}
+                    src={service.cardImage || service.image}
                     alt={service.imageAlt}
                     fill
                     sizes="82vw"
                     className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
                   />
                 </div>
-                <div className="flex flex-1 flex-col px-4 py-2">
-                  <h3 className="mb-1 h-12 line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
+                <div className="flex flex-1 flex-col gap-0.5 px-4 py-3">
+                  <h3 className="line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
                     {service.name}
                   </h3>
-                  <p className="line-clamp-1 text-xs text-slate-500">
+                  <p className="line-clamp-2 text-sm leading-relaxed text-slate-500">
                     {service.shortDescription}
                   </p>
                 </div>
@@ -655,18 +651,18 @@ export default function ServicesPage() {
             >
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                 <Image
-                  src={service.image}
+                  src={service.cardImage || service.image}
                   alt={service.imageAlt}
                   fill
                   sizes="(min-width: 1024px) 30vw, 45vw"
                   className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
                 />
               </div>
-              <div className="flex flex-1 flex-col px-4 py-2">
-                <h3 className="mb-1 h-12 line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
+              <div className="flex flex-1 flex-col gap-0.5 px-4 py-3">
+                <h3 className="line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
                   {service.name}
                 </h3>
-                <p className="line-clamp-1 text-xs text-slate-500">
+                <p className="line-clamp-2 text-sm leading-relaxed text-slate-500">
                   {service.shortDescription}
                 </p>
               </div>

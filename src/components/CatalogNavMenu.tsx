@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 
 interface MenuEntry {
@@ -13,13 +14,14 @@ interface MenuEntry {
 }
 
 export default function CatalogNavMenu<T extends MenuEntry>({
-  label, href, active, entries, renderPreview,
+  label, href, active, entries, renderPreview, showDropdownIcon = true,
 }: {
   label: string;
   href: string;
   active: boolean;
   entries: T[];
   renderPreview: (entry: T | null, open: boolean, close: () => void) => ReactNode;
+  showDropdownIcon?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<T | null>(null);
@@ -83,14 +85,21 @@ export default function CatalogNavMenu<T extends MenuEntry>({
           aria-label={`Browse ${label.toLowerCase()}`}
           aria-expanded={open}
           aria-controls={panelId}
-          className="rounded p-1 hover:text-brand"
+          className={cn(
+            'rounded p-1 hover:text-brand',
+            !showDropdownIcon && 'sr-only focus:not-sr-only focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand',
+          )}
           onClick={() => {
             clearTimeout(closeTimer.current);
             if (open) close();
             else setOpen(true);
           }}
         >
-          <ChevronDown size={16} className={open ? 'rotate-180' : undefined} />
+          {showDropdownIcon ? (
+            <ChevronDown size={16} className={open ? 'rotate-180' : undefined} />
+          ) : (
+            `Open ${label.toLowerCase()} menu`
+          )}
         </button>
       </div>
       <div
@@ -99,7 +108,11 @@ export default function CatalogNavMenu<T extends MenuEntry>({
         className="absolute inset-x-0 top-full z-50 border-y border-slate-200 bg-background shadow-lg"
       >
         <div className="mx-auto grid h-[min(26rem,70dvh)] max-w-[85rem] grid-cols-[minmax(11rem,1fr)_3fr] overflow-hidden px-6 py-6 lg:px-10">
-          <ul className="min-h-0 space-y-1 overflow-y-auto pr-5">
+          <ScrollArea
+            data-lenis-prevent
+            className="min-h-0 pr-5 [&_[data-slot=scroll-area-scrollbar]]:hidden [&_[data-slot=scroll-area-viewport]]:overscroll-contain"
+          >
+            <ul className="space-y-1">
             <li>
               <Link
                 href={href}
@@ -139,9 +152,15 @@ export default function CatalogNavMenu<T extends MenuEntry>({
                 </Link>
               </li>
             ))}
-          </ul>
-          <div ref={details} className="min-h-0 min-w-0 overflow-y-auto pl-6 lg:pl-9">
-            {renderPreview(selected, open, close)}
+            </ul>
+          </ScrollArea>
+          <div ref={details} className="min-h-0 min-w-0 pl-6 lg:pl-9">
+            <ScrollArea
+              data-lenis-prevent
+              className="h-full [&_[data-slot=scroll-area-scrollbar]]:hidden [&_[data-slot=scroll-area-viewport]]:overscroll-contain"
+            >
+              {renderPreview(selected, open, close)}
+            </ScrollArea>
           </div>
         </div>
       </div>

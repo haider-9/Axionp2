@@ -1,6 +1,7 @@
 import dbConnect from '@/lib/db';
 import ServiceModel from '@/models/Service';
 import ProjectModel from '@/models/Project';
+import ProductModel from '@/models/Products';
 import { defaultServices, type ServiceItem } from '@/lib/services';
 
 export type RelatedServiceProject = {
@@ -12,6 +13,13 @@ export type RelatedServiceProject = {
   location?: string;
 };
 
+export type RelatedServiceProduct = {
+  slug: string;
+  name: string;
+  image?: string;
+  price?: number;
+};
+
 type ServiceDoc = {
   slug?: string;
   name?: string;
@@ -19,6 +27,20 @@ type ServiceDoc = {
   description?: string;
   image?: string;
   imageAlt?: string;
+  cardImage?: string;
+  mainImage?: string;
+  mainHeading?: string;
+  whatsappMessage?: string;
+  status?: 'draft' | 'published';
+  menuOrder?: number;
+  seoTitle?: string;
+  metaDescription?: string;
+  socialImage?: string;
+  oldSlugs?: string[];
+  sections?: ServiceItem['sections'];
+  standardsOverride?: ServiceItem['standardsOverride'];
+  whyChooseUsOverride?: ServiceItem['whyChooseUsOverride'];
+  order?: number;
   ctaLabel?: string;
   whatsIncluded?: string[];
   deliverables?: string[];
@@ -58,6 +80,19 @@ export function normalizeService(doc: ServiceDoc): ServiceItem {
     description: String(doc.description || ''),
     image: String(doc.image || ''),
     imageAlt: String(doc.imageAlt || doc.name || ''),
+    cardImage: String(doc.cardImage || doc.image || ''),
+    mainImage: String(doc.mainImage || doc.image || ''),
+    mainHeading: String(doc.mainHeading || doc.name || ''),
+    whatsappMessage: String(doc.whatsappMessage || ''),
+    status: doc.status === 'draft' ? 'draft' : 'published',
+    menuOrder: Number(doc.menuOrder ?? doc.order ?? 0),
+    seoTitle: String(doc.seoTitle || ''),
+    metaDescription: String(doc.metaDescription || ''),
+    socialImage: String(doc.socialImage || ''),
+    oldSlugs: cleanList(doc.oldSlugs),
+    sections: Array.isArray(doc.sections) ? doc.sections : [],
+    standardsOverride: Array.isArray(doc.standardsOverride) ? doc.standardsOverride : undefined,
+    whyChooseUsOverride: Array.isArray(doc.whyChooseUsOverride) ? doc.whyChooseUsOverride : undefined,
     ctaLabel: String(doc.ctaLabel || 'Request a quote'),
     whatsIncluded,
     deliverables: cleanList(doc.deliverables).length ? cleanList(doc.deliverables) : highlights,
@@ -100,19 +135,38 @@ export async function getAllServices(): Promise<ServiceItem[]> {
   try {
     await dbConnect();
     const docs = await ServiceModel.find({})
-      .sort({ order: 1, createdAt: 1 })
+      .sort({ menuOrder: 1, order: 1, createdAt: 1 })
       .lean<ServiceDoc[]>();
-    if (docs.length === 0) return defaultServices;
-    return docs.map(normalizeService).filter((service) => service.slug && service.name);
+    const savedServices = docs.map(normalizeService).filter((service) => service.slug && service.name);
+    const savedSlugs = new Set(savedServices.map((service) => service.slug));
+    const renamedDefaultSlugs = new Set(savedServices.flatMap((service) => service.oldSlugs || []));
+    const normalizedDefaults = defaultServices.map((service, index) => {
+      const normalized = normalizeService(service);
+      return { ...normalized, menuOrder: (index + 1) * 10 };
+    });
+    const merged = [
+      ...savedServices,
+      ...normalizedDefaults.filter((service) => !savedSlugs.has(service.slug) && !renamedDefaultSlugs.has(service.slug)),
+    ];
+    return merged.sort((left, right) => (left.menuOrder ?? 0) - (right.menuOrder ?? 0));
   } catch (error) {
     console.error('[services] Falling back to default services:', error);
     return defaultServices;
   }
 }
 
+export async function getPublishedServices(): Promise<ServiceItem[]> {
+  return (await getAllServices()).filter((service) => service.status !== 'draft');
+}
+
 export async function findServiceBySlug(slug: string): Promise<ServiceItem | undefined> {
   const all = await getAllServices();
   return all.find((service) => service.slug === slug);
+}
+
+export async function findServiceByOldSlug(slug: string): Promise<ServiceItem | undefined> {
+  const all = await getAllServices();
+  return all.find((service) => service.oldSlugs?.includes(slug));
 }
 
 /** Resolve up to 3 CMS-linked completed projects in the order selected. */
@@ -141,6 +195,23 @@ export async function getRelatedProjectsBySlugs(slugs: string[]): Promise<Relate
       );
   } catch (error) {
     console.error('[services] Failed to resolve related projects:', error);
+    return [];
+  }
+}
+
+export async function getRelatedProductsBySlugs(slugs: string[]): Promise<RelatedServiceProduct[]> {
+  const unique = [...new Set(slugs.filter(Boolean))].slice(0, 12);
+  if (!unique.length) return [];
+  try {
+    await dbConnect();
+    const docs = await ProductModel.find({ slug: { $in: unique } }, { slug: 1, name: 1, images: { $slice: 1 }, price: 1, _id: 0 })
+      .lean<{ slug: string; name: string; images?: string[]; price?: number }[]>();
+    return unique.flatMap((slug) => {
+      const product = docs.find((item) => item.slug === slug);
+      return product ? [{ slug, name: product.name, image: product.images?.[0], price: product.price }] : [];
+    });
+  } catch (error) {
+    console.error('[services] Failed to resolve related products:', error);
     return [];
   }
 }

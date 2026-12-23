@@ -4,10 +4,20 @@ import Service from '@/models/Service';
 import { requireAdmin } from '@/lib/adminAuth';
 import { getAllServices, normalizeService } from '@/lib/servicesServer';
 import { parseServicePayload, revalidateServiceRoutes } from '@/lib/servicesPayload';
+import { defaultServices } from '@/lib/services';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    return NextResponse.json({ success: true, data: await getAllServices() });
+    const includeDrafts = new URL(request.url).searchParams.get('includeDrafts') === 'true';
+    if (includeDrafts) {
+      const authError = await requireAdmin();
+      if (authError) return authError;
+    }
+    const services = await getAllServices();
+    return NextResponse.json({
+      success: true,
+      data: includeDrafts ? services : services.filter((service) => service.status !== 'draft'),
+    });
   } catch (error) {
     console.error('Error fetching services:', error);
     return NextResponse.json({ success: false, error: 'Failed to fetch services' }, { status: 500 });
@@ -32,6 +42,12 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { success: false, error: 'Slug may only contain lowercase letters, numbers, and hyphens' },
         { status: 400 },
+      );
+    }
+    if (defaultServices.some((service) => service.slug === data.slug || service.name.toLowerCase() === data.name.toLowerCase())) {
+      return NextResponse.json(
+        { success: false, error: 'A bundled service already uses this name or address' },
+        { status: 409 },
       );
     }
 

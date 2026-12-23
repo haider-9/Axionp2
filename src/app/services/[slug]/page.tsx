@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import { getSiteUrl } from '@/lib/sitemap';
 import { defaultServices } from '@/lib/services';
-import { getAllServices, getRelatedProjectsBySlugs } from '@/lib/servicesServer';
+import { findServiceByOldSlug, getAllServices, getRelatedProductsBySlugs, getRelatedProjectsBySlugs } from '@/lib/servicesServer';
+import { getServiceSettings } from '@/lib/serviceSettings';
+import ServiceSectionsRenderer from '@/components/services/ServiceSectionsRenderer';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -19,7 +21,8 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const service = (await getAllServices()).find((item) => item.slug === slug);
+  const allServices = await getAllServices();
+  const service = allServices.find((item) => item.slug === slug && item.status !== 'draft');
 
   if (!service) {
     return {
@@ -30,8 +33,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const siteUrl = getSiteUrl();
   const url = `${siteUrl}/services/${service.slug}`;
-  const title = `${service.name} in Pakistan | Axion Lights`;
-  const description = service.shortDescription;
+  const title = service.seoTitle || `${service.name} in Pakistan | Axion Lights`;
+  const description = service.metaDescription || service.shortDescription;
+  const socialImage = service.socialImage || service.mainImage || service.image;
 
   return {
     title,
@@ -43,13 +47,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       type: 'website',
       url,
       siteName: 'Axion Lights Pakistan',
-      images: [{ url: service.image, width: 1200, height: 800, alt: service.imageAlt }],
+      images: [{ url: socialImage, width: 1200, height: 800, alt: service.imageAlt }],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: [service.image],
+      images: [socialImage],
     },
     robots: {
       index: true,
@@ -68,13 +72,67 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ServiceDetailPage({ params }: PageProps) {
   const { slug } = await params;
   const allServices = await getAllServices();
-  const service = allServices.find((item) => item.slug === slug);
+  const service = allServices.find((item) => item.slug === slug && item.status !== 'draft');
 
   if (!service) {
+    const renamedService = await findServiceByOldSlug(slug);
+    if (renamedService && renamedService.status !== 'draft') {
+      permanentRedirect(`/services/${encodeURIComponent(renamedService.slug)}`);
+    }
     notFound();
   }
 
-  const relatedProjects = await getRelatedProjectsBySlugs(service.relatedProjects || []);
+  const sectionProjectSlugs = (service.sections || [])
+    .filter((section) => section.type === 'projects' && section.visible)
+    .flatMap((section) => section.data.selectedSlugs || []);
+  const relatedProjects = await getRelatedProjectsBySlugs([
+    ...(service.relatedProjects || []),
+    ...sectionProjectSlugs,
+  ]);
+  const siteUrl = getSiteUrl();
+  const relatedProductSlugs = (service.sections || [])
+    .filter((section) => section.type === 'relatedProducts' && section.visible)
+    .flatMap((section) => section.data.selectedSlugs || []);
+  const [relatedProducts, sharedSettings] = await Promise.all([
+    getRelatedProductsBySlugs(relatedProductSlugs),
+    getServiceSettings(),
+  ]);
+
+  if (service.sections?.length) {
+    return (
+      <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLd({
+              '@context': 'https://schema.org',
+              '@graph': [
+                {
+                  '@type': 'BreadcrumbList',
+                  itemListElement: [
+                    { '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
+                    { '@type': 'ListItem', position: 2, name: 'Services', item: `${siteUrl}/services` },
+                    { '@type': 'ListItem', position: 3, name: service.name, item: `${siteUrl}/services/${service.slug}` },
+                  ],
+                },
+                {
+                  '@type': 'Service',
+                  name: service.mainHeading || service.name,
+                  description: service.description || service.shortDescription,
+                  serviceType: service.name,
+                  provider: { '@type': 'Organization', name: 'Axion Lights Pakistan', url: siteUrl },
+                  areaServed: { '@type': 'Country', name: 'Pakistan' },
+                  url: `${siteUrl}/services/${service.slug}`,
+                  image: service.mainImage || service.image,
+                },
+              ],
+            }),
+          }}
+        />
+        <ServiceSectionsRenderer service={service} settings={sharedSettings} projects={relatedProjects} products={relatedProducts} />
+      </>
+    );
+  }
   const whatsIncluded = service.whatsIncluded?.length
     ? service.whatsIncluded
     : service.highlights;
@@ -94,11 +152,9 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   const faqs = service.faqs || [];
   const customSections = service.customSections || [];
 
-  const siteUrl = getSiteUrl();
   const serviceUrl = `${siteUrl}/services/${service.slug}`;
-  const absoluteImageUrl = service.image.startsWith('http')
-    ? service.image
-    : `${siteUrl}${service.image}`;
+  const mainImage = service.mainImage || service.image;
+  const absoluteImageUrl = mainImage.startsWith('http') ? mainImage : `${siteUrl}${mainImage}`;
   const number = (process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES || '').replace(/\D/g, '');
   const inquiry = number
     ? `https://wa.me/${number}?text=${encodeURIComponent(
@@ -208,7 +264,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
 
             <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-brand-soft">
               <Image
-                src={service.image}
+                src={mainImage}
                 alt={service.imageAlt}
                 fill
                 sizes="(min-width: 1360px) 680px, (min-width: 1024px) 52vw, 100vw"
@@ -452,7 +508,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             >
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                 <Image
-                  src={other.image}
+                  src={other.cardImage || other.image}
                   alt={other.imageAlt}
                   fill
                   sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"

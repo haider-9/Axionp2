@@ -1,9 +1,31 @@
 'use client';
 
-import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
 import type { ServiceItem } from '@/lib/services';
 import CatalogNavMenu from './CatalogNavMenu';
+import NavImageCards from './NavImageCards';
+
+const featuredServices = [
+  {
+    name: 'Linear Profile Lighting',
+    href: '/services/linear-profile',
+    image: '/services/linear-profile-lighting-installation.png',
+  },
+  {
+    name: 'MEP Design & Material Planning',
+    href: '/services/mep-design',
+    image: '/services/mep-design-and-material-plan.jpg',
+  },
+  {
+    name: 'Stretch Fabric Lighting',
+    href: '/services/stretch-fabric',
+    image: '/services/stretch-fabric-light-installation.png',
+  },
+  {
+    name: 'Facade Lighting',
+    href: '/services/facade-lighting',
+    image: '/services/facade-light-installation.jpg',
+  },
+];
 
 export default function ServicesMenu({
   active,
@@ -24,34 +46,21 @@ export default function ServicesMenu({
       href="/services"
       active={active}
       entries={entries}
-      renderPreview={() => <ServicesPreview services={services} />}
+      showDropdownIcon={false}
+      renderPreview={(_entry, open, close) => (
+        <>
+          <p className="mb-3 text-sm font-semibold text-slate-900">Our services</p>
+          {open && (
+            <NavImageCards
+              cards={featuredServices}
+              onNavigate={close}
+              imageAspectClassName="aspect-[4/5]"
+              imageSizes="(min-width: 1280px) 180px, 18vw"
+              gridClassName="grid-cols-4"
+            />
+          )}
+        </>
+      )}
     />
-  );
-}
-
-function ServicesPreview({ services }: { services: ServiceItem[] }) {
-  return (
-    <>
-      <p className="mb-3 text-sm font-semibold text-slate-900">What we do</p>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-1">
-        {services.slice(0, 12).map((service) => (
-          <li key={service.slug}>
-            <Link
-              href={`/services/${service.slug}`}
-              className="block rounded-md py-2 text-sm text-slate-700 hover:text-brand hover:underline"
-            >
-              {service.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <Link
-        href="/services"
-        className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline"
-      >
-        View all services
-        <ArrowUpRight size={14} aria-hidden="true" />
-      </Link>
-    </>
   );
 }

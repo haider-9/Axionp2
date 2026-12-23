@@ -25,7 +25,6 @@ const ReviewImageUpload = dynamic(
     )
   }
 );
-import { AnimatePresence, motion } from 'framer-motion';
 import { useActiveSales } from '@/contexts/ActiveSalesContext';
 import VariantSelector from '@/components/VariantSelector';
 import AddonSelector from '@/components/AddonSelector';
@@ -126,6 +125,7 @@ export interface Product {
 
 export interface ProductPageClientProps {
   slug: string;
+  productUrl: string;
   initialProduct: Product | null;
   relatedProducts?: React.ReactNode;
 }
@@ -215,7 +215,7 @@ function ProductSaleCountdown({ endsAt: saleEndsAt }: { endsAt: string }) {
   );
 }
 
-const ProductPageClient = ({ slug, initialProduct, relatedProducts }: ProductPageClientProps) => {
+const ProductPageClient = ({ slug, productUrl, initialProduct, relatedProducts }: ProductPageClientProps) => {
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { user } = useAuth();
@@ -223,7 +223,7 @@ const ProductPageClient = ({ slug, initialProduct, relatedProducts }: ProductPag
   // Bulk order WhatsApp
   const bulkOrderNumber = process.env.NEXT_PUBLIC_CONTACT_BULK_ORDER;
   const bulkOrderMessage = encodeURIComponent(
-    `Hi! I'm interested in placing a bulk order for this product: ${typeof window !== 'undefined' ? window.location.href : ''}
+    `Hi! I'm interested in placing a bulk order for this product: ${productUrl}
 
 I would like to know:
 - Bulk pricing and discount rates
@@ -428,15 +428,10 @@ Please provide me with a detailed quote. Thank you!`,
           <div>
             <div className="flex flex-col items-center">
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl shadow-lg">
-                <AnimatePresence mode="wait">
-                  {!showingVideo ? (
-                    <motion.div
+                {!showingVideo ? (
+                    <div
                       key={gallerySource}
-                      initial={false}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.3 }}
-                      className="absolute inset-0"
+                      className="absolute inset-0 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
                     >
                       <Image
                         src={gallerySource}
@@ -447,22 +442,17 @@ Please provide me with a detailed quote. Thank you!`,
                         fetchPriority={gallerySource === initialGallerySource ? 'high' : 'auto'}
                         className="object-cover"
                       />
-                    </motion.div>
+                    </div>
                   ) : (
-                    <motion.video
+                    <video
                       key={gallerySource}
                       src={gallerySource}
                       controls autoPlay loop muted
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.3 }}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-cover motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
                     >
                       Your browser does not support the video tag.
-                    </motion.video>
+                    </video>
                   )}
-                </AnimatePresence>
               </div>
 
               <div className="flex flex-wrap gap-3 mt-6 sm:justify-center w-full">

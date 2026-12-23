@@ -1,14 +1,17 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { toast } from 'sonner';
-import { Edit, Plus, Search, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, Copy, Edit, Eye, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Loading from '@/loading';
 import {
   Dialog,
   DialogContent,
@@ -17,6 +20,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { defaultServices, slugifyServiceName, type ServiceItem } from '@/lib/services';
+import type { ServiceSection, ServiceStandard } from '@/lib/services';
+import ServiceSectionBuilder from '@/components/admin/ServiceSectionBuilder';
+import ServiceLivePreview from '@/components/admin/ServiceLivePreview';
+import ServiceSettingsEditor from '@/components/admin/ServiceSettingsEditor';
 
 type ProjectOption = {
   slug: string;
@@ -25,6 +32,70 @@ type ProjectOption = {
   images?: string[];
 };
 
+type ProductOption = { slug: string; name: string };
+type SharedSettings = {
+  standards: ServiceStandard[];
+  whyChooseUs: { title: string; text: string }[];
+  icons: { name: string; svg: string }[];
+};
+
+const defaultSectionHeadings: Record<ServiceSection['type'], string> = {
+  hero: 'Hero',
+  description: 'Overview',
+  standards: 'Standards',
+  designGuide: 'Design Guide',
+  process: 'Process',
+  deliverables: 'Deliverables',
+  specifications: 'Specifications',
+  whyChooseUs: 'Why Choose Us',
+  gallery: 'Styles and Gallery',
+  projects: 'Related Projects',
+  relatedProducts: 'Related Products',
+  faqs: 'Frequently Asked Questions',
+  cta: 'Ready to Get Started?',
+  custom: 'Custom',
+};
+
+function initialSections(service?: ServiceItem): ServiceSection[] {
+  const types: ServiceSection['type'][] = [
+    'hero', 'description', 'standards', 'designGuide', 'process', 'deliverables',
+    'specifications', 'whyChooseUs', 'gallery', 'projects', 'relatedProducts', 'faqs', 'cta',
+  ];
+  const sections: ServiceSection[] = types.map((type, index) => ({
+    id: `default-${type}-${index}`,
+    type,
+    heading: service?.name ? `${service.name} ${defaultSectionHeadings[type]}` : defaultSectionHeadings[type],
+    visible: type === 'hero' || type === 'description' || type === 'standards' || type === 'whyChooseUs' || type === 'cta'
+      || (type === 'process' && Boolean(service?.process.length))
+      || (type === 'deliverables' && Boolean(service?.deliverables?.length || service?.highlights.length))
+      || (type === 'projects' && Boolean(service?.relatedProjects?.length))
+      || (type === 'faqs' && Boolean(service?.faqs?.length)),
+    data: type === 'description'
+      ? { text: service?.description || '' }
+      : type === 'process'
+        ? { items: service?.process.map((step) => ({ title: step.title, text: step.description })) || [] }
+        : type === 'deliverables'
+          ? { points: service?.deliverables?.length ? service.deliverables : service?.highlights || [] }
+          : type === 'projects'
+            ? { selectedSlugs: service?.relatedProjects || [] }
+            : type === 'faqs'
+              ? { items: service?.faqs?.map((faq) => ({ title: faq.question, text: faq.answer })) || [] }
+              : {},
+  }));
+  if (service?.customSections?.length) {
+    for (const [index, section] of service.customSections.entries()) {
+      sections.push({
+        id: `legacy-custom-${index}`,
+        type: 'custom',
+        heading: section.heading,
+        visible: true,
+        data: { text: section.points.join('\n') },
+      });
+    }
+  }
+  return sections;
+}
+
 type ServiceForm = {
   name: string;
   slug: string;
@@ -32,6 +103,15 @@ type ServiceForm = {
   description: string;
   image: string;
   imageAlt: string;
+  cardImage: string;
+  mainImage: string;
+  mainHeading: string;
+  whatsappMessage: string;
+  status: 'draft' | 'published';
+  menuOrder: number;
+  seoTitle: string;
+  metaDescription: string;
+  socialImage: string;
   ctaLabel: string;
   whatsIncluded: string[];
   deliverables: string[];
@@ -40,6 +120,9 @@ type ServiceForm = {
   process: { title: string; description: string }[];
   faqs: { question: string; answer: string }[];
   relatedProjects: string[];
+  sections: ServiceSection[];
+  standardsOverride: ServiceStandard[] | null;
+  whyChooseUsOverride: { title: string; text: string }[] | null;
 };
 
 const emptyForm: ServiceForm = {
@@ -49,6 +132,15 @@ const emptyForm: ServiceForm = {
   description: '',
   image: '',
   imageAlt: '',
+  cardImage: '',
+  mainImage: '',
+  mainHeading: '',
+  whatsappMessage: '',
+  status: 'draft',
+  menuOrder: 120,
+  seoTitle: '',
+  metaDescription: '',
+  socialImage: '',
   ctaLabel: 'Request a quote',
   whatsIncluded: [],
   deliverables: [],
@@ -57,6 +149,9 @@ const emptyForm: ServiceForm = {
   process: [],
   faqs: [],
   relatedProjects: [],
+  sections: initialSections(),
+  standardsOverride: null,
+  whyChooseUsOverride: null,
 };
 
 function toForm(service?: ServiceItem | null): ServiceForm {
@@ -68,6 +163,15 @@ function toForm(service?: ServiceItem | null): ServiceForm {
     description: service.description || '',
     image: service.image || '',
     imageAlt: service.imageAlt || '',
+    cardImage: service.cardImage || service.image || '',
+    mainImage: service.mainImage || service.image || '',
+    mainHeading: service.mainHeading || service.name || '',
+    whatsappMessage: service.whatsappMessage || '',
+    status: service.status || 'published',
+    menuOrder: service.menuOrder ?? 0,
+    seoTitle: service.seoTitle || '',
+    metaDescription: service.metaDescription || '',
+    socialImage: service.socialImage || '',
     ctaLabel: service.ctaLabel || 'Request a quote',
     whatsIncluded: [...(service.whatsIncluded || service.highlights || [])],
     deliverables: [...(service.deliverables || service.highlights || [])],
@@ -79,318 +183,80 @@ function toForm(service?: ServiceItem | null): ServiceForm {
     process: (service.process || []).map((step) => ({ ...step })),
     faqs: (service.faqs || []).map((faq) => ({ ...faq })),
     relatedProjects: [...(service.relatedProjects || [])],
+    sections: service.sections?.length ? service.sections : initialSections(service),
+    standardsOverride: service.standardsOverride ?? null,
+    whyChooseUsOverride: service.whyChooseUsOverride ?? null,
   };
 }
 
-function StringListEditor({
+function ServiceImageField({
+  id,
   label,
-  hint,
-  values,
-  placeholder,
+  value,
+  preview,
   onChange,
+  onFile,
 }: {
+  id: string;
   label: string;
-  hint?: string;
-  values: string[];
-  placeholder: string;
-  onChange: (values: string[]) => void;
+  value: string;
+  preview?: string;
+  onChange: (value: string) => void;
+  onFile: (event: React.ChangeEvent<HTMLInputElement>) => void;
 }) {
-  const [draft, setDraft] = useState('');
-  const add = () => {
-    const value = draft.trim();
-    if (!value) return;
-    if (values.includes(value)) {
-      toast.error('That item is already listed');
-      return;
-    }
-    onChange([...values, value]);
-    setDraft('');
-  };
-
   return (
     <div className="space-y-2">
-      <Label>{label}</Label>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      <Label htmlFor={id}>{label}</Label>
       <div className="flex gap-2">
-        <Input
-          value={draft}
-          placeholder={placeholder}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              add();
-            }
-          }}
-        />
-        <Button type="button" variant="outline" onClick={add}>
-          <Plus className="mr-1 h-4 w-4" /> Add
-        </Button>
+        <Input id={id} value={value} onChange={(event) => onChange(event.target.value)} placeholder="Image URL" />
+        <label className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm font-medium hover:bg-muted">
+          <Upload className="size-4" /> Upload
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" onChange={onFile} />
+        </label>
       </div>
-      {values.length > 0 && (
-        <ul className="space-y-1.5">
-          {values.map((value, index) => (
-            <li
-              key={`${value}-${index}`}
-              className="flex items-center justify-between gap-2 rounded-md border bg-background px-3 py-2 text-sm"
-            >
-              <span className="min-w-0 break-words">{value}</span>
-              <button
-                type="button"
-                aria-label={`Remove ${value}`}
-                onClick={() => onChange(values.filter((_, i) => i !== index))}
-                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
+      {(preview || value) && (
+        <div className="relative aspect-[16/7] w-full overflow-hidden rounded-md border bg-muted">
+          <Image src={preview || value} alt="" fill sizes="600px" className="object-cover" unoptimized />
+        </div>
       )}
     </div>
   );
 }
 
-function CustomSectionsEditor({
-  sections,
-  onChange,
-}: {
-  sections: ServiceForm['customSections'];
-  onChange: (sections: ServiceForm['customSections']) => void;
-}) {
-  const [pointDrafts, setPointDrafts] = useState<Record<number, string>>({});
-
-  const update = (index: number, patch: Partial<ServiceForm['customSections'][number]>) => {
-    onChange(sections.map((section, i) => (i === index ? { ...section, ...patch } : section)));
-  };
-
-  const addPoint = (index: number) => {
-    const value = (pointDrafts[index] || '').trim();
-    if (!value) return;
-    update(index, { points: [...sections[index].points, value] });
-    setPointDrafts((prev) => ({ ...prev, [index]: '' }));
-  };
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <Label>Custom headings &amp; points</Label>
-          <p className="text-xs text-muted-foreground">
-            Add extra titled blocks with your own bullet points (e.g. “Site preparation”, “Warranty”).
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onChange([...sections, { heading: '', points: [] }])}
-        >
-          <Plus className="mr-1 h-4 w-4" /> Add section
-        </Button>
-      </div>
-      {sections.map((section, index) => (
-        <div key={index} className="space-y-3 rounded-lg border bg-muted/30 p-4">
-          <div className="flex items-center gap-2">
-            <Input
-              value={section.heading}
-              placeholder="Section heading"
-              onChange={(event) => update(index, { heading: event.target.value })}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Remove section"
-              onClick={() => onChange(sections.filter((_, i) => i !== index))}
-            >
-              <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
-          </div>
-          <div className="flex gap-2">
-            <Input
-              value={pointDrafts[index] || ''}
-              placeholder="Add a point"
-              onChange={(event) => setPointDrafts((prev) => ({ ...prev, [index]: event.target.value }))}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  addPoint(index);
-                }
-              }}
-            />
-            <Button type="button" variant="outline" onClick={() => addPoint(index)}>
-              Add point
-            </Button>
-          </div>
-          {section.points.length > 0 && (
-            <ul className="space-y-1.5">
-              {section.points.map((point, pIndex) => (
-                <li
-                  key={`${point}-${pIndex}`}
-                  className="flex items-center justify-between gap-2 rounded-md border bg-background px-3 py-2 text-sm"
-                >
-                  <span className="min-w-0 break-words">{point}</span>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${point}`}
-                    onClick={() =>
-                      update(index, { points: section.points.filter((_, i) => i !== pIndex) })
-                    }
-                    className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function FaqsEditor({
-  faqs,
-  onChange,
-}: {
-  faqs: ServiceForm['faqs'];
-  onChange: (faqs: ServiceForm['faqs']) => void;
-}) {
-  const update = (index: number, patch: Partial<ServiceForm['faqs'][number]>) => {
-    onChange(faqs.map((faq, i) => (i === index ? { ...faq, ...patch } : faq)));
-  };
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <Label>Service-specific FAQs</Label>
-          <p className="text-xs text-muted-foreground">Questions and answers shown on this service page.</p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onChange([...faqs, { question: '', answer: '' }])}
-        >
-          <Plus className="mr-1 h-4 w-4" /> Add FAQ
-        </Button>
-      </div>
-      {faqs.map((faq, index) => (
-        <div key={index} className="space-y-2 rounded-lg border bg-muted/30 p-4">
-          <div className="flex items-center gap-2">
-            <Input
-              value={faq.question}
-              placeholder="Question"
-              onChange={(event) => update(index, { question: event.target.value })}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Remove FAQ"
-              onClick={() => onChange(faqs.filter((_, i) => i !== index))}
-            >
-              <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
-          </div>
-          <Textarea
-            value={faq.answer}
-            placeholder="Answer"
-            rows={2}
-            onChange={(event) => update(index, { answer: event.target.value })}
-          />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ProcessEditor({
-  steps,
-  onChange,
-}: {
-  steps: ServiceForm['process'];
-  onChange: (steps: ServiceForm['process']) => void;
-}) {
-  const update = (index: number, patch: Partial<ServiceForm['process'][number]>) => {
-    onChange(steps.map((step, i) => (i === index ? { ...step, ...patch } : step)));
-  };
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div>
-          <Label>Process steps</Label>
-          <p className="text-xs text-muted-foreground">Steps shown in the “How it works” section.</p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => onChange([...steps, { title: '', description: '' }])}
-        >
-          <Plus className="mr-1 h-4 w-4" /> Add step
-        </Button>
-      </div>
-      {steps.map((step, index) => (
-        <div key={index} className="space-y-2 rounded-lg border bg-muted/30 p-4">
-          <div className="flex items-center gap-2">
-            <Input
-              value={step.title}
-              placeholder="Step title"
-              onChange={(event) => update(index, { title: event.target.value })}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Remove step"
-              onClick={() => onChange(steps.filter((_, i) => i !== index))}
-            >
-              <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
-          </div>
-          <Textarea
-            value={step.description}
-            placeholder="Step description"
-            rows={2}
-            onChange={(event) => update(index, { description: event.target.value })}
-          />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export default function ServicesManagement() {
+export default function ServicesManagement({ editorSlug }: { editorSlug?: string } = {}) {
+  const router = useRouter();
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [projects, setProjects] = useState<ProjectOption[]>([]);
+  const [products, setProducts] = useState<ProductOption[]>([]);
+  const [sharedSettings, setSharedSettings] = useState<SharedSettings>({ standards: [], whyChooseUs: [], icons: [] });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [showSharedSettings, setShowSharedSettings] = useState(false);
   const [editing, setEditing] = useState<ServiceItem | null>(null);
   const [form, setForm] = useState<ServiceForm>({ ...emptyForm });
   const [slugEdited, setSlugEdited] = useState(false);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState('');
+  const [imageFiles, setImageFiles] = useState<Partial<Record<'cardImage' | 'mainImage' | 'socialImage', File>>>({});
+  const [imagePreviews, setImagePreviews] = useState<Partial<Record<'cardImage' | 'mainImage' | 'socialImage', string>>>({});
   const [deleteTarget, setDeleteTarget] = useState<ServiceItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [servicesRes, projectsRes] = await Promise.all([
-        fetch('/api/services'),
+      const [servicesRes, projectsRes, productsRes, settingsRes] = await Promise.all([
+        fetch('/api/services?includeDrafts=true'),
         fetch('/api/projects'),
+        fetch('/api/products?view=card&limit=48'),
+        fetch('/api/services/settings'),
       ]);
-      const servicesData = await servicesRes.json();
-      const projectsData = await projectsRes.json();
+      const [servicesData, projectsData, productsData, settingsData] = await Promise.all([
+        servicesRes.json(), projectsRes.json(), productsRes.json(), settingsRes.json(),
+      ]);
       if (servicesData.success) setServices(servicesData.data || []);
       if (projectsData.success) setProjects(projectsData.data || []);
+      if (productsData.success) setProducts((productsData.data || []).map((product: ProductOption) => ({ slug: product.slug, name: product.name })));
+      if (settingsData.success) setSharedSettings(settingsData.data);
     } catch (error) {
       console.error('Failed to load services data:', error);
       toast.error('Failed to load services');
@@ -402,6 +268,21 @@ export default function ServicesManagement() {
   useEffect(() => {
     void fetchData();
   }, []);
+
+  useEffect(() => {
+    if (!editorSlug || editorSlug === 'new' || loading) return;
+    const service = services.find((item) => item.slug === editorSlug);
+    if (!service) {
+      toast.error('Service not found');
+      router.replace('/admin/services');
+      return;
+    }
+    setEditing(service);
+    setForm(toForm(service));
+    setSlugEdited(true);
+    setImageFiles({});
+    setImagePreviews({});
+  }, [editorSlug, loading, router, services]);
 
   const filteredServices = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -422,39 +303,47 @@ export default function ServicesManagement() {
     setEditing(null);
     setForm({ ...emptyForm });
     setSlugEdited(false);
-    setImageFile(null);
-    setImagePreview('');
-    setDialogOpen(true);
+    setImageFiles({});
+    setImagePreviews({});
+    router.push('/admin/services/new');
   };
 
   const openEdit = (service: ServiceItem) => {
     setEditing(service);
     setForm(toForm(service));
     setSlugEdited(true);
-    setImageFile(null);
-    setImagePreview('');
-    setDialogOpen(true);
+    setImageFiles({});
+    setImagePreviews({});
+    router.push(`/admin/services/${encodeURIComponent(service.slug)}/edit`);
   };
 
-  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const duplicateService = async (service: ServiceItem) => {
+    const name = `${service.name} copy`;
+    const response = await fetch('/api/services', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...toForm(service), name, slug: slugifyServiceName(name), status: 'draft', menuOrder: (service.menuOrder ?? 0) + 1 }),
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      toast.error(result.error || 'Could not duplicate service');
+      return;
+    }
+    router.push(`/admin/services/${encodeURIComponent(result.data.slug)}/edit`);
+  };
+
+  const previewService = (service: ServiceItem) => {
+    const url = `/admin/services/preview/${encodeURIComponent(service.slug)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleImageChange = (field: 'cardImage' | 'mainImage' | 'socialImage', event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    setImageFile(file);
-    setImagePreview(URL.createObjectURL(file));
+    const preview = URL.createObjectURL(file);
+    setImageFiles((previous) => ({ ...previous, [field]: file }));
+    setImagePreviews((previous) => ({ ...previous, [field]: preview }));
     event.target.value = '';
-  };
-
-  const toggleRelatedProject = (slug: string) => {
-    setForm((prev) => {
-      if (prev.relatedProjects.includes(slug)) {
-        return { ...prev, relatedProjects: prev.relatedProjects.filter((item) => item !== slug) };
-      }
-      if (prev.relatedProjects.length >= 3) {
-        toast.error('Link up to 3 related completed projects');
-        return prev;
-      }
-      return { ...prev, relatedProjects: [...prev.relatedProjects, slug] };
-    });
   };
 
   const handleSave = async () => {
@@ -462,27 +351,35 @@ export default function ServicesManagement() {
       toast.error('Service name is required');
       return;
     }
+    if (form.shortDescription.trim().length > 120) {
+      toast.error('Short description must be 120 characters or fewer');
+      return;
+    }
     setSaving(true);
     try {
-      let imageUrl = form.image.trim();
-      if (imageFile) {
+      const uploadedImages: Partial<Record<'cardImage' | 'mainImage' | 'socialImage', string>> = {};
+      for (const [field, file] of Object.entries(imageFiles) as ['cardImage' | 'mainImage' | 'socialImage', File][]) {
         const uploadForm = new FormData();
-        uploadForm.append('file', imageFile);
+        uploadForm.append('file', file);
         const uploadRes = await fetch('/api/upload', { method: 'POST', body: uploadForm });
         const uploadData = await uploadRes.json();
         if (!uploadRes.ok) throw new Error(uploadData.error || 'Image upload failed');
-        imageUrl = uploadData.url;
+        uploadedImages[field] = uploadData.url;
       }
 
       const payload = {
         ...form,
         name: form.name.trim(),
         slug: form.slug.trim() || slugifyServiceName(form.name),
-        image: imageUrl,
+        image: uploadedImages.mainImage || form.mainImage || form.image,
+        mainImage: uploadedImages.mainImage || form.mainImage || form.image,
+        cardImage: uploadedImages.cardImage || form.cardImage || form.mainImage || form.image,
+        socialImage: uploadedImages.socialImage || form.socialImage,
         imageAlt: form.imageAlt.trim() || form.name.trim(),
         customSections: form.customSections.filter((section) => section.heading.trim()),
         process: form.process.filter((step) => step.title.trim()),
         faqs: form.faqs.filter((faq) => faq.question.trim()),
+        sections: form.sections.map((section) => ({ ...section, heading: section.heading.trim() })),
       };
 
       const isEditing = Boolean(editing);
@@ -500,7 +397,8 @@ export default function ServicesManagement() {
       }
 
       toast.success(isEditing ? 'Service updated' : 'Service created');
-      setDialogOpen(false);
+      Object.values(imagePreviews).forEach((preview) => preview && URL.revokeObjectURL(preview));
+      router.replace('/admin/services');
       await fetchData();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to save service');
@@ -530,25 +428,30 @@ export default function ServicesManagement() {
     }
   };
 
-  const previewImage = imagePreview || form.image;
   const isBuiltIn = (service: ServiceItem) => defaultServices.some((item) => item.slug === service.slug);
 
   return (
     <div className="space-y-6">
+      {editorSlug === undefined ? (
+        <>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold">Services Management</h2>
           <p className="text-sm text-muted-foreground">
-            Create and edit services, inclusions, target spaces, deliverables, FAQs, and related projects.
+            Manage service pages, reusable sections, publishing, and search metadata.
           </p>
         </div>
-        <Button
-          className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90 w-full sm:w-auto"
-          onClick={openCreate}
-        >
-          <Plus className="mr-2 h-4 w-4" /> Add Service
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button type="button" variant="outline" aria-expanded={showSharedSettings} onClick={() => setShowSharedSettings((open) => !open)}>
+            {showSharedSettings ? 'Hide shared content' : 'Shared content'}
+          </Button>
+          <Button variant="brand" onClick={openCreate}>
+            <Plus className="mr-2 h-4 w-4" /> Add Service
+          </Button>
+        </div>
       </div>
+
+      {showSharedSettings && <ServiceSettingsEditor />}
 
       <Card>
         <CardContent className="pt-6">
@@ -566,7 +469,7 @@ export default function ServicesManagement() {
           </div>
 
           {loading ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Loading services…</p>
+            <div className="flex justify-center py-8"><Loading sizeFactor={0.4} label="Loading services" /></div>
           ) : filteredServices.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">No services found.</p>
           ) : (
@@ -574,9 +477,9 @@ export default function ServicesManagement() {
               {filteredServices.map((service) => (
                 <div key={service.slug} className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
                   <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-md bg-muted">
-                    {service.image && (
+                    {(service.cardImage || service.image) && (
                       <Image
-                        src={service.image}
+                        src={service.cardImage || service.image}
                         alt=""
                         fill
                         sizes="96px"
@@ -593,6 +496,9 @@ export default function ServicesManagement() {
                           Default
                         </span>
                       )}
+                      <span className={`rounded px-2 py-0.5 text-[11px] font-medium ${service.status === 'draft' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'}`}>
+                        {service.status === 'draft' ? 'Draft' : 'Published'}
+                      </span>
                     </div>
                     <p className="truncate text-sm text-muted-foreground">{service.shortDescription}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -602,6 +508,12 @@ export default function ServicesManagement() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
+                    <Button type="button" variant="ghost" size="icon" aria-label={`Preview ${service.name}`} onClick={() => previewService(service)}>
+                      <Eye className="size-4" />
+                    </Button>
+                    <Button type="button" variant="ghost" size="icon" aria-label={`Duplicate ${service.name}`} onClick={() => duplicateService(service)}>
+                      <Copy className="size-4" />
+                    </Button>
                     <Button variant="outline" size="sm" onClick={() => openEdit(service)}>
                       <Edit className="mr-1 h-4 w-4" /> Edit
                     </Button>
@@ -620,17 +532,28 @@ export default function ServicesManagement() {
           )}
         </CardContent>
       </Card>
+        </>
+      ) : (
+        <section className="mx-auto max-w-5xl space-y-6">
+          <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-start">
+            <Button type="button" variant="outline" onClick={() => router.replace('/admin/services')}>
+              <ArrowLeft className="mr-2 h-4 w-4" /> Back to services
+            </Button>
+            <div>
+              <h2 className="text-2xl font-bold">
+                {editorSlug === 'new' ? 'Add service' : editing ? `Edit ${editing.name}` : 'Edit service'}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Changes appear on the Services page, service detail page, and navigation menu.
+              </p>
+            </div>
+          </div>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editing ? `Edit ${editing.name}` : 'Add service'}</DialogTitle>
-            <DialogDescription>
-              Changes appear on the Services page, service detail page, and navigation menu.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-6 py-2">
+          {editorSlug !== 'new' && !editing ? (
+            <div className="flex justify-center py-8"><Loading sizeFactor={0.4} label="Loading service" /></div>
+          ) : (
+            <>
+            <div className="space-y-6 py-2">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="service-name">Service name *</Label>
@@ -643,6 +566,9 @@ export default function ServicesManagement() {
                       ...prev,
                       name,
                       slug: slugEdited ? prev.slug : slugifyServiceName(name),
+                      sections: prev.sections.map((section) => section.id.startsWith('default-')
+                        ? { ...section, heading: `${name} ${defaultSectionHeadings[section.type]}`.trim() }
+                        : section),
                     }));
                   }}
                   placeholder="e.g. Architectural Lighting Design"
@@ -668,162 +594,112 @@ export default function ServicesManagement() {
                 id="service-short"
                 rows={2}
                 value={form.shortDescription}
-                onChange={(event) => setField('shortDescription', event.target.value)}
-                placeholder="One or two sentences shown on service cards and search results."
+                  maxLength={120}
+                  onChange={(event) => setField('shortDescription', event.target.value.slice(0, 120))}
+                  placeholder="Short description shown in cards and the hero."
               />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="service-description">Full description</Label>
-              <Textarea
-                id="service-description"
-                rows={4}
-                value={form.description}
-                onChange={(event) => setField('description', event.target.value)}
-                placeholder="Detailed overview of the service."
-              />
+                <p className="text-right text-xs text-muted-foreground">{form.shortDescription.length}/120</p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="service-image">Cover image</Label>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="service-image"
-                    value={form.image}
-                    onChange={(event) => setField('image', event.target.value)}
-                    placeholder="/pics/service.webp or image URL"
-                  />
-                  <label className="inline-flex h-10 cursor-pointer shrink-0 items-center gap-1.5 rounded-md border px-3 text-sm font-medium hover:bg-muted">
-                    <Upload className="h-4 w-4" /> Upload
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handleImageChange}
-                    />
-                  </label>
-                </div>
-                {previewImage && (
-                  <div className="relative mt-2 h-28 w-full overflow-hidden rounded-md border bg-muted">
-                    <Image src={previewImage} alt="" fill sizes="400px" className="object-cover" unoptimized />
-                  </div>
-                )}
+                <Label htmlFor="service-heading">Main heading</Label>
+                <Input id="service-heading" value={form.mainHeading} onChange={(event) => setField('mainHeading', event.target.value)} placeholder={form.name || 'Service page heading'} />
               </div>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="service-image-alt">Image alt text</Label>
-                  <Input
-                    id="service-image-alt"
-                    value={form.imageAlt}
-                    onChange={(event) => setField('imageAlt', event.target.value)}
-                    placeholder="Describe the cover image"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="service-cta">CTA button label</Label>
-                  <Input
-                    id="service-cta"
-                    value={form.ctaLabel}
-                    onChange={(event) => setField('ctaLabel', event.target.value)}
-                    placeholder="Request a quote"
-                  />
-                </div>
+              <div className="space-y-2">
+                <Label htmlFor="service-whatsapp">WhatsApp message</Label>
+                <Input id="service-whatsapp" value={form.whatsappMessage} onChange={(event) => setField('whatsappMessage', event.target.value)} placeholder="I’m interested in this service…" />
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="service-order">Menu order</Label>
+                <Input id="service-order" type="number" value={form.menuOrder} onChange={(event) => setField('menuOrder', Number(event.target.value) || 0)} />
+              </div>
+              <label className="grid gap-2 text-sm font-medium">
+                Publishing status
+                <Select value={form.status} onValueChange={(value) => setField('status', value as ServiceForm['status'])}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="published">Published</SelectItem>
+                  </SelectContent>
+                </Select>
+              </label>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              <ServiceImageField id="service-card-image" label="Card photo" value={form.cardImage} preview={imagePreviews.cardImage} onChange={(value) => setField('cardImage', value)} onFile={(event) => handleImageChange('cardImage', event)} />
+              <ServiceImageField id="service-main-image" label="Main photo" value={form.mainImage || form.image} preview={imagePreviews.mainImage} onChange={(value) => { setField('mainImage', value); setField('image', value); }} onFile={(event) => handleImageChange('mainImage', event)} />
+              <div className="space-y-2">
+                <Label htmlFor="service-image-alt">Main photo alt text</Label>
+                <Input id="service-image-alt" value={form.imageAlt} onChange={(event) => setField('imageAlt', event.target.value)} placeholder="Describe the main photo" />
+              </div>
+              <ServiceImageField id="service-social-image" label="Social share image (optional)" value={form.socialImage} preview={imagePreviews.socialImage} onChange={(value) => setField('socialImage', value)} onFile={(event) => handleImageChange('socialImage', event)} />
             </div>
 
             <div className="space-y-4 rounded-lg border p-4">
-              <h4 className="font-semibold">Scope &amp; details</h4>
-              <StringListEditor
-                label="What’s Included"
-                hint="Bullet points shown under “What this service includes”."
-                values={form.whatsIncluded}
-                placeholder="e.g. Site assessment and layout plan"
-                onChange={(values) => setField('whatsIncluded', values)}
-              />
-              <StringListEditor
-                label="Target spaces"
-                hint="Where this service works best (shown as tags)."
-                values={form.targetSpaces}
-                placeholder="e.g. Living rooms & kitchens"
-                onChange={(values) => setField('targetSpaces', values)}
-              />
-              <StringListEditor
-                label="Deliverables"
-                hint="Concrete items the client receives."
-                values={form.deliverables}
-                placeholder="e.g. Fixture schedule and wiring layout"
-                onChange={(values) => setField('deliverables', values)}
-              />
-              <CustomSectionsEditor
-                sections={form.customSections}
-                onChange={(sections) => setField('customSections', sections)}
-              />
-            </div>
-
-            <div className="rounded-lg border p-4">
-              <ProcessEditor steps={form.process} onChange={(steps) => setField('process', steps)} />
-            </div>
-
-            <div className="rounded-lg border p-4">
-              <FaqsEditor faqs={form.faqs} onChange={(faqs) => setField('faqs', faqs)} />
-            </div>
-
-            <div className="space-y-2 rounded-lg border p-4">
-              <div>
-                <Label>Related completed projects (2–3)</Label>
-                <p className="text-xs text-muted-foreground">
-                  Link relevant completed projects to display on this service page.
-                </p>
-              </div>
-              {projects.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No completed projects available yet.</p>
-              ) : (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {projects.map((project) => {
-                    const checked = form.relatedProjects.includes(project.slug);
-                    return (
-                      <label
-                        key={project.slug}
-                        className={`flex cursor-pointer items-center gap-3 rounded-md border p-2 text-sm ${
-                          checked ? 'border-[var(--color-logo)] bg-[var(--color-logo)]/5' : ''
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleRelatedProject(project.slug)}
-                          className="h-4 w-4 accent-[var(--color-logo)]"
-                        />
-                        <span className="min-w-0 flex-1 truncate font-medium">{project.title}</span>
-                        {project.application && (
-                          <span className="shrink-0 text-xs text-muted-foreground">
-                            {project.application}
-                          </span>
-                        )}
-                      </label>
-                    );
-                  })}
+              <h3 className="font-semibold">Search and social preview</h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="service-seo-title">Title tag</Label>
+                  <Input id="service-seo-title" value={form.seoTitle} onChange={(event) => setField('seoTitle', event.target.value)} placeholder={`${form.name || 'Service'} | Axion Lights`} />
                 </div>
-              )}
+                <div className="space-y-2">
+                  <Label htmlFor="service-meta-description">Meta description</Label>
+                  <Textarea id="service-meta-description" rows={2} maxLength={320} value={form.metaDescription} onChange={(event) => setField('metaDescription', event.target.value)} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="service-cta">Default button text</Label>
+                <Input id="service-cta" value={form.ctaLabel} onChange={(event) => setField('ctaLabel', event.target.value)} placeholder="Request a quote" />
+              </div>
             </div>
-          </div>
 
-          <div className="flex justify-end gap-2 border-t pt-4">
-            <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={saving}
-              className="bg-[var(--color-logo)] hover:bg-[var(--color-logo)]/90"
-              onClick={handleSave}
-            >
-              {saving ? 'Saving…' : editing ? 'Save changes' : 'Create service'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+            <ServiceSectionBuilder
+              sections={form.sections}
+              onChange={(sections) => {
+                const descriptionSection = sections.find((section) => section.type === 'description');
+                setForm((previous) => ({
+                  ...previous,
+                  sections,
+                  description: descriptionSection?.data.text ?? previous.description,
+                }));
+              }}
+              sharedStandards={sharedSettings.standards}
+              sharedWhy={sharedSettings.whyChooseUs}
+              standardsOverride={form.standardsOverride}
+              onStandardsOverrideChange={(value) => setField('standardsOverride', value)}
+              whyOverride={form.whyChooseUsOverride}
+              onWhyOverrideChange={(value) => setField('whyChooseUsOverride', value)}
+              projects={projects}
+              products={products}
+            />
+            <ServiceLivePreview
+              name={form.name}
+              heading={form.mainHeading}
+              shortDescription={form.shortDescription}
+              image={imagePreviews.mainImage || form.mainImage || form.image}
+              imageAlt={form.imageAlt}
+              sections={form.sections}
+            />
+            </div>
+
+              <div className="flex justify-end gap-2 border-t pt-4">
+                <Button type="button" variant="outline" onClick={() => router.replace('/admin/services')}>
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  disabled={saving}
+                  variant="brand"
+                  onClick={handleSave}
+                >
+                  {saving ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Saving…</> : editing ? 'Save changes' : 'Create service'}
+                </Button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
 
       <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent className="max-w-md">
@@ -842,7 +718,7 @@ export default function ServicesManagement() {
               Cancel
             </Button>
             <Button variant="destructive" disabled={deleting} onClick={handleDelete}>
-              {deleting ? 'Deleting…' : 'Delete'}
+              {deleting ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Deleting…</> : 'Delete'}
             </Button>
           </div>
         </DialogContent>

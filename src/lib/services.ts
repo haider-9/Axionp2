@@ -6,6 +6,19 @@ export type Service = {
   description: string;
   image: string;
   imageAlt: string;
+  cardImage?: string;
+  mainImage?: string;
+  mainHeading?: string;
+  whatsappMessage?: string;
+  status?: 'draft' | 'published';
+  menuOrder?: number;
+  seoTitle?: string;
+  metaDescription?: string;
+  socialImage?: string;
+  oldSlugs?: string[];
+  sections?: ServiceSection[];
+  standardsOverride?: ServiceStandard[];
+  whyChooseUsOverride?: { title: string; text: string }[];
   highlights: string[];
   process: { title: string; description: string }[];
   idealFor: string[];
@@ -17,6 +30,51 @@ export type Service = {
   customSections?: { heading: string; points: string[] }[];
   faqs?: { question: string; answer: string }[];
   relatedProjects?: string[];
+};
+
+export type ServiceSectionType =
+  | 'hero'
+  | 'description'
+  | 'standards'
+  | 'designGuide'
+  | 'process'
+  | 'deliverables'
+  | 'specifications'
+  | 'whyChooseUs'
+  | 'gallery'
+  | 'projects'
+  | 'relatedProducts'
+  | 'faqs'
+  | 'cta'
+  | 'custom';
+
+export type ServiceStandard = {
+  icon: string;
+  title: string;
+  text: string;
+};
+
+export type ServiceSectionData = {
+  intro?: string;
+  text?: string;
+  image?: string;
+  imageAlt?: string;
+  buttonText?: string;
+  points?: string[];
+  items?: { title: string; text: string; icon?: string }[];
+  rows?: { label: string; value: string }[];
+  photos?: { image: string; caption: string; alt: string }[];
+  selectedSlugs?: string[];
+  customHeading?: string;
+  video?: string;
+};
+
+export type ServiceSection = {
+  id: string;
+  type: ServiceSectionType;
+  heading: string;
+  visible: boolean;
+  data: ServiceSectionData;
 };
 
 export const services: Service[] = [
