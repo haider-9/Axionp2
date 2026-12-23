@@ -34,17 +34,17 @@ export default function ClientsMarquee() {
           </p>
         </div>
 
-        <Marquee className="py-4">
+        <Marquee className="">
           <MarqueeContent speed={60}>
             {clients.map((client) => (
               <MarqueeItem key={client.logo} className="mx-2 sm:mx-4">
-                <div className="flex h-[86px] w-[172px] items-center justify-center p-2 sm:h-[102px] sm:w-[204px]">
+                <div className="flex h-[86px] w-[172px] items-center justify-center  sm:h-[150px] sm:w-[204px]">
                   <Image
                     src={client.logo}
                     alt={client.name}
                     title={client.name}
                     width={204}
-                    height={102}
+                    height={170}
                     className="h-full w-full object-contain"
                   />
                 </div>
