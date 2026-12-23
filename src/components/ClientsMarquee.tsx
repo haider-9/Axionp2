@@ -38,13 +38,13 @@ export default function ClientsMarquee() {
           <MarqueeContent speed={60}>
             {clients.map((client) => (
               <MarqueeItem key={client.logo} className="mx-2 sm:mx-4">
-                <div className="flex h-20 w-40 items-center justify-center p-2 sm:h-24 sm:w-48">
+                <div className="flex h-[86px] w-[172px] items-center justify-center p-2 sm:h-[102px] sm:w-[204px]">
                   <Image
                     src={client.logo}
                     alt={client.name}
                     title={client.name}
-                    width={192}
-                    height={96}
+                    width={204}
+                    height={102}
                     className="h-full w-full object-contain"
                   />
                 </div>

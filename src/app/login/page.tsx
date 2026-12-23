@@ -2,7 +2,7 @@
 
 import Loading from '@/loading';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { Eye, EyeOff, Mail, Lock, Check, X } from 'lucide-react';
@@ -13,6 +13,12 @@ export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackParam = searchParams.get('callbackUrl');
+  const callbackUrl =
+    callbackParam && callbackParam.startsWith('/') && !callbackParam.startsWith('//')
+      ? callbackParam
+      : '/';
   const { signIn, user } = useAuth();
   
   // Login form state
@@ -25,9 +31,9 @@ export default function LoginPage() {
   const [isOtpDialogOpen, setIsOtpDialogOpen] = useState(false);
   useEffect(() => {
     if (user) {
-      router.replace('/'); // prevent going back to login page
+      router.replace(callbackUrl); // prevent going back to login page
     }
-  }, [user, router]);
+  }, [user, router, callbackUrl]);
 
   // Signup form state
   const [signupData, setSignupData] = useState({
@@ -113,7 +119,7 @@ export default function LoginPage() {
       const result = await signIn(loginData.email.toLowerCase(), loginData.password);
 
       if (result?.success) {
-        router.push('/');
+        router.push(callbackUrl);
         router.refresh();
       } else {
         throw new Error(result?.error || 'Failed to sign in');
