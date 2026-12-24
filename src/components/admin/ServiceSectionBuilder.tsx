@@ -29,11 +29,6 @@ const sectionTypes: { value: ServiceSectionType; label: string }[] = [
 ];
 
 const makeId = () => globalThis.crypto?.randomUUID?.() ?? `section-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-const pairsToText = (items: { title: string; text: string }[] = []) => items.map((item) => `${item.title} | ${item.text}`).join('\n');
-const textToPairs = (value: string) => value.split('\n').map((line) => {
-  const [title = '', ...text] = line.split('|');
-  return { title: title.trim(), text: text.join('|').trim() };
-}).filter((item) => item.title || item.text);
 function UploadImageField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -71,13 +66,58 @@ function UploadImageField({ label, value, onChange }: { label: string; value: st
   );
 }
 
-function PairEditor({ label, value, onChange, hint }: { label: string; value: { title: string; text: string }[]; onChange: (items: { title: string; text: string }[]) => void; hint?: string }) {
+function PairEditor({
+  label,
+  value,
+  onChange,
+  hint,
+  titleLabel = 'Heading',
+  textLabel = 'Description',
+}: {
+  label: string;
+  value: { title: string; text: string }[];
+  onChange: (items: { title: string; text: string }[]) => void;
+  hint?: string;
+  titleLabel?: string;
+  textLabel?: string;
+}) {
   return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      <Textarea rows={5} value={pairsToText(value)} onChange={(event) => onChange(textToPairs(event.target.value))} placeholder={'Title | Supporting text\nTitle | Supporting text'} />
-      <p className="text-xs text-muted-foreground">One item per line, separated with a vertical bar.</p>
+    <div className="space-y-3">
+      <div>
+        <Label>{label}</Label>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {hint || `Add a ${titleLabel.toLowerCase()} and its supporting ${textLabel.toLowerCase()} as separate fields.`}
+        </p>
+      </div>
+      {value.map((item, index) => (
+        <div key={`${label}-${index}`} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_auto] sm:items-start sm:p-4">
+          <label className="grid gap-1.5 text-sm font-medium">
+            {titleLabel}
+            <Input
+              maxLength={160}
+              value={item.title}
+              onChange={(event) => onChange(value.map((current, currentIndex) => currentIndex === index ? { ...current, title: event.target.value } : current))}
+              placeholder={`Enter ${titleLabel.toLowerCase()}`}
+            />
+          </label>
+          <label className="grid gap-1.5 text-sm font-medium">
+            {textLabel}
+            <Textarea
+              rows={3}
+              maxLength={1000}
+              value={item.text}
+              onChange={(event) => onChange(value.map((current, currentIndex) => currentIndex === index ? { ...current, text: event.target.value } : current))}
+              placeholder={`Enter ${textLabel.toLowerCase()}`}
+            />
+          </label>
+          <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${label} item ${index + 1}`} onClick={() => onChange(value.filter((_, currentIndex) => currentIndex !== index))}>
+            <Trash2 className="size-4 text-destructive" />
+          </Button>
+        </div>
+      ))}
+      <Button type="button" variant="outline" onClick={() => onChange([...value, { title: '', text: '' }])}>
+        <Plus className="mr-2 size-4" /> Add {titleLabel.toLowerCase()}
+      </Button>
     </div>
   );
 }
@@ -208,7 +248,7 @@ export default function ServiceSectionBuilder({
           {section.type === 'designGuide' && (
             <div className="space-y-4">
               <Textarea rows={3} value={section.data.intro ?? ''} onChange={(event) => updateData(index, { intro: event.target.value })} placeholder="Design guide introduction" />
-              <PairEditor label="Design guide details" hint="Add a title and description for each design consideration." value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />
+              <PairEditor label="Design guide details" hint="Add a title and description for each design consideration." titleLabel="Consideration heading" textLabel="Description" value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />
               <Textarea rows={5} value={(section.data.points ?? []).join('\n')} onChange={(event) => updateData(index, { points: event.target.value.split('\n') })} placeholder="One design point per line" />
               <UploadImageField label="Diagram image (optional)" value={section.data.image ?? ''} onChange={(image) => updateData(index, { image })} />
               <Input aria-label="Diagram image alt text" value={section.data.imageAlt ?? ''} onChange={(event) => updateData(index, { imageAlt: event.target.value })} placeholder="Diagram image alt text" />
@@ -217,7 +257,7 @@ export default function ServiceSectionBuilder({
           {section.type === 'process' && (
             <div className="space-y-4">
               <Textarea rows={3} value={section.data.intro ?? ''} onChange={(event) => updateData(index, { intro: event.target.value })} placeholder="Introduction above the process steps (optional)" />
-              <PairEditor label="Process steps" hint="Any number of steps. The public layout wraps responsively." value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />
+              <PairEditor label="Process steps" hint="Add each step separately. Steps wrap automatically on the public page." titleLabel="Step heading" textLabel="Step description" value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />
             </div>
           )}
           {section.type === 'deliverables' && (
@@ -271,7 +311,7 @@ export default function ServiceSectionBuilder({
           )}
           {section.type === 'projects' && <Picker label="Completed projects" options={projects.map((project) => ({ value: project.slug, label: project.title, detail: project.application }))} selected={section.data.selectedSlugs ?? []} onChange={(selectedSlugs) => updateData(index, { selectedSlugs })} />}
           {section.type === 'relatedProducts' && <Picker label="Related products" options={products.map((product) => ({ value: product.slug, label: product.name }))} selected={section.data.selectedSlugs ?? []} onChange={(selectedSlugs) => updateData(index, { selectedSlugs })} onSearch={searchProducts} />}
-          {section.type === 'faqs' && <PairEditor label="Questions and answers" value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />}
+          {section.type === 'faqs' && <PairEditor label="Questions and answers" titleLabel="Question" textLabel="Answer" value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />}
           {section.type === 'cta' && (
             <div className="grid gap-3 sm:grid-cols-2">
               <Input value={section.data.text ?? ''} onChange={(event) => updateData(index, { text: event.target.value })} placeholder="CTA supporting text" />
@@ -312,8 +352,12 @@ function SharedOverrideEditor({ title, inherited, value, onChange, hint }: {
           {items.map((item, index) => (
             <div key={`${title}-${index}`} className={`grid gap-2 ${item.icon !== undefined ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
               {item.icon !== undefined && <Input value={item.icon} onChange={(event) => onChange(items.map((entry, current) => current === index ? { ...entry, icon: event.target.value } : entry))} placeholder="Icon name" />}
-              <Input maxLength={title === 'Standards' ? 60 : undefined} value={item.title} onChange={(event) => onChange(items.map((entry, current) => current === index ? { ...entry, title: event.target.value } : entry))} placeholder="Title" />
-              <Input maxLength={title === 'Standards' ? 60 : undefined} value={item.text} onChange={(event) => onChange(items.map((entry, current) => current === index ? { ...entry, text: event.target.value } : entry))} placeholder="Text" />
+              <Input maxLength={title === 'Standards' ? 100 : undefined} value={item.title} onChange={(event) => onChange(items.map((entry, current) => current === index ? { ...entry, title: event.target.value } : entry))} placeholder="Title" />
+              {title === 'Standards' ? (
+                <Textarea rows={2} maxLength={300} value={item.text} onChange={(event) => onChange(items.map((entry, current) => current === index ? { ...entry, text: event.target.value } : entry))} placeholder="Text (up to 300 characters)" />
+              ) : (
+                <Input value={item.text} onChange={(event) => onChange(items.map((entry, current) => current === index ? { ...entry, text: event.target.value } : entry))} placeholder="Text" />
+              )}
             </div>
           ))}
         </div>

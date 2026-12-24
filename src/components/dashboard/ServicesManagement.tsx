@@ -106,6 +106,7 @@ type ServiceForm = {
   imageAlt: string;
   cardImage: string;
   mainImage: string;
+  mobileImage: string;
   mainHeading: string;
   whatsappMessage: string;
   status: 'draft' | 'published';
@@ -135,6 +136,7 @@ const emptyForm: ServiceForm = {
   imageAlt: '',
   cardImage: '',
   mainImage: '',
+  mobileImage: '',
   mainHeading: '',
   whatsappMessage: '',
   status: 'draft',
@@ -166,6 +168,7 @@ function toForm(service?: ServiceItem | null): ServiceForm {
     imageAlt: service.imageAlt || '',
     cardImage: service.cardImage || service.image || '',
     mainImage: service.mainImage || service.image || '',
+    mobileImage: service.mobileImage || '',
     mainHeading: service.mainHeading || service.name || '',
     whatsappMessage: service.whatsappMessage || '',
     status: service.status || 'published',
@@ -197,6 +200,7 @@ function ServiceImageField({
   preview,
   onChange,
   onFile,
+  previewAspectClass = 'aspect-[16/7]',
 }: {
   id: string;
   label: string;
@@ -204,6 +208,7 @@ function ServiceImageField({
   preview?: string;
   onChange: (value: string) => void;
   onFile: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  previewAspectClass?: string;
 }) {
   return (
     <div className="space-y-2">
@@ -216,7 +221,7 @@ function ServiceImageField({
         </label>
       </div>
       {(preview || value) && (
-        <div className="relative aspect-[16/7] w-full overflow-hidden rounded-md border bg-muted">
+        <div className={`relative ${previewAspectClass} w-full overflow-hidden rounded-md border bg-muted`}>
           <Image src={preview || value} alt="" fill sizes="600px" className="object-cover" unoptimized />
         </div>
       )}
@@ -237,8 +242,8 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
   const [editing, setEditing] = useState<ServiceItem | null>(null);
   const [form, setForm] = useState<ServiceForm>({ ...emptyForm });
   const [slugEdited, setSlugEdited] = useState(false);
-  const [imageFiles, setImageFiles] = useState<Partial<Record<'cardImage' | 'mainImage' | 'socialImage', File>>>({});
-  const [imagePreviews, setImagePreviews] = useState<Partial<Record<'cardImage' | 'mainImage' | 'socialImage', string>>>({});
+  const [imageFiles, setImageFiles] = useState<Partial<Record<'cardImage' | 'mainImage' | 'mobileImage' | 'socialImage', File>>>({});
+  const [imagePreviews, setImagePreviews] = useState<Partial<Record<'cardImage' | 'mainImage' | 'mobileImage' | 'socialImage', string>>>({});
   const [deleteTarget, setDeleteTarget] = useState<ServiceItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -348,7 +353,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  const handleImageChange = (field: 'cardImage' | 'mainImage' | 'socialImage', event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = (field: 'cardImage' | 'mainImage' | 'mobileImage' | 'socialImage', event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     const preview = URL.createObjectURL(file);
@@ -368,8 +373,8 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     }
     setSaving(true);
     try {
-      const uploadedImages: Partial<Record<'cardImage' | 'mainImage' | 'socialImage', string>> = {};
-      for (const [field, file] of Object.entries(imageFiles) as ['cardImage' | 'mainImage' | 'socialImage', File][]) {
+      const uploadedImages: Partial<Record<'cardImage' | 'mainImage' | 'mobileImage' | 'socialImage', string>> = {};
+      for (const [field, file] of Object.entries(imageFiles) as ['cardImage' | 'mainImage' | 'mobileImage' | 'socialImage', File][]) {
         const uploadForm = new FormData();
         uploadForm.append('file', file);
         const uploadRes = await fetch('/api/upload', { method: 'POST', body: uploadForm });
@@ -384,6 +389,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
         slug: form.slug.trim() || slugifyServiceName(form.name),
         image: uploadedImages.mainImage || form.mainImage || form.image,
         mainImage: uploadedImages.mainImage || form.mainImage || form.image,
+        mobileImage: uploadedImages.mobileImage || form.mobileImage,
         cardImage: uploadedImages.cardImage || form.cardImage || form.mainImage || form.image,
         socialImage: uploadedImages.socialImage || form.socialImage,
         imageAlt: form.imageAlt.trim() || form.name.trim(),
@@ -639,11 +645,15 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
 
             <div className="grid gap-4 lg:grid-cols-2">
               <ServiceImageField id="service-card-image" label="Card photo" value={form.cardImage} preview={imagePreviews.cardImage} onChange={(value) => setField('cardImage', value)} onFile={(event) => handleImageChange('cardImage', event)} />
-              <ServiceImageField id="service-main-image" label="Main photo" value={form.mainImage || form.image} preview={imagePreviews.mainImage} onChange={(value) => { setField('mainImage', value); setField('image', value); }} onFile={(event) => handleImageChange('mainImage', event)} />
+              <ServiceImageField id="service-main-image" label="Desktop hero background photo" value={form.mainImage || form.image} preview={imagePreviews.mainImage} onChange={(value) => { setField('mainImage', value); setField('image', value); }} onFile={(event) => handleImageChange('mainImage', event)} />
+              <ServiceImageField id="service-mobile-image" label="Mobile hero background photo (optional)" value={form.mobileImage} preview={imagePreviews.mobileImage} previewAspectClass="aspect-[3/4] max-w-56" onChange={(value) => setField('mobileImage', value)} onFile={(event) => handleImageChange('mobileImage', event)} />
               <div className="space-y-2">
                 <Label htmlFor="service-image-alt">Main photo alt text</Label>
                 <Input id="service-image-alt" value={form.imageAlt} onChange={(event) => setField('imageAlt', event.target.value)} placeholder="Describe the main photo" />
               </div>
+              <p className="text-sm text-muted-foreground">
+                The hero uses full-bleed cover cropping: minimum height 38rem on phones and 41.25rem on larger screens. Use a portrait mobile image if the desktop photo crops poorly on phones.
+              </p>
               <ServiceImageField id="service-social-image" label="Social share image (optional)" value={form.socialImage} preview={imagePreviews.socialImage} onChange={(value) => setField('socialImage', value)} onFile={(event) => handleImageChange('socialImage', event)} />
             </div>
 
@@ -690,6 +700,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
               heading={form.mainHeading}
               shortDescription={form.shortDescription}
               image={imagePreviews.mainImage || form.mainImage || form.image}
+              mobileImage={imagePreviews.mobileImage || form.mobileImage}
               imageAlt={form.imageAlt}
               sections={form.sections}
             />

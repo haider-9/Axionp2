@@ -62,6 +62,7 @@ const serviceSchema = new mongoose.Schema(
     imageAlt: { type: String, default: '' },
     cardImage: { type: String, default: '' },
     mainImage: { type: String, default: '' },
+    mobileImage: { type: String, default: '' },
     mainHeading: { type: String, default: '' },
     whatsappMessage: { type: String, default: '' },
     status: { type: String, enum: ['draft', 'published'], default: 'published', index: true },

@@ -12,6 +12,7 @@ import { getServiceSettings } from '@/lib/serviceSettings';
 import ServiceSectionsRenderer from '@/components/services/ServiceSectionsRenderer';
 import ServiceFaqSection from '@/components/services/ServiceFaqSection';
 import OtherServicesSection from '@/components/services/OtherServicesSection';
+import RelatedProjectsGallery from '@/components/services/RelatedProjectsGallery';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -246,14 +247,19 @@ export default async function ServiceDetailPage({ params }: PageProps) {
         : 'border-b border-brand-soft bg-brand-tint/50'}>
         {isFacadeHero && (
           <>
-            <Image
-              src={mainImage}
-              alt=""
-              fill
-              priority
-              sizes="100vw"
-              className="-z-20 object-cover object-center"
-            />
+            <picture className="absolute inset-0 -z-20 block">
+              {service.mobileImage && (
+                <source media="(max-width: 639px)" srcSet={service.mobileImage} />
+              )}
+              <Image
+                src={mainImage}
+                alt=""
+                fill
+                priority
+                sizes="100vw"
+                className="object-cover object-center"
+              />
+            </picture>
             <div className="absolute inset-0 -z-10 bg-[#101c2a]/65" aria-hidden="true" />
           </>
         )}
@@ -324,14 +330,19 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             </div>
 
             {!isFacadeHero && <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-brand-soft">
-              <Image
-                src={mainImage}
-                alt={service.imageAlt}
-                fill
-                sizes="(min-width: 1360px) 680px, (min-width: 1024px) 52vw, 100vw"
-                priority
-                className="object-cover"
-              />
+              <picture className="absolute inset-0 block">
+                {service.mobileImage && (
+                  <source media="(max-width: 639px)" srcSet={service.mobileImage} />
+                )}
+                <Image
+                  src={mainImage}
+                  alt={service.imageAlt}
+                  fill
+                  sizes="(min-width: 1360px) 680px, (min-width: 1024px) 52vw, 100vw"
+                  priority
+                  className="object-cover"
+                />
+              </picture>
             </div>}
           </div>
         </div>
@@ -453,63 +464,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
 
       {/* Related completed projects */}
       {relatedProjects.length > 0 && (
-        <section
-          aria-labelledby="related-projects-heading"
-          className="border-y border-slate-200 bg-slate-50"
-        >
-          <div className="catalog-container py-16 sm:py-20">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h2
-                  id="related-projects-heading"
-                  className="text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl"
-                >
-                  Related completed projects
-                </h2>
-                <p className="mt-2 text-sm text-neutral-600">
-                  Recent work delivered by our in-house team.
-                </p>
-              </div>
-              <Link
-                href="/projects"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-brand underline underline-offset-4 hover:text-brand-strong"
-              >
-                All projects
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-            </div>
-
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {relatedProjects.map((project) => (
-                <Link
-                  key={project.slug}
-                  href={`/projects/${encodeURIComponent(project.slug)}`}
-                  className="group flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-                >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
-                    {project.image && (
-                      <Image
-                        src={project.image}
-                        alt={project.title}
-                        fill
-                        sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
-                        className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
-                      />
-                    )}
-                  </div>
-                  <div className="flex flex-1 flex-col px-4 py-2">
-                    <h3 className="mb-1 h-12 line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
-                      {project.title}
-                    </h3>
-                    <p className="line-clamp-1 text-xs text-neutral-600">
-                      {project.application || project.overview}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
+        <RelatedProjectsGallery projects={relatedProjects} />
       )}
 
       {/* Service-specific FAQs */}

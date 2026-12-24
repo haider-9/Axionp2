@@ -91,8 +91,8 @@ export default function ServiceSettingsEditor() {
                 <SelectContent>{settings.icons.map((icon) => <SelectItem key={icon.name} value={icon.name}>{icon.name}</SelectItem>)}</SelectContent>
               </Select>
             </label>
-            <label className="grid gap-1.5 text-sm font-medium">Title <Input maxLength={60} value={item.title} onChange={(event) => setSettings((current) => ({ ...current, standards: current.standards.map((entry, currentIndex) => currentIndex === index ? { ...entry, title: event.target.value } : entry) }))} /></label>
-            <label className="grid gap-1.5 text-sm font-medium">Text (max 60 characters) <Input maxLength={60} value={item.text} onChange={(event) => setSettings((current) => ({ ...current, standards: current.standards.map((entry, currentIndex) => currentIndex === index ? { ...entry, text: event.target.value } : entry) }))} /></label>
+            <label className="grid gap-1.5 text-sm font-medium">Title (up to 100 characters) <Input maxLength={100} value={item.title} onChange={(event) => setSettings((current) => ({ ...current, standards: current.standards.map((entry, currentIndex) => currentIndex === index ? { ...entry, title: event.target.value } : entry) }))} /></label>
+            <label className="grid gap-1.5 text-sm font-medium">Text (up to 300 characters) <Textarea rows={2} maxLength={300} value={item.text} onChange={(event) => setSettings((current) => ({ ...current, standards: current.standards.map((entry, currentIndex) => currentIndex === index ? { ...entry, text: event.target.value } : entry) }))} /></label>
           </div>
         ))}
       </section>

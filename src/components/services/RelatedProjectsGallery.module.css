@@ -1,0 +1,47 @@
+.carouselViewport {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.carouselViewport::-webkit-scrollbar {
+  display: none;
+}
+
+.track {
+  display: flex;
+  min-width: 0;
+}
+
+.card {
+  flex: 0 0 84%;
+  scroll-snap-align: start;
+}
+
+.mobilePagination {
+  display: flex;
+}
+
+@media (min-width: 768px) {
+  .track {
+    display: grid;
+    grid-template-columns: var(--desktop-columns);
+    min-width: var(--desktop-min-width);
+  }
+
+  .card {
+    flex: initial;
+    grid-column: auto;
+  }
+
+  .carouselViewport {
+    overflow-x: auto;
+    scroll-snap-type: none;
+  }
+
+  .mobilePagination {
+    display: none;
+  }
+}

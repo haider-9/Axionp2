@@ -61,8 +61,8 @@ export function parseServicePayload(body: Record<string, unknown>) {
   const standardsOverride = Array.isArray(body.standardsOverride)
     ? cleanRecords(body.standardsOverride, ['icon', 'title', 'text'], 4).map((item) => ({
         ...item,
-        title: item.title.slice(0, 60),
-        text: item.text.slice(0, 60),
+        title: item.title.slice(0, 100),
+        text: item.text.slice(0, 300),
       }))
     : null;
   const whyChooseUsOverride = Array.isArray(body.whyChooseUsOverride)
@@ -78,6 +78,7 @@ export function parseServicePayload(body: Record<string, unknown>) {
     imageAlt: typeof body.imageAlt === 'string' ? body.imageAlt.trim().slice(0, 300) : '',
     cardImage: typeof body.cardImage === 'string' ? body.cardImage.trim().slice(0, 1000) : image,
     mainImage: typeof body.mainImage === 'string' ? body.mainImage.trim().slice(0, 1000) : image,
+    mobileImage: typeof body.mobileImage === 'string' ? body.mobileImage.trim().slice(0, 1000) : '',
     mainHeading: typeof body.mainHeading === 'string' ? body.mainHeading.trim().slice(0, 160) : name,
     whatsappMessage: typeof body.whatsappMessage === 'string' ? body.whatsappMessage.trim().slice(0, 1000) : '',
     status: body.status === 'draft' ? 'draft' : 'published',

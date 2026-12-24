@@ -54,8 +54,8 @@ export async function PUT(request: Request) {
     if (standards.length !== 4 || whyChooseUs.length < 3 || whyChooseUs.length > 4 || icons.length < 1) {
       return NextResponse.json({ success: false, error: 'Provide four standards, three or four reasons, and at least one icon.' }, { status: 400 });
     }
-    if (standards.some((item) => item.title.length > 60 || item.text.length > 60)) {
-      return NextResponse.json({ success: false, error: 'Standard titles and text must be 60 characters or fewer.' }, { status: 400 });
+    if (standards.some((item) => item.title.length > 100 || item.text.length > 300)) {
+      return NextResponse.json({ success: false, error: 'Standard titles must be 100 characters or fewer and text must be 300 characters or fewer.' }, { status: 400 });
     }
     await dbConnect();
     const saved = await ServiceSettings.findOneAndUpdate(

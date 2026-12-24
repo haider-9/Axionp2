@@ -11,6 +11,7 @@ export default function ServiceLivePreview({
   heading,
   shortDescription,
   image,
+  mobileImage,
   imageAlt,
   sections,
 }: {
@@ -18,6 +19,7 @@ export default function ServiceLivePreview({
   heading: string;
   shortDescription: string;
   image: string;
+  mobileImage: string;
   imageAlt: string;
   sections: ServiceSection[];
 }) {
@@ -46,8 +48,17 @@ export default function ServiceLivePreview({
                 <p className="text-sm leading-relaxed text-slate-600">{shortDescription || 'Short service description appears here.'}</p>
                 <span className="inline-flex h-9 items-center rounded-md bg-brand px-4 text-sm font-medium text-white">Request a quote</span>
               </div>
-              <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-slate-100">
-                {image && <Image src={image} alt={imageAlt} fill sizes="(max-width: 640px) 90vw, 600px" className="object-cover" unoptimized />}
+              <div className={`relative ${device === 'phone' ? 'aspect-[3/4]' : 'aspect-[16/7]'} overflow-hidden rounded-md bg-slate-100`}>
+                {(device === 'phone' ? mobileImage || image : image) && (
+                  <Image
+                    src={device === 'phone' ? mobileImage || image : image}
+                    alt={imageAlt}
+                    fill
+                    sizes="(max-width: 640px) 90vw, 600px"
+                    className="object-cover"
+                    unoptimized
+                  />
+                )}
               </div>
             </div>
           </div>

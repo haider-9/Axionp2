@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {
   BadgeCheck,
+  ArrowUpRight,
   Check,
   Clock3,
   Lightbulb,
@@ -11,11 +12,11 @@ import {
   UsersRound,
   Wrench,
 } from 'lucide-react';
-import ProductCard from '@/components/ProductCard';
 import { Button } from '@/components/ui/button';
 import type { ServiceItem, ServiceSection, ServiceStandard } from '@/lib/services';
 import type { RelatedServiceProduct, RelatedServiceProject } from '@/lib/servicesServer';
 import type { getServiceSettings } from '@/lib/serviceSettings';
+import RelatedProjectsGallery from './RelatedProjectsGallery';
 import ServiceFaqSection from './ServiceFaqSection';
 
 type SharedSettings = Awaited<ReturnType<typeof getServiceSettings>>;
@@ -153,14 +154,19 @@ export default function ServiceSectionsRenderer({
               className="relative isolate flex min-h-[38rem] items-center overflow-hidden bg-brand-ink text-white sm:min-h-[41.25rem]"
             >
               {heroImage && (
-                <Image
-                  src={heroImage}
-                  alt=""
-                  fill
-                  priority
-                  sizes="100vw"
-                  className="-z-20 object-cover object-center"
-                />
+                <picture className="absolute inset-0 -z-20 block">
+                  {service.mobileImage && (
+                    <source media="(max-width: 639px)" srcSet={service.mobileImage} />
+                  )}
+                  <Image
+                    src={heroImage}
+                    alt=""
+                    fill
+                    priority
+                    sizes="100vw"
+                    className="object-cover object-center"
+                  />
+                </picture>
               )}
               <div className="absolute inset-0 -z-10 bg-brand-ink/65" aria-hidden="true" />
               <div className="catalog-container relative w-full py-14 sm:py-16">
@@ -220,7 +226,7 @@ export default function ServiceSectionsRenderer({
                   {standards.map((item, index) => (
                     <article
                       key={`${item.title}-${index}`}
-                      className="rounded-lg border bg-white p-5"
+                      className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
                     >
                       <SharedIcon name={item.icon} settings={settings} />
                       <h3 className="mt-3 font-semibold text-neutral-900">{item.title}</h3>
@@ -245,7 +251,7 @@ export default function ServiceSectionsRenderer({
               </div>
               <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-11">
                 {data.image && (
-                  <div className="relative aspect-[1.72] overflow-hidden rounded-lg bg-slate-100">
+                  <div className="relative aspect-[1.72] overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-sm">
                     <Image
                       src={data.image}
                       alt={data.imageAlt || ''}
@@ -298,7 +304,7 @@ export default function ServiceSectionsRenderer({
                   {processItems.map((item, index) => (
                     <article
                       key={`${section.id}-${index}`}
-                      className="h-full rounded-lg border-t-4 border-brand bg-white p-5 sm:p-6"
+                      className="h-full rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
                     >
                       <p className="text-2xl font-bold leading-none tabular-nums text-neutral-900">
                         {index + 1}
@@ -339,7 +345,7 @@ export default function ServiceSectionsRenderer({
                   </ul>
                 </div>
                 {data.image && (
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-slate-100">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-sm">
                     <Image
                       src={data.image}
                       alt={data.imageAlt || ''}
@@ -359,7 +365,7 @@ export default function ServiceSectionsRenderer({
           return (
             <section key={section.id} className="catalog-container py-16 sm:py-20">
               <div className="mx-auto max-w-5xl">
-                <h2 className="mb-8 text-center text-2xl font-semibold tracking-tight text-neutral-900 sm:mb-10 sm:text-3xl">
+                <h2 className="mb-8 text-left text-2xl font-semibold tracking-tight text-neutral-900 sm:mb-10 sm:text-3xl">
                   {section.heading || `${service.name} Specifications`}
                 </h2>
                 <dl className="border border-slate-200">
@@ -398,7 +404,7 @@ export default function ServiceSectionsRenderer({
           if (!data.quote?.trim()) return null;
           return (
             <section key={section.id} className="catalog-container py-6 sm:py-8">
-              <figure className="rounded-xl bg-brand px-6 py-12 text-center text-white sm:px-12 sm:py-16">
+              <figure className="rounded-lg bg-brand px-6 py-12 text-center text-white sm:px-12 sm:py-16">
                 <blockquote className="mx-auto max-w-6xl text-lg font-semibold leading-snug sm:text-xl">
                   <p>“{data.quote}”</p>
                 </blockquote>
@@ -412,17 +418,22 @@ export default function ServiceSectionsRenderer({
           );
         }
         if (section.type === 'gallery') {
-          const photos = (data.photos || []).filter((photo) => photo.image.trim());
+          const photos = (data.photos || []).filter((photo) => photo.image.trim()).slice(0, 2);
+          for (const project of projects) {
+            if (photos.length >= 2) break;
+            if (!project.image || photos.some((photo) => photo.image === project.image)) continue;
+            photos.push({ image: project.image, caption: project.title, alt: project.title });
+          }
           if (!photos.length) return null;
           return (
             <section key={section.id} className="catalog-container py-16 sm:py-20">
-              <h2 className="text-center text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">
+              <h2 className="text-left text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">
                 {section.heading || `${service.name} ${section.type}`}
               </h2>
-              <div className="mt-8 grid grid-cols-1 justify-start gap-x-6 gap-y-8 sm:mt-10 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-8 grid grid-cols-2 justify-start gap-x-6 gap-y-8 sm:mt-10 lg:grid-cols-4">
                 {photos.map((photo, index) => (
                   <figure key={`${section.id}-${index}`}>
-                    <div className="relative aspect-[1/2] w-full max-w-[300px] overflow-hidden rounded-lg bg-slate-100">
+                    <div className="relative aspect-[1/2] w-full max-w-[300px] overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-sm">
                       <Image
                         src={photo.image}
                         alt={photo.alt}
@@ -447,63 +458,47 @@ export default function ServiceSectionsRenderer({
             ? projects.filter((project) => data.selectedSlugs?.includes(project.slug))
             : projects;
           if (!selected.length) return null;
-          return (
-            <section key={section.id} className="catalog-container py-14 sm:py-16">
-              <SectionHeading section={section} service={service} />
-              <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {selected.map((project) => (
-                  <Link
-                    key={project.slug}
-                    href={`/projects/${encodeURIComponent(project.slug)}`}
-                    className="overflow-hidden rounded-lg border bg-white"
-                  >
-                    <div className="relative aspect-[4/3] bg-slate-100">
-                      {project.image && (
-                        <Image
-                          src={project.image}
-                          alt={project.title}
-                          fill
-                          sizes="33vw"
-                          className="object-cover"
-                        />
-                      )}
-                    </div>
-                    <div className="p-4">
-                      <h3 className="font-semibold">{project.title}</h3>
-                      <p className="mt-1 text-sm text-neutral-600">
-                        {project.application || project.location}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          );
+          return <RelatedProjectsGallery key={section.id} projects={selected} />;
         }
         if (section.type === 'relatedProducts') {
           const selected = products.filter((product) => data.selectedSlugs?.includes(product.slug));
           if (!selected.length) return null;
           return (
-            <section key={section.id} className="border-y bg-slate-50">
+            <section key={section.id} className="bg-white">
               <div className="catalog-container py-14 sm:py-16">
-                <SectionHeading section={section} service={service} />
-                <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="max-w-3xl">
+                  <h2 className="text-[1.65rem] font-semibold leading-tight tracking-tight text-slate-950 sm:text-4xl">
+                    Lighting solutions for every space.
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600 sm:mt-3 sm:text-base">
+                    Explore the lighting products available for your project.
+                  </p>
+                </div>
+                <div className="mt-6 grid gap-2 sm:mt-8 sm:grid-cols-2">
                   {selected.map((product) => (
-                    <ProductCard
+                    <Link
                       key={product.slug}
-                      id={product.slug}
-                      name={product.name}
-                      price={product.price ?? 0}
-                      priceRange={product.priceRange}
-                      img={product.image || ''}
                       href={`/product/${encodeURIComponent(product.slug)}`}
-                      rating={product.rating}
-                      numReviews={product.numReviews}
-                      hideActions
                       prefetch={false}
-                      imageSizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                    />
+                      className="group flex min-h-12 items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-slate-900 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2 sm:min-h-14 sm:px-6 sm:py-3"
+                    >
+                      <span className="line-clamp-2 text-sm font-medium leading-snug sm:text-base">
+                        {product.name}
+                      </span>
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white sm:size-8">
+                        <ArrowUpRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5 sm:size-4" aria-hidden />
+                      </span>
+                    </Link>
                   ))}
+                </div>
+                <div className="mt-6 flex justify-start sm:mt-8 sm:justify-center">
+                  <Link
+                    href="/products"
+                    className="group inline-flex items-center gap-2 border-b border-sky-700 pb-1 text-sm font-medium text-sky-800 transition-colors hover:border-sky-950 hover:text-sky-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2"
+                  >
+                    Explore our lighting range
+                    <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5" aria-hidden />
+                  </Link>
                 </div>
               </div>
             </section>
@@ -553,7 +548,7 @@ export default function ServiceSectionsRenderer({
                 {data.video ? (
                   <video src={data.video} controls className="w-full rounded-lg" />
                 ) : data.image ? (
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-lg">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-slate-200 shadow-sm">
                     <Image
                       src={data.image}
                       alt={data.imageAlt || ''}

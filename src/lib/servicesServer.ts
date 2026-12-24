@@ -33,6 +33,7 @@ type ServiceDoc = {
   imageAlt?: string;
   cardImage?: string;
   mainImage?: string;
+  mobileImage?: string;
   mainHeading?: string;
   whatsappMessage?: string;
   status?: 'draft' | 'published';
@@ -86,6 +87,7 @@ export function normalizeService(doc: ServiceDoc): ServiceItem {
     imageAlt: String(doc.imageAlt || doc.name || ''),
     cardImage: String(doc.cardImage || doc.image || ''),
     mainImage: String(doc.mainImage || doc.image || ''),
+    mobileImage: String(doc.mobileImage || ''),
     mainHeading: String(doc.mainHeading || doc.name || ''),
     whatsappMessage: String(doc.whatsappMessage || ''),
     status: doc.status === 'draft' ? 'draft' : 'published',

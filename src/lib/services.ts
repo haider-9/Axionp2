@@ -8,6 +8,7 @@ export type Service = {
   imageAlt: string;
   cardImage?: string;
   mainImage?: string;
+  mobileImage?: string;
   mainHeading?: string;
   whatsappMessage?: string;
   status?: 'draft' | 'published';
