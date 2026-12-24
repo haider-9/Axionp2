@@ -18,14 +18,20 @@ export async function GET(request: NextRequest) {
         query.select('name active endsAt discountPercent productIds categorySlugs');
       }
       const sales = await query.lean();
-      return NextResponse.json({ success: true, data: sales });
+      return NextResponse.json(
+        { success: true, data: sales },
+        { headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120' } },
+      );
     }
 
     const sale = await Sale.findOne({ active: true, endsAt: { $gt: now } })
       .sort({ createdAt: -1 })
       .lean();
 
-    return NextResponse.json({ success: true, data: sale || null });
+    return NextResponse.json(
+      { success: true, data: sale || null },
+      { headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120' } },
+    );
   } catch (error) {
     console.error('Error fetching sale:', error);
     return NextResponse.json({ success: false, error: 'Failed to fetch sale' }, { status: 500 });

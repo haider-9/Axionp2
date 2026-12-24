@@ -14,10 +14,14 @@ export async function GET(request: Request) {
       if (authError) return authError;
     }
     const services = await getAllServices();
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       data: includeDrafts ? services : services.filter((service) => service.status !== 'draft'),
     });
+    if (!includeDrafts) {
+      response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+    }
+    return response;
   } catch (error) {
     console.error('Error fetching services:', error);
     return NextResponse.json({ success: false, error: 'Failed to fetch services' }, { status: 500 });

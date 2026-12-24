@@ -404,7 +404,7 @@ export default function ServiceSectionsRenderer({
           if (!data.quote?.trim()) return null;
           return (
             <section key={section.id} className="catalog-container py-6 sm:py-8">
-              <figure className="rounded-lg bg-brand px-6 py-12 text-center text-white sm:px-12 sm:py-16">
+              <figure className="rounded-lg bg-[var(--color-logo)] px-6 py-12 text-center text-white sm:px-12 sm:py-16">
                 <blockquote className="mx-auto max-w-6xl text-lg font-semibold leading-snug sm:text-xl">
                   <p>“{data.quote}”</p>
                 </blockquote>

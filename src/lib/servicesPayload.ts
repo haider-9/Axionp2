@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { slugifyServiceName } from '@/lib/services';
 
 const sectionTypes = new Set([
@@ -155,6 +155,7 @@ export function parseServicePayload(body: Record<string, unknown>) {
 }
 
 export function revalidateServiceRoutes(slug?: string) {
+  revalidateTag('cms-services', { expire: 0 });
   revalidatePath('/', 'layout');
   revalidatePath('/services', 'layout');
   revalidatePath('/sitemap.xml');

@@ -27,10 +27,13 @@ export async function GET(request: NextRequest) {
 
     const testimonials = await testimonialsQuery;
 
-    return NextResponse.json({
-      success: true,
-      data: testimonials.map((testimonial) => testimonial.toObject()),
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: testimonials.map((testimonial) => testimonial.toObject()),
+      },
+      { headers: { 'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=600' } },
+    );
   } catch (error) {
     console.error('Error fetching testimonials:', error);
     return NextResponse.json(

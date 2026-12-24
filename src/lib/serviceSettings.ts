@@ -1,4 +1,5 @@
 import dbConnect from '@/lib/db';
+import { unstable_cache } from 'next/cache';
 import ServiceSettings from '@/models/ServiceSettings';
 import type { ServiceStandard } from '@/lib/services';
 
@@ -33,14 +34,19 @@ type ServiceSettingsRecord = {
   icons?: { name: string; svg: string }[];
 };
 
+const readCachedServiceSettings = unstable_cache(async (): Promise<ServiceSettingsRecord | null> => {
+  await dbConnect();
+  const settings = await ServiceSettings.findOne({ key: 'global' }).lean<ServiceSettingsRecord | null>();
+  return settings ? JSON.parse(JSON.stringify(settings)) as ServiceSettingsRecord : null;
+}, ['cms-global-service-settings'], { revalidate: 60, tags: ['cms-service-settings'] });
+
 export async function getServiceSettings(): Promise<{
   standards: ServiceStandard[];
   whyChooseUs: { title: string; text: string }[];
   icons: { name: string; svg: string }[];
 }> {
   try {
-    await dbConnect();
-    const settings = await ServiceSettings.findOne({ key: 'global' }).lean<ServiceSettingsRecord | null>();
+    const settings = await readCachedServiceSettings();
     return {
       standards: settings?.standards?.length ? settings.standards : defaultServiceStandards,
       whyChooseUs: settings?.whyChooseUs?.length ? settings.whyChooseUs : defaultWhyChooseUs,

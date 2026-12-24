@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { toast } from 'sonner';
 import Loading from '@/loading';
-import ServiceSectionsRenderer from '@/components/services/ServiceSectionsRenderer';
+import ServiceSectionsPage from '@/components/services/ServiceSectionsPage';
 import type { ServiceItem } from '@/lib/services';
 
 type PreviewSettings = {
@@ -30,7 +30,7 @@ export default function ServicePreviewPage() {
   if (!service) return <div className="flex justify-center p-8"><Loading sizeFactor={0.4} label="Loading preview" /></div>;
 
   return (
-    <main>
+    <main className="relative left-1/2 w-screen -translate-x-1/2">
       <div className="sticky top-0 z-50 border-b bg-white px-4 py-2 text-center text-xs font-medium text-slate-600">Unpublished preview · {service.status}</div>
       <PreviewContent service={service} />
     </main>
@@ -41,22 +41,32 @@ function PreviewContent({ service }: { service: ServiceItem }) {
   const [settings, setSettings] = useState<PreviewSettings | null>(null);
   const [projects, setProjects] = useState<{ slug: string; title: string; application?: string; location?: string; image?: string }[]>([]);
   const [products, setProducts] = useState<{ slug: string; name: string; image?: string; price?: number }[]>([]);
+  const [otherServices, setOtherServices] = useState<ServiceItem[]>([]);
   useEffect(() => {
     Promise.all([
       fetch('/api/services/settings').then((response) => response.json()),
       fetch('/api/projects').then((response) => response.json()),
       fetch('/api/products?view=card&limit=48').then((response) => response.json()),
-    ]).then(([settingsResult, projectsResult, productsResult]) => {
+      fetch('/api/services?includeDrafts=true').then((response) => response.json()),
+    ]).then(([settingsResult, projectsResult, productsResult, servicesResult]) => {
       if (settingsResult.success) setSettings(settingsResult.data);
-      if (projectsResult.success) setProjects(projectsResult.data);
+      if (projectsResult.success) setProjects(projectsResult.data.map((item: { slug: string; title: string; overview?: string; application?: string; location?: string; images?: string[] }) => ({
+        slug: item.slug,
+        title: item.title,
+        overview: item.overview,
+        application: item.application,
+        location: item.location,
+        image: item.images?.[0],
+      })));
       if (productsResult.success) setProducts(productsResult.data.map((item: { slug: string; name: string; images?: string[]; price?: number }) => ({
         slug: item.slug,
         name: item.name,
         image: item.images?.[0],
         price: item.price,
       })));
+      if (servicesResult.success) setOtherServices(servicesResult.data.filter((item: ServiceItem) => item.slug !== service.slug && item.status !== 'draft'));
     });
-  }, []);
+  }, [service.slug]);
   if (!settings) return <div className="flex justify-center p-8"><Loading sizeFactor={0.4} label="Loading preview content" /></div>;
-  return <ServiceSectionsRenderer service={service} settings={settings} projects={projects} products={products} />;
+  return <ServiceSectionsPage service={service} settings={settings} projects={projects} products={products} otherServices={otherServices} />;
 }

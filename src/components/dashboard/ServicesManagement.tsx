@@ -32,7 +32,7 @@ type ProjectOption = {
   images?: string[];
 };
 
-type ProductOption = { slug: string; name: string };
+type ProductOption = { slug: string; name: string; image?: string; price?: number };
 type SharedSettings = {
   standards: ServiceStandard[];
   whyChooseUs: { title: string; text: string }[];
@@ -261,7 +261,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
       ]);
       if (servicesData.success) setServices(servicesData.data || []);
       if (projectsData.success) setProjects(projectsData.data || []);
-      if (productsData.success) setProducts((productsData.data || []).map((product: ProductOption) => ({ slug: product.slug, name: product.name })));
+      if (productsData.success) setProducts((productsData.data || []).map((product: { slug: string; name: string; images?: string[]; price?: number }) => ({ slug: product.slug, name: product.name, image: product.images?.[0], price: product.price })));
       if (settingsData.success) setSharedSettings(settingsData.data);
     } catch (error) {
       console.error('Failed to load services data:', error);
@@ -446,6 +446,38 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
   };
 
   const isBuiltIn = (service: ServiceItem) => defaultServices.some((item) => item.slug === service.slug);
+
+  const livePreviewService: ServiceItem = {
+    name: form.name || 'Service',
+    slug: form.slug || slugifyServiceName(form.name || 'service'),
+    shortDescription: form.shortDescription,
+    description: form.description,
+    image: imagePreviews.mainImage || form.mainImage || form.image,
+    imageAlt: form.imageAlt,
+    cardImage: imagePreviews.cardImage || form.cardImage,
+    mainImage: imagePreviews.mainImage || form.mainImage || form.image,
+    mobileImage: imagePreviews.mobileImage || form.mobileImage,
+    mainHeading: form.mainHeading,
+    whatsappMessage: form.whatsappMessage,
+    status: form.status,
+    menuOrder: form.menuOrder,
+    seoTitle: form.seoTitle,
+    metaDescription: form.metaDescription,
+    socialImage: imagePreviews.socialImage || form.socialImage,
+    highlights: form.whatsIncluded,
+    process: form.process,
+    idealFor: form.targetSpaces,
+    ctaLabel: form.ctaLabel,
+    whatsIncluded: form.whatsIncluded,
+    deliverables: form.deliverables,
+    targetSpaces: form.targetSpaces,
+    customSections: form.customSections,
+    faqs: form.faqs,
+    relatedProjects: form.relatedProjects,
+    sections: form.sections,
+    standardsOverride: form.standardsOverride ?? undefined,
+    whyChooseUsOverride: form.whyChooseUsOverride ?? undefined,
+  };
 
   return (
     <div className="space-y-6">
@@ -696,13 +728,16 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
               searchProducts={searchProductOptions}
             />
             <ServiceLivePreview
-              name={form.name}
-              heading={form.mainHeading}
-              shortDescription={form.shortDescription}
-              image={imagePreviews.mainImage || form.mainImage || form.image}
-              mobileImage={imagePreviews.mobileImage || form.mobileImage}
-              imageAlt={form.imageAlt}
-              sections={form.sections}
+              service={livePreviewService}
+              settings={sharedSettings}
+              projects={projects.map((project) => ({
+                slug: project.slug,
+                title: project.title,
+                application: project.application,
+                image: project.images?.[0],
+              }))}
+              products={products}
+              otherServices={services.filter((service) => service.slug !== livePreviewService.slug && service.slug !== editing?.slug)}
             />
             </div>
 

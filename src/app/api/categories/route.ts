@@ -7,7 +7,10 @@ import { requireAdmin } from '@/lib/adminAuth';
 
 export async function GET() {
   try {
-    return NextResponse.json({ success: true, data: await listCatalogCategories() });
+    return NextResponse.json(
+      { success: true, data: await listCatalogCategories() },
+      { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } },
+    );
   } catch (error) {
     console.error('Error fetching categories:', error);
     return NextResponse.json(

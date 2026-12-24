@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import dbConnect from '@/lib/db';
 import ServiceSettings from '@/models/ServiceSettings';
 import { requireAdmin } from '@/lib/adminAuth';
@@ -63,6 +63,7 @@ export async function PUT(request: Request) {
       { $set: { standards, whyChooseUs, icons } },
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
     ).lean();
+    revalidateTag('cms-service-settings', { expire: 0 });
     revalidatePath('/services', 'layout');
     revalidatePath('/admin/services', 'layout');
     return NextResponse.json({ success: true, data: saved });

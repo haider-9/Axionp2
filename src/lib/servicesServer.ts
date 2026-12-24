@@ -1,4 +1,5 @@
 import dbConnect from '@/lib/db';
+import { unstable_cache } from 'next/cache';
 import ServiceModel from '@/models/Service';
 import ProjectModel from '@/models/Project';
 import ProductModel from '@/models/Products';
@@ -57,6 +58,60 @@ type ServiceDoc = {
   faqs?: { question: string; answer: string }[];
   relatedProjects?: string[];
 };
+
+const readServiceDocuments = unstable_cache(async (): Promise<ServiceDoc[]> => {
+  await dbConnect();
+  const docs = await ServiceModel.find({})
+    .sort({ menuOrder: 1, order: 1, createdAt: 1 })
+    .lean<ServiceDoc[]>();
+  return JSON.parse(JSON.stringify(docs)) as ServiceDoc[];
+}, ['cms-service-documents'], { revalidate: 60, tags: ['cms-services'] });
+
+const readRelatedProjects = unstable_cache(async (slugs: string[]): Promise<RelatedServiceProject[]> => {
+  await dbConnect();
+  const docs = await ProjectModel.find(
+    { slug: { $in: slugs } },
+    { slug: 1, title: 1, overview: 1, images: { $slice: 1 }, application: 1, location: 1, _id: 0 },
+  ).lean<{ slug: string; title: string; overview?: string; images?: string[]; application?: string; location?: string }[]>();
+  return slugs
+    .map((slug) => docs.find((project) => project.slug === slug))
+    .flatMap((project) => project ? [{
+      slug: project.slug,
+      title: project.title,
+      overview: project.overview,
+      image: project.images?.[0],
+      application: project.application,
+      location: project.location,
+    }] : []);
+}, ['cms-service-related-projects'], { revalidate: 60 });
+
+const readRelatedProducts = unstable_cache(async (slugs: string[]): Promise<RelatedServiceProduct[]> => {
+  await dbConnect();
+  const docs = await ProductModel.find(
+    { slug: { $in: slugs } },
+    { slug: 1, name: 1, images: { $slice: 1 }, price: 1, variants: 1, rating: 1, numReviews: 1, _id: 0 },
+  ).lean<{
+    slug: string;
+    name: string;
+    images?: string[];
+    price?: number;
+    variants?: Parameters<typeof getProductCardPriceRange>[1];
+    rating?: number;
+    numReviews?: number;
+  }[]>();
+  return slugs.flatMap((slug) => {
+    const product = docs.find((item) => item.slug === slug);
+    return product ? [{
+      slug,
+      name: product.name,
+      image: product.images?.[0],
+      price: product.price,
+      priceRange: getProductCardPriceRange(product.price ?? 0, product.variants),
+      rating: product.rating,
+      numReviews: product.numReviews,
+    }] : [];
+  });
+}, ['cms-service-related-products'], { revalidate: 60 });
 
 function cleanList(values: unknown): string[] {
   if (!Array.isArray(values)) return [];
@@ -139,10 +194,7 @@ export function normalizeService(doc: ServiceDoc): ServiceItem {
  */
 export async function getAllServices(): Promise<ServiceItem[]> {
   try {
-    await dbConnect();
-    const docs = await ServiceModel.find({})
-      .sort({ menuOrder: 1, order: 1, createdAt: 1 })
-      .lean<ServiceDoc[]>();
+    const docs = await readServiceDocuments();
     const savedServices = docs.map(normalizeService).filter((service) => service.slug && service.name);
     const savedSlugs = new Set(savedServices.map((service) => service.slug));
     const renamedDefaultSlugs = new Set(savedServices.flatMap((service) => service.oldSlugs || []));
@@ -180,25 +232,7 @@ export async function getRelatedProjectsBySlugs(slugs: string[]): Promise<Relate
   const unique = slugs.filter(Boolean).slice(0, 3);
   if (unique.length === 0) return [];
   try {
-    await dbConnect();
-    const docs = await ProjectModel.find(
-      { slug: { $in: unique } },
-      { slug: 1, title: 1, overview: 1, images: { $slice: 1 }, application: 1, location: 1, _id: 0 },
-    ).lean<{ slug: string; title: string; overview?: string; images?: string[]; application?: string; location?: string }[]>();
-    return unique
-      .map((slug) => docs.find((project) => project.slug === slug))
-      .flatMap((project) =>
-        project
-          ? [{
-              slug: project.slug,
-              title: project.title,
-              overview: project.overview,
-              image: project.images?.[0],
-              application: project.application,
-              location: project.location,
-            }]
-          : [],
-      );
+    return await readRelatedProjects(unique);
   } catch (error) {
     console.error('[services] Failed to resolve related projects:', error);
     return [];
@@ -209,33 +243,7 @@ export async function getRelatedProductsBySlugs(slugs: string[]): Promise<Relate
   const unique = [...new Set(slugs.filter(Boolean))].slice(0, 12);
   if (!unique.length) return [];
   try {
-    await dbConnect();
-    const docs = await ProductModel.find(
-      { slug: { $in: unique } },
-      { slug: 1, name: 1, images: { $slice: 1 }, price: 1, variants: 1, rating: 1, numReviews: 1, _id: 0 },
-    ).lean<{
-      slug: string;
-      name: string;
-      images?: string[];
-      price?: number;
-      variants?: Parameters<typeof getProductCardPriceRange>[1];
-      rating?: number;
-      numReviews?: number;
-    }[]>();
-    return unique.flatMap((slug) => {
-      const product = docs.find((item) => item.slug === slug);
-      return product
-        ? [{
-            slug,
-            name: product.name,
-            image: product.images?.[0],
-            price: product.price,
-            priceRange: getProductCardPriceRange(product.price ?? 0, product.variants),
-            rating: product.rating,
-            numReviews: product.numReviews,
-          }]
-        : [];
-    });
+    return await readRelatedProducts(unique);
   } catch (error) {
     console.error('[services] Failed to resolve related products:', error);
     return [];
