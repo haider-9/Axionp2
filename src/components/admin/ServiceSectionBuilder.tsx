@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -93,6 +93,7 @@ export default function ServiceSectionBuilder({
   onWhyOverrideChange,
   projects,
   products,
+  searchProducts,
 }: {
   sections: ServiceSection[];
   onChange: (sections: ServiceSection[]) => void;
@@ -104,6 +105,7 @@ export default function ServiceSectionBuilder({
   onWhyOverrideChange: (items: { title: string; text: string }[] | null) => void;
   projects: { slug: string; title: string; application?: string }[];
   products: { slug: string; name: string }[];
+  searchProducts: (query: string) => Promise<{ value: string; label: string }[]>;
 }) {
   const [newSectionType, setNewSectionType] = useState('');
   const [expandedSections, setExpandedSections] = useState<Set<string>>(() => new Set(['default-hero-0', 'default-description-1']));
@@ -268,7 +270,7 @@ export default function ServiceSectionBuilder({
             </div>
           )}
           {section.type === 'projects' && <Picker label="Completed projects" options={projects.map((project) => ({ value: project.slug, label: project.title, detail: project.application }))} selected={section.data.selectedSlugs ?? []} onChange={(selectedSlugs) => updateData(index, { selectedSlugs })} />}
-          {section.type === 'relatedProducts' && <Picker label="Related products" options={products.map((product) => ({ value: product.slug, label: product.name }))} selected={section.data.selectedSlugs ?? []} onChange={(selectedSlugs) => updateData(index, { selectedSlugs })} />}
+          {section.type === 'relatedProducts' && <Picker label="Related products" options={products.map((product) => ({ value: product.slug, label: product.name }))} selected={section.data.selectedSlugs ?? []} onChange={(selectedSlugs) => updateData(index, { selectedSlugs })} onSearch={searchProducts} />}
           {section.type === 'faqs' && <PairEditor label="Questions and answers" value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />}
           {section.type === 'cta' && (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -320,25 +322,104 @@ function SharedOverrideEditor({ title, inherited, value, onChange, hint }: {
   );
 }
 
-function Picker({ label, options, selected, onChange }: {
+function Picker({ label, options, selected, onChange, onSearch }: {
   label: string;
   options: { value: string; label: string; detail?: string }[];
   selected: string[];
   onChange: (values: string[]) => void;
+  onSearch?: (query: string) => Promise<{ value: string; label: string; detail?: string }[]>;
 }) {
+  const [query, setQuery] = useState('');
+  const [remoteOptions, setRemoteOptions] = useState<{ value: string; label: string; detail?: string }[]>([]);
+  const [searching, setSearching] = useState(false);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchSequence = useRef(0);
+
+  useEffect(() => () => {
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+  }, []);
+
+  const search = (value: string) => {
+    setQuery(value);
+    setRemoteOptions([]);
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+    const sequence = ++searchSequence.current;
+    const trimmed = value.trim();
+    if (!onSearch || trimmed.length < 2) {
+      setSearching(false);
+      return;
+    }
+
+    setSearching(true);
+    searchTimer.current = setTimeout(async () => {
+      try {
+        const results = await onSearch(trimmed);
+        if (sequence === searchSequence.current) setRemoteOptions(results);
+      } catch {
+        if (sequence === searchSequence.current) setRemoteOptions([]);
+      } finally {
+        if (sequence === searchSequence.current) setSearching(false);
+      }
+    }, 250);
+  };
+
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const localMatches = options.filter((option) => {
+    const text = `${option.label} ${option.detail || ''}`.toLowerCase();
+    return tokens.every((token) => text.includes(token));
+  });
+  const optionMap = new Map([...options, ...remoteOptions].map((option) => [option.value, option]));
+  const selectedOptions = selected.map((value) => optionMap.get(value) || { value, label: value });
+  const resultOptions = new Map(
+    [...(tokens.length && onSearch ? remoteOptions : []), ...localMatches].map((option) => [option.value, option]),
+  );
+  const availableOptions = [...resultOptions.values()].filter((option) => !selected.includes(option.value));
+
+  const renderOption = (option: { value: string; label: string; detail?: string }, checked: boolean) => (
+    <label key={option.value} className="flex min-w-0 items-start gap-2 text-sm">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(
+          event.target.checked
+            ? [...selected, option.value]
+            : selected.filter((item) => item !== option.value),
+        )}
+      />
+      <span className="min-w-0">
+        <span className="block truncate font-medium">{option.label}</span>
+        {option.detail && <span className="block truncate text-xs text-muted-foreground">{option.detail}</span>}
+      </span>
+    </label>
+  );
+
   return (
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium">{label}</legend>
-      {options.length === 0 ? <p className="text-sm text-muted-foreground">Nothing available yet.</p> : (
-        <div className="grid max-h-60 gap-2 overflow-y-auto rounded-md border p-3 sm:grid-cols-2">
-          {options.map((option) => (
-            <label key={option.value} className="flex min-w-0 items-start gap-2 text-sm">
-              <input type="checkbox" checked={selected.includes(option.value)} onChange={(event) => onChange(event.target.checked ? [...selected, option.value] : selected.filter((item) => item !== option.value))} />
-              <span className="min-w-0"><span className="block truncate font-medium">{option.label}</span>{option.detail && <span className="block truncate text-xs text-muted-foreground">{option.detail}</span>}</span>
-            </label>
-          ))}
+      <Input
+        type="search"
+        value={query}
+        onChange={(event) => search(event.target.value)}
+        placeholder={`Search ${label.toLowerCase()}...`}
+        aria-label={`Search ${label.toLowerCase()}`}
+      />
+      {selectedOptions.length > 0 && (
+        <div className="space-y-2 rounded-md border p-3">
+          <p className="text-xs font-medium text-muted-foreground">Selected ({selectedOptions.length})</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {selectedOptions.map((option) => renderOption(option, true))}
+          </div>
         </div>
       )}
+      <div className="grid max-h-60 gap-2 overflow-y-auto rounded-md border p-3 sm:grid-cols-2">
+        {availableOptions.map((option) => renderOption(option, false))}
+        {searching && <p className="text-sm text-muted-foreground">Searching products…</p>}
+        {!searching && availableOptions.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            {options.length === 0 ? 'Nothing available yet.' : 'No matching options.'}
+          </p>
+        )}
+      </div>
     </fieldset>
   );
 }

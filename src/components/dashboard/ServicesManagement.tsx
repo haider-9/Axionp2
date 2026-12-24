@@ -266,6 +266,16 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     }
   };
 
+  const searchProductOptions = async (query: string) => {
+    const params = new URLSearchParams({ view: 'card', limit: '48', q: query });
+    const response = await fetch(`/api/products?${params.toString()}`);
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || 'Could not search products');
+    }
+    return (result.data || []).map((product: ProductOption) => ({ value: product.slug, label: product.name }));
+  };
+
   useEffect(() => {
     void fetchData();
   }, []);
@@ -673,6 +683,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
               onWhyOverrideChange={(value) => setField('whyChooseUsOverride', value)}
               projects={projects}
               products={products}
+              searchProducts={searchProductOptions}
             />
             <ServiceLivePreview
               name={form.name}

@@ -33,7 +33,7 @@ const iconMap = {
 
 function SectionHeading({ section, service }: { section: ServiceSection; service: ServiceItem }) {
   return (
-    <h2 className="text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl">
+    <h2 className="text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">
       {section.heading || `${service.name} ${section.type}`}
     </h2>
   );
@@ -205,7 +205,7 @@ export default function ServiceSectionsRenderer({
           return (
             <section key={section.id} className="catalog-container py-14 sm:py-16">
               <SectionHeading section={section} service={service} />
-              <div className="mt-5 max-w-4xl whitespace-pre-wrap text-base leading-relaxed text-slate-600">
+              <div className="mt-5 max-w-4xl whitespace-pre-wrap text-base leading-relaxed text-neutral-600">
                 {data.text || service.description}
               </div>
             </section>
@@ -223,8 +223,8 @@ export default function ServiceSectionsRenderer({
                       className="rounded-lg border bg-white p-5"
                     >
                       <SharedIcon name={item.icon} settings={settings} />
-                      <h3 className="mt-3 font-semibold text-brand-ink">{item.title}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.text}</p>
+                      <h3 className="mt-3 font-semibold text-neutral-900">{item.title}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-neutral-600">{item.text}</p>
                     </article>
                   ))}
                 </div>
@@ -240,7 +240,7 @@ export default function ServiceSectionsRenderer({
               <div className="mb-8">
                 <SectionHeading section={section} service={service} />
                 {data.intro && (
-                  <p className="mt-2 text-base leading-relaxed text-slate-600">{data.intro}</p>
+                  <p className="mt-2 text-base leading-relaxed text-neutral-600">{data.intro}</p>
                 )}
               </div>
               <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-11">
@@ -260,10 +260,10 @@ export default function ServiceSectionsRenderer({
                     ? guideItems.map((item, index) => (
                         <article key={`${section.id}-${index}`} className="py-4">
                           {item.title && (
-                            <h3 className="font-semibold text-brand-ink">{item.title}</h3>
+                            <h3 className="font-semibold text-neutral-900">{item.title}</h3>
                           )}
                           {item.text && (
-                            <p className="mt-1.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+                            <p className="mt-1.5 text-sm leading-relaxed text-neutral-600 sm:text-base">
                               {item.text}
                             </p>
                           )}
@@ -272,7 +272,7 @@ export default function ServiceSectionsRenderer({
                     : guidePoints.map((point, index) => (
                         <p
                           key={`${section.id}-${index}`}
-                          className="py-4 text-sm leading-relaxed text-slate-700 sm:text-base"
+                          className="py-4 text-sm leading-relaxed text-neutral-700 sm:text-base"
                         >
                           {point}
                         </p>
@@ -290,7 +290,7 @@ export default function ServiceSectionsRenderer({
               <div className="catalog-container py-14 sm:py-16">
                 <SectionHeading section={section} service={service} />
                 {data.intro && (
-                  <p className="mt-4 max-w-3xl text-base leading-relaxed text-slate-700">
+                  <p className="mt-4 max-w-3xl text-base leading-relaxed text-neutral-700">
                     {data.intro}
                   </p>
                 )}
@@ -300,16 +300,16 @@ export default function ServiceSectionsRenderer({
                       key={`${section.id}-${index}`}
                       className="h-full rounded-lg border-t-4 border-brand bg-white p-5 sm:p-6"
                     >
-                      <p className="text-2xl font-bold leading-none tabular-nums text-brand-ink">
+                      <p className="text-2xl font-bold leading-none tabular-nums text-neutral-900">
                         {index + 1}
                       </p>
                       {item.title && (
-                        <h3 className="mt-4 font-semibold leading-snug text-brand-ink">
+                        <h3 className="mt-4 font-semibold leading-snug text-neutral-900">
                           {item.title}
                         </h3>
                       )}
                       {item.text && (
-                        <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
+                        <p className="mt-2 text-sm leading-relaxed text-neutral-600 sm:text-base">
                           {item.text}
                         </p>
                       )}
@@ -330,7 +330,7 @@ export default function ServiceSectionsRenderer({
                     {(data.points || []).filter(Boolean).map((point, index) => (
                       <li
                         key={`${section.id}-${index}`}
-                        className="flex gap-3 text-sm leading-relaxed text-slate-700"
+                        className="flex gap-3 text-sm leading-relaxed text-neutral-700"
                       >
                         <Check className="mt-1 size-4 shrink-0 text-brand" />
                         {point}
@@ -359,7 +359,7 @@ export default function ServiceSectionsRenderer({
           return (
             <section key={section.id} className="catalog-container py-16 sm:py-20">
               <div className="mx-auto max-w-5xl">
-                <h2 className="mb-8 text-center text-2xl font-semibold tracking-tight text-brand-ink sm:mb-10 sm:text-3xl">
+                <h2 className="mb-8 text-center text-2xl font-semibold tracking-tight text-neutral-900 sm:mb-10 sm:text-3xl">
                   {section.heading || `${service.name} Specifications`}
                 </h2>
                 <dl className="border border-slate-200">
@@ -370,8 +370,8 @@ export default function ServiceSectionsRenderer({
                         index % 2 === 0 ? 'bg-slate-100' : 'bg-white'
                       }`}
                     >
-                      <dt className="font-semibold text-brand-ink">{row.label}</dt>
-                      <dd className="leading-relaxed text-slate-600">{row.value}</dd>
+                      <dt className="font-semibold text-neutral-900">{row.label}</dt>
+                      <dd className="leading-relaxed text-neutral-600">{row.value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -386,8 +386,8 @@ export default function ServiceSectionsRenderer({
               <div className="mt-7 grid gap-4 sm:grid-cols-2">
                 {whyChooseUs.map((item, index) => (
                   <article key={`${item.title}-${index}`} className="border-l-2 border-brand pl-4">
-                    <h3 className="font-semibold text-brand-ink">{item.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{item.text}</p>
+                    <h3 className="font-semibold text-neutral-900">{item.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-neutral-600">{item.text}</p>
                   </article>
                 ))}
               </div>
@@ -416,7 +416,7 @@ export default function ServiceSectionsRenderer({
           if (!photos.length) return null;
           return (
             <section key={section.id} className="catalog-container py-16 sm:py-20">
-              <h2 className="text-center text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl">
+              <h2 className="text-center text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">
                 {section.heading || `${service.name} ${section.type}`}
               </h2>
               <div className="mt-8 grid grid-cols-1 justify-start gap-x-6 gap-y-8 sm:mt-10 sm:grid-cols-2 lg:grid-cols-4">
@@ -432,7 +432,7 @@ export default function ServiceSectionsRenderer({
                       />
                     </div>
                     {photo.caption && (
-                      <figcaption className="mt-3 text-base font-semibold text-brand-ink">
+                      <figcaption className="mt-3 text-base font-semibold text-neutral-900">
                         {photo.caption}
                       </figcaption>
                     )}
@@ -470,7 +470,7 @@ export default function ServiceSectionsRenderer({
                     </div>
                     <div className="p-4">
                       <h3 className="font-semibold">{project.title}</h3>
-                      <p className="mt-1 text-sm text-slate-500">
+                      <p className="mt-1 text-sm text-neutral-600">
                         {project.application || project.location}
                       </p>
                     </div>
@@ -527,7 +527,7 @@ export default function ServiceSectionsRenderer({
                   <SectionHeading section={section} service={service} />
                   <p className="mt-2 max-w-2xl text-sm ">{data.text}</p>
                 </div>
-                <Button asChild className="shrink-0 bg-white text-brand-ink hover:bg-slate-100">
+                <Button asChild className="shrink-0 bg-white text-neutral-900 hover:bg-slate-100">
                   <Link
                     href={ctaHref}
                     target={number ? '_blank' : undefined}
@@ -546,7 +546,7 @@ export default function ServiceSectionsRenderer({
               <div className="grid items-center gap-8 lg:grid-cols-2">
                 <div>
                   <SectionHeading section={section} service={service} />
-                  <p className="mt-4 whitespace-pre-wrap leading-relaxed text-slate-600">
+                  <p className="mt-4 whitespace-pre-wrap leading-relaxed text-neutral-600">
                     {data.text}
                   </p>
                 </div>

@@ -558,11 +558,11 @@ export default function ServicesPage() {
         <div className="mx-auto max-w-2xl text-center">
           <h2
             id="services-heading"
-            className="text-3xl font-semibold tracking-tight text-brand-ink sm:text-4xl"
+            className="text-3xl font-semibold tracking-tight text-neutral-900 sm:text-4xl"
           >
             Our Services
           </h2>
-          <p className="mt-3 text-base text-slate-600">
+          <p className="mt-3 text-base text-neutral-600">
             Select a service to see scope, process, and where it works best.
           </p>
         </div>
@@ -594,10 +594,10 @@ export default function ServicesPage() {
                   />
                 </div>
                 <div className="flex flex-1 flex-col p-4 sm:p-5">
-                  <h3 className="text-base font-semibold leading-snug text-brand-ink">
+                  <h3 className="text-base font-semibold leading-snug text-neutral-900">
                     {service.mainHeading || service.name}
                   </h3>
-                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-neutral-600">
                     {service.shortDescription}
                   </p>
                 </div>
@@ -610,7 +610,7 @@ export default function ServicesPage() {
               onClick={() => scrollToSlide(activeSlide - 1)}
               disabled={activeSlide === 0}
               aria-label="Previous service"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-neutral-700 transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
@@ -634,12 +634,12 @@ export default function ServicesPage() {
               onClick={() => scrollToSlide(activeSlide + 1)}
               disabled={activeSlide === serviceList.length - 1}
               aria-label="Next service"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-neutral-700 transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronRight className="h-4 w-4" aria-hidden />
             </button>
           </div>
-          <p className="mt-2 text-center text-xs text-slate-500">Swipe to explore services</p>
+          <p className="mt-2 text-center text-xs text-neutral-500">Swipe to explore services</p>
         </div>
 
         <div className="mx-auto mt-10 hidden max-w-6xl gap-5 md:grid md:grid-cols-2 lg:grid-cols-3">
@@ -659,10 +659,10 @@ export default function ServicesPage() {
                 />
               </div>
               <div className="flex flex-1 flex-col p-4 sm:p-5">
-                <h3 className="text-base font-semibold leading-snug text-brand-ink">
+                <h3 className="text-base font-semibold leading-snug text-neutral-900">
                   {service.mainHeading || service.name}
                 </h3>
-                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-neutral-600">
                   {service.shortDescription}
                 </p>
               </div>
@@ -676,7 +676,7 @@ export default function ServicesPage() {
               type="button"
               onClick={() => setShowAllServices((v) => !v)}
               aria-expanded={showAllServices}
-              className="inline-flex h-11 items-center justify-center rounded-md border border-slate-300 bg-white px-6 text-sm font-medium text-slate-900 transition-colors hover:border-brand hover:bg-brand-tint hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="inline-flex h-11 items-center justify-center rounded-md border border-slate-300 bg-white px-6 text-sm font-medium text-neutral-900 transition-colors hover:border-brand hover:bg-brand-tint hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               {showAllServices ? 'Show Less' : 'Show More'}
             </button>
@@ -716,11 +716,11 @@ export default function ServicesPage() {
           <div className="mx-auto max-w-2xl text-center">
             <h2
               id="why-axion-heading"
-              className="text-3xl font-semibold tracking-tight text-brand-ink sm:text-4xl"
+              className="text-3xl font-semibold tracking-tight text-neutral-900 sm:text-4xl"
             >
               One team from drawing to switch-on.
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-slate-600">
+            <p className="mt-3 text-base leading-relaxed text-neutral-600">
               Over 10 years of combined experience and 500+ completed installations, including
               President House, Islamabad.
             </p>
@@ -739,8 +739,8 @@ export default function ServicesPage() {
             <dl className="divide-y divide-brand-soft border-y border-brand-soft lg:mt-2">
               {whyPoints.map((point) => (
                 <div key={point.title} className="grid gap-2 py-6 sm:grid-cols-[210px_1fr] sm:gap-8">
-                  <dt className="text-base font-semibold text-brand-ink">{point.title}</dt>
-                  <dd className="text-sm leading-relaxed text-slate-600 sm:text-base">
+                  <dt className="text-base font-semibold text-neutral-900">{point.title}</dt>
+                  <dd className="text-sm leading-relaxed text-neutral-600 sm:text-base">
                     {point.description}
                   </dd>
                 </div>
@@ -806,7 +806,7 @@ export default function ServicesPage() {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-6 inline-flex h-10 w-fit items-center gap-2 rounded-md border border-white/30 px-4 text-sm font-medium text-white transition-colors hover:bg-white hover:text-brand-ink"
+                  className="mt-6 inline-flex h-10 w-fit items-center gap-2 rounded-md border border-white/30 px-4 text-sm font-medium text-white transition-colors hover:bg-white hover:text-neutral-900"
                 >
                   Ask on WhatsApp
                   <ArrowUpRight className="h-4 w-4" aria-hidden />
@@ -815,8 +815,8 @@ export default function ServicesPage() {
 
               <div className="flex flex-col justify-between rounded-lg bg-white p-6 text-slate-900">
                 <div>
-                  <h3 className="text-lg font-semibold text-brand-ink">Full project quote</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                  <h3 className="text-lg font-semibold text-neutral-900">Full project quote</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-600">
                     Four brief steps covering project type, scope, stage, and city — sent straight
                     to our team.
                   </p>
@@ -843,7 +843,7 @@ export default function ServicesPage() {
               <aside className="flex flex-col justify-between border-b border-slate-200 bg-slate-50 p-6 lg:border-b-0 lg:border-r lg:p-7">
                 <div>
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500">
                       Quotation brief
                     </p>
                     <button
@@ -852,7 +852,7 @@ export default function ServicesPage() {
                         setWizardOpen(false);
                         resetWizard();
                       }}
-                      className="text-xs font-medium text-slate-500 hover:text-slate-900 lg:hidden"
+                      className="text-xs font-medium text-neutral-500 hover:text-neutral-900 lg:hidden"
                     >
                       Close
                     </button>
@@ -872,9 +872,9 @@ export default function ServicesPage() {
                             className={cn(
                               'flex w-full items-center gap-3 rounded-[4px] px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
                               isActive
-                                ? 'bg-brand-tint font-semibold text-brand-ink'
+                                ? 'bg-brand-tint font-semibold text-neutral-900'
                                 : isComplete
-                                  ? 'font-medium text-slate-700 hover:bg-slate-100'
+                                  ? 'font-medium text-neutral-700 hover:bg-slate-100'
                                   : 'cursor-default text-slate-400',
                             )}
                           >
@@ -905,11 +905,11 @@ export default function ServicesPage() {
 
                 </div>
 
-                <div className="mt-8 hidden border-t border-slate-200 pt-5 text-xs text-slate-500 lg:block">
+                <div className="mt-8 hidden border-t border-slate-200 pt-5 text-xs text-neutral-500 lg:block">
                   <p>Prefer to talk directly?</p>
                   <a
                     href="tel:+923174411140"
-                    className="mt-1 inline-block font-semibold text-brand-ink hover:text-brand"
+                    className="mt-1 inline-block font-semibold text-neutral-900 hover:text-brand"
                   >
                     +92 317 4411140
                   </a>
@@ -928,7 +928,7 @@ export default function ServicesPage() {
                       setWizardOpen(false);
                       resetWizard();
                     }}
-                    className="hidden text-sm font-medium text-slate-500 transition-colors hover:text-slate-900 lg:inline-block"
+                    className="hidden text-sm font-medium text-neutral-500 transition-colors hover:text-neutral-900 lg:inline-block"
                   >
                     Close
                   </button>
@@ -938,10 +938,10 @@ export default function ServicesPage() {
                 <div className="min-h-[340px] flex-1 px-6 py-6 sm:px-8 sm:py-7">
                 {step === 1 && (
                   <div>
-                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                    <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
                       Project type
                     </h3>
-                    <p className="mt-1.5 text-sm text-slate-600">
+                    <p className="mt-1.5 text-sm text-neutral-600">
                       Select the category that best describes your property or site.
                     </p>
                     <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -985,10 +985,10 @@ export default function ServicesPage() {
 
                 {step === 2 && (
                   <div>
-                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                    <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
                       Required scope
                     </h3>
-                    <p className="mt-1.5 text-sm text-slate-600">
+                    <p className="mt-1.5 text-sm text-neutral-600">
                       Select all services that apply to your project.
                     </p>
                     <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -1021,10 +1021,10 @@ export default function ServicesPage() {
 
                 {step === 3 && (
                   <div>
-                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                    <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
                       Current stage
                     </h3>
-                    <p className="mt-1.5 text-sm text-slate-600">
+                    <p className="mt-1.5 text-sm text-neutral-600">
                       Helps our team advise on wiring access, timelines, and site visits.
                     </p>
                     <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -1059,10 +1059,10 @@ export default function ServicesPage() {
 
                 {step === 4 && (
                   <div>
-                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                    <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
                       Contact & location
                     </h3>
-                    <p className="mt-1.5 text-sm text-slate-600">
+                    <p className="mt-1.5 text-sm text-neutral-600">
                       We will use these details to prepare and follow up on your quotation.
                     </p>
                     <div className="mt-6 grid max-w-2xl gap-5 sm:grid-cols-2">
@@ -1098,7 +1098,7 @@ export default function ServicesPage() {
                           htmlFor="quote-city"
                           className="block text-sm font-medium text-slate-800"
                         >
-                          City <span className="font-normal text-slate-500">(optional)</span>
+                          City <span className="font-normal text-neutral-500">(optional)</span>
                         </label>
                         <Select
                           value={city}
@@ -1143,12 +1143,12 @@ export default function ServicesPage() {
 
                 {step === 5 && (
                   <div>
-                    <h3 className="text-xl font-semibold tracking-tight text-brand-ink sm:text-2xl">
+                    <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
                       {submitStatus === 'success'
                         ? 'Quotation request sent'
                         : 'Review quotation request'}
                     </h3>
-                    <p className="mt-1.5 text-sm text-slate-600">
+                    <p className="mt-1.5 text-sm text-neutral-600">
                       {submitStatus === 'success'
                         ? submitMessage
                         : 'Confirm your details below, then send your request to our sales team.'}
@@ -1174,7 +1174,7 @@ export default function ServicesPage() {
                             key={row.label}
                             className="flex flex-col gap-1 px-5 py-3.5 sm:grid sm:grid-cols-[160px_1fr_auto] sm:items-center sm:gap-4"
                           >
-                            <dt className="text-sm font-medium text-slate-500">{row.label}</dt>
+                            <dt className="text-sm font-medium text-neutral-500">{row.label}</dt>
                             <dd className="text-sm font-medium text-slate-900">{row.value}</dd>
                             {submitStatus !== 'success' && (
                               <button
@@ -1230,7 +1230,7 @@ export default function ServicesPage() {
                     type="button"
                     onClick={goBack}
                     className={cn(
-                      'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                      'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-neutral-700 transition-colors hover:bg-slate-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
                       step === 1 && 'invisible',
                     )}
                   >
@@ -1256,7 +1256,7 @@ export default function ServicesPage() {
                         resetWizard();
                         setWizardOpen(false);
                       }}
-                      className="text-sm font-medium text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline"
+                      className="text-sm font-medium text-neutral-600 underline-offset-4 hover:text-neutral-900 hover:underline"
                     >
                       Start over
                     </button>

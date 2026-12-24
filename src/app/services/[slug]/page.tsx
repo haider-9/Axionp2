@@ -259,7 +259,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
         )}
         <div className={isFacadeHero ? 'catalog-container relative w-full py-16 sm:py-20' : 'catalog-container py-8 sm:py-12'}>
           {!isFacadeHero && <nav aria-label="Breadcrumb" className="mb-8">
-            <ol className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+            <ol className="flex flex-wrap items-center gap-2 text-sm text-neutral-500">
               <li>
                 <Link href="/" className="transition-colors hover:text-brand">
                   Home
@@ -276,7 +276,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
               <li aria-hidden className="text-slate-300">
                 /
               </li>
-              <li aria-current="page" className="font-medium text-brand-ink">
+              <li aria-current="page" className="font-medium text-neutral-900">
                 {service.name}
               </li>
             </ol>
@@ -287,12 +287,12 @@ export default async function ServiceDetailPage({ params }: PageProps) {
               {isFacadeHero && <p className="mb-8 text-sm font-bold uppercase tracking-[0.12em] text-white sm:text-base">{service.name}</p>}
               <h1 className={isFacadeHero
                 ? 'max-w-[42rem] text-5xl font-bold leading-[1.05] text-white sm:text-6xl lg:text-7xl'
-                : 'text-4xl font-semibold leading-[1.06] tracking-tight text-brand-ink sm:text-5xl'}>
+                : 'text-4xl font-semibold leading-[1.06] tracking-tight text-neutral-900 sm:text-5xl'}>
                 {service.mainHeading || service.name}
               </h1>
               <p className={isFacadeHero
                 ? 'mt-8 max-w-2xl text-lg leading-relaxed text-slate-100 sm:text-xl'
-                : 'mt-5 max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg'}>
+                : 'mt-5 max-w-lg text-base leading-relaxed text-neutral-600 sm:text-lg'}>
                 {service.shortDescription}
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -316,7 +316,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                   asChild
                   variant="outline"
                   size="lg"
-                  className="h-11 border-slate-300 bg-white px-6 text-slate-900 hover:border-brand hover:bg-brand-tint hover:text-brand-ink"
+                  className="h-11 border-slate-300 bg-white px-6 text-neutral-900 hover:border-brand hover:bg-brand-tint hover:text-neutral-900"
                 >
                   <Link href="/contact">Contact us</Link>
                 </Button>}
@@ -342,18 +342,18 @@ export default async function ServiceDetailPage({ params }: PageProps) {
       <section className="catalog-container py-16 sm:py-20">
         <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:gap-16">
           <div>
-            <h2 className="text-3xl font-semibold tracking-tight text-brand-ink sm:text-4xl">
+              <h2 className="text-3xl font-semibold tracking-tight text-neutral-900 sm:text-4xl">
               What this service includes
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg">
+            <p className="mt-5 text-base leading-relaxed text-neutral-600 sm:text-lg">
               {service.description}
             </p>
 
             <div className="mt-10 border-t border-slate-200 pt-6">
-              <h3 className="text-lg font-semibold text-brand-ink">What’s Included</h3>
+              <h3 className="text-lg font-semibold text-neutral-900">What’s Included</h3>
               <ul className="mt-4 space-y-3">
                 {whatsIncluded.map((item) => (
-                  <li key={item} className="flex items-start gap-3 text-sm leading-relaxed text-slate-700 sm:text-base">
+                  <li key={item} className="flex items-start gap-3 text-sm leading-relaxed text-neutral-700 sm:text-base">
                     <Check className="mt-1 h-4 w-4 shrink-0 text-brand" aria-hidden />
                     <span>{item}</span>
                   </li>
@@ -362,14 +362,14 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             </div>
 
             <div className="mt-10 border-t border-slate-200 pt-6">
-              <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">
+              <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-neutral-600">
                 Target spaces
               </h3>
               <ul className="mt-4 flex flex-wrap gap-2">
                 {targetSpaces.map((item) => (
                   <li
                     key={item}
-                    className="rounded-sm border border-brand-soft bg-brand-tint/60 px-3 py-1.5 text-sm text-brand-ink"
+                    className="rounded-sm border border-brand-soft bg-brand-tint/60 px-3 py-1.5 text-sm text-neutral-900"
                   >
                     {item}
                   </li>
@@ -379,18 +379,18 @@ export default async function ServiceDetailPage({ params }: PageProps) {
           </div>
 
           <div className="rounded-lg border border-brand-soft bg-brand-tint/40 p-6 sm:p-8">
-            <h3 className="text-lg font-semibold text-brand-ink">Deliverables</h3>
+            <h3 className="text-lg font-semibold text-neutral-900">Deliverables</h3>
             <ul className="mt-5 divide-y divide-brand-soft">
               {deliverables.map((highlight) => (
                 <li key={highlight} className="flex items-start gap-3 py-3.5 first:pt-0 last:pb-0">
                   <Check className="mt-1 h-4 w-4 shrink-0 text-brand" aria-hidden />
-                  <span className="text-sm leading-relaxed text-slate-700 sm:text-base">
+                  <span className="text-sm leading-relaxed text-neutral-700 sm:text-base">
                     {highlight}
                   </span>
                 </li>
               ))}
             </ul>
-            <p className="mt-6 border-t border-brand-soft pt-5 text-sm text-slate-600">
+            <p className="mt-6 border-t border-brand-soft pt-5 text-sm text-neutral-600">
               Questions about scope?{' '}
               <Link
                 href="/contact"
@@ -413,7 +413,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
           <div className="max-w-2xl">
             <h2
               id="service-process"
-              className="text-3xl font-semibold tracking-tight text-brand-ink sm:text-4xl"
+              className="text-3xl font-semibold tracking-tight text-neutral-900 sm:text-4xl"
             >
               How it works
             </h2>
@@ -422,8 +422,8 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             {processSteps.map((step, index) => (
               <div key={step.title} className="border-t-2 border-brand pt-5">
                 <p className="text-sm font-semibold tabular-nums text-brand">0{index + 1}</p>
-                <h3 className="mt-3 text-lg font-semibold text-brand-ink">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600 sm:text-base">
+                <h3 className="mt-3 text-lg font-semibold text-neutral-900">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-neutral-600 sm:text-base">
                   {step.description}
                 </p>
               </div>
@@ -436,12 +436,12 @@ export default async function ServiceDetailPage({ params }: PageProps) {
       {customSections.map((section) => (
         <section key={section.heading} className="catalog-container py-14 sm:py-16">
           <div className="max-w-3xl">
-            <h2 className="text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl">
+            <h2 className="text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">
               {section.heading}
             </h2>
             <ul className="mt-6 space-y-3">
               {section.points.map((point) => (
-                <li key={point} className="flex items-start gap-3 text-sm leading-relaxed text-slate-700 sm:text-base">
+                <li key={point} className="flex items-start gap-3 text-sm leading-relaxed text-neutral-700 sm:text-base">
                   <Check className="mt-1 h-4 w-4 shrink-0 text-brand" aria-hidden />
                   <span>{point}</span>
                 </li>
@@ -462,11 +462,11 @@ export default async function ServiceDetailPage({ params }: PageProps) {
               <div>
                 <h2
                   id="related-projects-heading"
-                  className="text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl"
+                  className="text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl"
                 >
                   Related completed projects
                 </h2>
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="mt-2 text-sm text-neutral-600">
                   Recent work delivered by our in-house team.
                 </p>
               </div>
@@ -501,7 +501,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                     <h3 className="mb-1 h-12 line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
                       {project.title}
                     </h3>
-                    <p className="line-clamp-1 text-xs text-slate-500">
+                    <p className="line-clamp-1 text-xs text-neutral-600">
                       {project.application || project.overview}
                     </p>
                   </div>
@@ -536,7 +536,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             <Button
               asChild
               size="lg"
-              className="h-11 bg-white px-6 text-brand-ink hover:bg-slate-100"
+              className="h-11 bg-white px-6 text-neutral-900 hover:bg-slate-100"
             >
               <Link
                 href={inquiry}
