@@ -48,6 +48,7 @@ const defaultSectionHeadings: Record<ServiceSection['type'], string> = {
   deliverables: 'Deliverables',
   specifications: 'Specifications',
   whyChooseUs: 'Why Choose Us',
+  teamQuote: 'Team Quote',
   gallery: 'Styles and Gallery',
   projects: 'Related Projects',
   relatedProducts: 'Related Products',
@@ -59,7 +60,7 @@ const defaultSectionHeadings: Record<ServiceSection['type'], string> = {
 function initialSections(service?: ServiceItem): ServiceSection[] {
   const types: ServiceSection['type'][] = [
     'hero', 'description', 'standards', 'designGuide', 'process', 'deliverables',
-    'specifications', 'whyChooseUs', 'gallery', 'projects', 'relatedProducts', 'faqs', 'cta',
+    'specifications', 'whyChooseUs', 'teamQuote', 'gallery', 'projects', 'relatedProducts', 'faqs', 'cta',
   ];
   const sections: ServiceSection[] = types.map((type, index) => ({
     id: `default-${type}-${index}`,
@@ -274,7 +275,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     const service = services.find((item) => item.slug === editorSlug);
     if (!service) {
       toast.error('Service not found');
-      router.replace('/admin/services');
+      router.replace('/dashboard?tab=services');
       return;
     }
     setEditing(service);
@@ -398,7 +399,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
 
       toast.success(isEditing ? 'Service updated' : 'Service created');
       Object.values(imagePreviews).forEach((preview) => preview && URL.revokeObjectURL(preview));
-      router.replace('/admin/services');
+      router.replace('/dashboard?tab=services');
       await fetchData();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to save service');
@@ -536,7 +537,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
       ) : (
         <section className="mx-auto max-w-5xl space-y-6">
           <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-start">
-            <Button type="button" variant="outline" onClick={() => router.replace('/admin/services')}>
+            <Button type="button" variant="outline" onClick={() => router.replace('/dashboard?tab=services')}>
               <ArrowLeft className="mr-2 h-4 w-4" /> Back to services
             </Button>
             <div>
@@ -684,7 +685,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
             </div>
 
               <div className="flex justify-end gap-2 border-t pt-4">
-                <Button type="button" variant="outline" onClick={() => router.replace('/admin/services')}>
+                <Button type="button" variant="outline" onClick={() => router.replace('/dashboard?tab=services')}>
                   Cancel
                 </Button>
                 <Button

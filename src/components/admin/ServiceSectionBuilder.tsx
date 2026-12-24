@@ -19,6 +19,7 @@ const sectionTypes: { value: ServiceSectionType; label: string }[] = [
   { value: 'deliverables', label: 'Deliverables' },
   { value: 'specifications', label: 'Specifications' },
   { value: 'whyChooseUs', label: 'Why choose us' },
+  { value: 'teamQuote', label: 'Team quote' },
   { value: 'gallery', label: 'Styles / gallery' },
   { value: 'projects', label: 'Projects' },
   { value: 'relatedProducts', label: 'Related products' },
@@ -187,7 +188,9 @@ export default function ServiceSectionBuilder({
           {section.type === 'hero' && (
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Hero title, short description and main photo are set in Service details and Images above.</p>
-              <Input value={section.data.buttonText ?? ''} onChange={(event) => updateData(index, { buttonText: event.target.value })} placeholder="Hero button text (uses default button text when blank)" />
+              <Input value={section.data.buttonText ?? ''} onChange={(event) => updateData(index, { buttonText: event.target.value })} placeholder="Primary button text (uses service default when blank)" />
+              <Input value={section.data.secondaryButtonText ?? ''} onChange={(event) => updateData(index, { secondaryButtonText: event.target.value })} placeholder="Secondary button text (optional)" />
+              <Input value={section.data.secondaryButtonHref ?? ''} onChange={(event) => updateData(index, { secondaryButtonHref: event.target.value })} placeholder="Secondary button link (optional)" />
             </div>
           )}
           {section.type === 'description' && <Textarea rows={5} value={section.data.text ?? ''} onChange={(event) => updateData(index, { text: event.target.value })} placeholder="Service overview" />}
@@ -203,12 +206,18 @@ export default function ServiceSectionBuilder({
           {section.type === 'designGuide' && (
             <div className="space-y-4">
               <Textarea rows={3} value={section.data.intro ?? ''} onChange={(event) => updateData(index, { intro: event.target.value })} placeholder="Design guide introduction" />
+              <PairEditor label="Design guide details" hint="Add a title and description for each design consideration." value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />
               <Textarea rows={5} value={(section.data.points ?? []).join('\n')} onChange={(event) => updateData(index, { points: event.target.value.split('\n') })} placeholder="One design point per line" />
               <UploadImageField label="Diagram image (optional)" value={section.data.image ?? ''} onChange={(image) => updateData(index, { image })} />
               <Input aria-label="Diagram image alt text" value={section.data.imageAlt ?? ''} onChange={(event) => updateData(index, { imageAlt: event.target.value })} placeholder="Diagram image alt text" />
             </div>
           )}
-          {section.type === 'process' && <PairEditor label="Process steps" hint="Any number of steps. The public layout wraps responsively." value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />}
+          {section.type === 'process' && (
+            <div className="space-y-4">
+              <Textarea rows={3} value={section.data.intro ?? ''} onChange={(event) => updateData(index, { intro: event.target.value })} placeholder="Introduction above the process steps (optional)" />
+              <PairEditor label="Process steps" hint="Any number of steps. The public layout wraps responsively." value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />
+            </div>
+          )}
           {section.type === 'deliverables' && (
             <div className="space-y-4">
               <Textarea rows={5} value={(section.data.points ?? []).join('\n')} onChange={(event) => updateData(index, { points: event.target.value.split('\n') })} placeholder="One deliverable per line" />
@@ -235,6 +244,12 @@ export default function ServiceSectionBuilder({
               onChange={onWhyOverrideChange}
               hint="Edit the shared reasons in Services → Shared content, or override them for this page."
             />
+          )}
+          {section.type === 'teamQuote' && (
+            <div className="space-y-3">
+              <Textarea rows={4} value={section.data.quote ?? ''} onChange={(event) => updateData(index, { quote: event.target.value })} placeholder="Team quote" />
+              <Input value={section.data.attribution ?? ''} onChange={(event) => updateData(index, { attribution: event.target.value })} placeholder="Attribution" />
+            </div>
           )}
           {section.type === 'gallery' && (
             <div className="space-y-2">

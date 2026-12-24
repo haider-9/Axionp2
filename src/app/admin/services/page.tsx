@@ -1,7 +1,5 @@
-'use client';
-
-import ServicesManagement from '@/components/dashboard/ServicesManagement';
+import { redirect } from 'next/navigation';
 
 export default function ServicesAdminPage() {
-  return <ServicesManagement />;
+  redirect('/dashboard?tab=services');
 }

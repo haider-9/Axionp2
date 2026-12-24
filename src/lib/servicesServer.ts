@@ -3,6 +3,7 @@ import ServiceModel from '@/models/Service';
 import ProjectModel from '@/models/Project';
 import ProductModel from '@/models/Products';
 import { defaultServices, type ServiceItem } from '@/lib/services';
+import { getProductCardPriceRange, type ProductCardPriceRange } from '@/features/catalog/pricing';
 
 export type RelatedServiceProject = {
   slug: string;
@@ -18,6 +19,9 @@ export type RelatedServiceProduct = {
   name: string;
   image?: string;
   price?: number;
+  priceRange?: ProductCardPriceRange;
+  rating?: number;
+  numReviews?: number;
 };
 
 type ServiceDoc = {
@@ -204,11 +208,31 @@ export async function getRelatedProductsBySlugs(slugs: string[]): Promise<Relate
   if (!unique.length) return [];
   try {
     await dbConnect();
-    const docs = await ProductModel.find({ slug: { $in: unique } }, { slug: 1, name: 1, images: { $slice: 1 }, price: 1, _id: 0 })
-      .lean<{ slug: string; name: string; images?: string[]; price?: number }[]>();
+    const docs = await ProductModel.find(
+      { slug: { $in: unique } },
+      { slug: 1, name: 1, images: { $slice: 1 }, price: 1, variants: 1, rating: 1, numReviews: 1, _id: 0 },
+    ).lean<{
+      slug: string;
+      name: string;
+      images?: string[];
+      price?: number;
+      variants?: Parameters<typeof getProductCardPriceRange>[1];
+      rating?: number;
+      numReviews?: number;
+    }[]>();
     return unique.flatMap((slug) => {
       const product = docs.find((item) => item.slug === slug);
-      return product ? [{ slug, name: product.name, image: product.images?.[0], price: product.price }] : [];
+      return product
+        ? [{
+            slug,
+            name: product.name,
+            image: product.images?.[0],
+            price: product.price,
+            priceRange: getProductCardPriceRange(product.price ?? 0, product.variants),
+            rating: product.rating,
+            numReviews: product.numReviews,
+          }]
+        : [];
     });
   } catch (error) {
     console.error('[services] Failed to resolve related products:', error);

@@ -46,7 +46,6 @@ export default function ServicesMenu({
       href="/services"
       active={active}
       entries={entries}
-      showDropdownIcon={false}
       renderPreview={(_entry, open, close) => (
         <>
           <p className="mb-3 text-sm font-semibold text-slate-900">Our services</p>

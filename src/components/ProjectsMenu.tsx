@@ -35,7 +35,6 @@ export default function ProjectsMenu({ active }: { active: boolean }) {
       href="/projects"
       active={active}
       entries={entries}
-      showDropdownIcon={false}
       renderPreview={(_entry, open, close) => (
         <>
           <p className="mb-3 text-sm font-semibold text-slate-900">Featured projects</p>

@@ -582,22 +582,22 @@ export default function ServicesPage() {
                 key={service.slug}
                 data-carousel-card
                 href={`/services/${service.slug}`}
-                className="group flex w-[82%] max-w-[320px] shrink-0 snap-center flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                className="group flex w-[82%] max-w-[320px] shrink-0 snap-center flex-col overflow-hidden rounded-lg bg-slate-100 transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                   <Image
-                    src={service.cardImage || service.image}
-                    alt={service.imageAlt}
+                    src={service.cardImage || service.mainImage || service.image}
+                    alt={service.imageAlt || service.name}
                     fill
                     sizes="82vw"
-                    className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+                    className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-[1.02]"
                   />
                 </div>
-                <div className="flex flex-1 flex-col gap-0.5 px-4 py-3">
-                  <h3 className="line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
-                    {service.name}
+                <div className="flex flex-1 flex-col p-4 sm:p-5">
+                  <h3 className="text-base font-semibold leading-snug text-brand-ink">
+                    {service.mainHeading || service.name}
                   </h3>
-                  <p className="line-clamp-2 text-sm leading-relaxed text-slate-500">
+                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">
                     {service.shortDescription}
                   </p>
                 </div>
@@ -647,22 +647,22 @@ export default function ServicesPage() {
             <Link
               key={service.slug}
               href={`/services/${service.slug}`}
-              className="group flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="group flex h-full flex-col overflow-hidden rounded-lg bg-slate-100 transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                 <Image
-                  src={service.cardImage || service.image}
-                  alt={service.imageAlt}
+                  src={service.cardImage || service.mainImage || service.image}
+                  alt={service.imageAlt || service.name}
                   fill
                   sizes="(min-width: 1024px) 30vw, 45vw"
-                  className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+                  className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-[1.02]"
                 />
               </div>
-              <div className="flex flex-1 flex-col gap-0.5 px-4 py-3">
-                <h3 className="line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
-                  {service.name}
+              <div className="flex flex-1 flex-col p-4 sm:p-5">
+                <h3 className="text-base font-semibold leading-snug text-brand-ink">
+                  {service.mainHeading || service.name}
                 </h3>
-                <p className="line-clamp-2 text-sm leading-relaxed text-slate-500">
+                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600">
                   {service.shortDescription}
                 </p>
               </div>

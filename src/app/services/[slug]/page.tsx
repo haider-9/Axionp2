@@ -10,10 +10,35 @@ import { defaultServices } from '@/lib/services';
 import { findServiceByOldSlug, getAllServices, getRelatedProductsBySlugs, getRelatedProjectsBySlugs } from '@/lib/servicesServer';
 import { getServiceSettings } from '@/lib/serviceSettings';
 import ServiceSectionsRenderer from '@/components/services/ServiceSectionsRenderer';
+import ServiceFaqSection from '@/components/services/ServiceFaqSection';
+import OtherServicesSection from '@/components/services/OtherServicesSection';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
+
+const stretchFabricFaqs = [
+  {
+    question: 'How much ceiling height will I lose?',
+    answer: 'For a backlit ceiling, plan about 15–20 cm between the LED strips and the fabric.',
+  },
+  {
+    question: 'Do LED lights damage the fabric?',
+    answer: 'No. The system uses low-heat LED lighting with space for airflow, so the fabric is not exposed to damaging heat.',
+  },
+  {
+    question: 'Can I add spot lights later?',
+    answer: 'Yes, but it is best to plan their positions before installation. Adding spotlights later may require access to the ceiling cavity and suitable reinforcement.',
+  },
+  {
+    question: 'What if an LED strip stops working?',
+    answer: 'The lighting and power supply can be accessed for servicing. We plan the installation so components can be checked and replaced when needed.',
+  },
+  {
+    question: 'Can the ceiling be printed?',
+    answer: 'Yes. Stretch fabric can be custom printed with a high-resolution image or design selected for your space.',
+  },
+];
 
 export function generateStaticParams() {
   return defaultServices.map((service) => ({ slug: service.slug }));
@@ -82,6 +107,14 @@ export default async function ServiceDetailPage({ params }: PageProps) {
     notFound();
   }
 
+  const otherServices = allServices.filter((item) => item.slug !== service.slug && item.status !== 'draft');
+  const faqs = service.faqs?.length
+    ? service.faqs
+    : service.slug === 'stretch-fabric'
+      ? stretchFabricFaqs
+      : [];
+  const serviceWithFaqs = faqs === service.faqs ? service : { ...service, faqs };
+
   const sectionProjectSlugs = (service.sections || [])
     .filter((section) => section.type === 'projects' && section.visible)
     .flatMap((section) => section.data.selectedSlugs || []);
@@ -99,6 +132,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   ]);
 
   if (service.sections?.length) {
+    const hasVisibleFaqSection = service.sections.some((section) => section.type === 'faqs' && section.visible);
     return (
       <>
         <script
@@ -129,7 +163,14 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             }),
           }}
         />
-        <ServiceSectionsRenderer service={service} settings={sharedSettings} projects={relatedProjects} products={relatedProducts} />
+        <ServiceSectionsRenderer
+          service={serviceWithFaqs}
+          settings={sharedSettings}
+          projects={relatedProjects}
+          products={relatedProducts}
+        />
+        {!hasVisibleFaqSection && <ServiceFaqSection faqs={faqs} />}
+        <OtherServicesSection services={otherServices} />
       </>
     );
   }
@@ -149,11 +190,11 @@ export default async function ServiceDetailPage({ params }: PageProps) {
         { title: 'Plan & recommend', description: 'We scope the work and recommend the right products and approach.' },
         { title: 'Deliver & hand over', description: 'Our in-house team executes and tests the finished installation.' },
       ];
-  const faqs = service.faqs || [];
   const customSections = service.customSections || [];
 
   const serviceUrl = `${siteUrl}/services/${service.slug}`;
   const mainImage = service.mainImage || service.image;
+  const isFacadeHero = service.slug === 'facade-lighting';
   const absoluteImageUrl = mainImage.startsWith('http') ? mainImage : `${siteUrl}${mainImage}`;
   const number = (process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES || '').replace(/\D/g, '');
   const inquiry = number
@@ -161,8 +202,6 @@ export default async function ServiceDetailPage({ params }: PageProps) {
         `Hi Axion, I'm interested in your ${service.name} service. Could you please share more details?`,
       )}`
     : '/contact';
-
-  const otherServices = allServices.filter((s) => s.slug !== service.slug);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -202,9 +241,24 @@ export default async function ServiceDetailPage({ params }: PageProps) {
       />
 
       {/* Hero */}
-      <section className="border-b border-brand-soft bg-brand-tint/50">
-        <div className="catalog-container py-8 sm:py-12">
-          <nav aria-label="Breadcrumb" className="mb-8">
+      <section className={isFacadeHero
+        ? 'relative isolate flex min-h-[38rem] items-center overflow-hidden bg-[#101c2a] text-white sm:min-h-[41.25rem]'
+        : 'border-b border-brand-soft bg-brand-tint/50'}>
+        {isFacadeHero && (
+          <>
+            <Image
+              src={mainImage}
+              alt=""
+              fill
+              priority
+              sizes="100vw"
+              className="-z-20 object-cover object-center"
+            />
+            <div className="absolute inset-0 -z-10 bg-[#101c2a]/65" aria-hidden="true" />
+          </>
+        )}
+        <div className={isFacadeHero ? 'catalog-container relative w-full py-16 sm:py-20' : 'catalog-container py-8 sm:py-12'}>
+          {!isFacadeHero && <nav aria-label="Breadcrumb" className="mb-8">
             <ol className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
               <li>
                 <Link href="/" className="transition-colors hover:text-brand">
@@ -226,18 +280,25 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                 {service.name}
               </li>
             </ol>
-          </nav>
+          </nav>}
 
-          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
-            <div className="max-w-xl">
-              <h1 className="text-4xl font-semibold leading-[1.06] tracking-tight text-brand-ink sm:text-5xl">
-                {service.name}
+          <div className={isFacadeHero ? 'flex min-h-[32rem] items-center' : 'grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14'}>
+            <div className={isFacadeHero ? 'max-w-2xl' : 'max-w-xl'}>
+              {isFacadeHero && <p className="mb-8 text-sm font-bold uppercase tracking-[0.12em] text-white sm:text-base">{service.name}</p>}
+              <h1 className={isFacadeHero
+                ? 'max-w-[42rem] text-5xl font-bold leading-[1.05] text-white sm:text-6xl lg:text-7xl'
+                : 'text-4xl font-semibold leading-[1.06] tracking-tight text-brand-ink sm:text-5xl'}>
+                {service.mainHeading || service.name}
               </h1>
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg">
+              <p className={isFacadeHero
+                ? 'mt-8 max-w-2xl text-lg leading-relaxed text-slate-100 sm:text-xl'
+                : 'mt-5 max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg'}>
                 {service.shortDescription}
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Button asChild variant="brand" size="lg" className="h-11 px-6">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Button asChild variant="brand" size="lg" className={isFacadeHero
+                  ? 'h-16 justify-center rounded-md bg-sky-600 px-7 text-lg font-semibold text-white hover:bg-sky-500'
+                  : 'h-11 px-6'}>
                   <Link
                     href={inquiry}
                     target={number ? '_blank' : undefined}
@@ -251,18 +312,18 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                     )}
                   </Link>
                 </Button>
-                <Button
+                {!isFacadeHero && <Button
                   asChild
                   variant="outline"
                   size="lg"
                   className="h-11 border-slate-300 bg-white px-6 text-slate-900 hover:border-brand hover:bg-brand-tint hover:text-brand-ink"
                 >
                   <Link href="/contact">Contact us</Link>
-                </Button>
+                </Button>}
               </div>
             </div>
 
-            <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-brand-soft">
+            {!isFacadeHero && <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-brand-soft">
               <Image
                 src={mainImage}
                 alt={service.imageAlt}
@@ -271,9 +332,10 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                 priority
                 className="object-cover"
               />
-            </div>
+            </div>}
           </div>
         </div>
+        {isFacadeHero && <p className="absolute right-6 top-6 text-sm text-slate-200 sm:right-8 sm:top-8 sm:text-base">{service.imageAlt}</p>}
       </section>
 
       {/* Overview + included */}
@@ -452,81 +514,11 @@ export default async function ServiceDetailPage({ params }: PageProps) {
 
       {/* Service-specific FAQs */}
       {faqs.length > 0 && (
-        <section aria-labelledby="service-faqs-heading" className="catalog-container py-16 sm:py-20">
-          <div className="max-w-3xl">
-            <h2
-              id="service-faqs-heading"
-              className="text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl"
-            >
-              Frequently asked questions
-            </h2>
-            <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
-              {faqs.map((faq) => (
-                <details key={faq.question} className="group py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-medium text-brand-ink marker:hidden hover:text-brand">
-                    {faq.question}
-                    <span aria-hidden className="text-xl font-light text-slate-400 transition-transform group-open:rotate-45">
-                      +
-                    </span>
-                  </summary>
-                  {faq.answer && (
-                    <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-                      {faq.answer}
-                    </p>
-                  )}
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
+        <ServiceFaqSection faqs={faqs} />
       )}
 
       {/* Other services */}
-      <section aria-labelledby="other-services" className="catalog-container py-16 sm:py-20">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <h2
-            id="other-services"
-            className="text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl"
-          >
-            Other services
-          </h2>
-          <Link
-            href="/services"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand underline underline-offset-4 hover:text-brand-strong"
-          >
-            All services
-            <ArrowRight className="h-4 w-4" aria-hidden />
-          </Link>
-        </div>
-
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {otherServices.map((other) => (
-            <Link
-              key={other.slug}
-              href={`/services/${other.slug}`}
-              className="group flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
-                <Image
-                  src={other.cardImage || other.image}
-                  alt={other.imageAlt}
-                  fill
-                  sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
-                  className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
-                />
-              </div>
-              <div className="flex flex-1 flex-col px-4 py-2">
-                <h3 className="mb-1 h-12 line-clamp-2 text-base font-medium leading-snug text-black transition-colors group-hover:text-brand">
-                  {other.name}
-                </h3>
-                <p className="line-clamp-1 text-xs text-slate-500">
-                  {other.shortDescription}
-                </p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <OtherServicesSection services={otherServices} />
 
       {/* CTA */}
       <section className="bg-brand-ink text-white">

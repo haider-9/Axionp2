@@ -41,6 +41,7 @@ export type ServiceSectionType =
   | 'deliverables'
   | 'specifications'
   | 'whyChooseUs'
+  | 'teamQuote'
   | 'gallery'
   | 'projects'
   | 'relatedProducts'
@@ -60,6 +61,10 @@ export type ServiceSectionData = {
   image?: string;
   imageAlt?: string;
   buttonText?: string;
+  secondaryButtonText?: string;
+  secondaryButtonHref?: string;
+  quote?: string;
+  attribution?: string;
   points?: string[];
   items?: { title: string; text: string; icon?: string }[];
   rows?: { label: string; value: string }[];
@@ -77,7 +82,7 @@ export type ServiceSection = {
   data: ServiceSectionData;
 };
 
-export const services: Service[] = [
+const serviceCatalog: Service[] = [
   {
     slug: 'mep-design',
     name: 'MEP Design & Material Planning',
@@ -127,11 +132,12 @@ export const services: Service[] = [
   {
     slug: 'facade-lighting',
     name: 'Facade Lighting',
+    mainHeading: 'Facade Lighting Installation',
     shortDescription:
       'Make your building stand out after dark with facade lighting that highlights architecture, depth, and character.',
     description:
       'Facade lighting shapes how a building is seen at night. We design and install exterior lighting that brings out architectural lines, textures, and entrances — from subtle wall washes to bold feature lighting. Every scheme is planned for the right beam angles, durability, and visual impact, so your property looks striking and feels welcoming after sunset.',
-    image: 'https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=1600&q=75',
+    image: '/services/facade-light-installation.jpg',
     imageAlt: 'Building facade illuminated with architectural lighting at night',
     highlights: [
       'Accent, wash, and graze effects tailored to the architecture',
@@ -140,9 +146,12 @@ export const services: Service[] = [
       'Ideal for homes, plazas, and commercial buildings',
     ],
     process: [
-      { title: 'Study the facade', description: 'Share photos or drawings of the building and the look you want to achieve.' },
-      { title: 'Design the effect', description: 'We propose fixture types, positions, and beam angles to highlight the right features.' },
-      { title: 'Install & aim', description: 'We fit and aim the fixtures on site to get the final look just right.' },
+      { title: 'Architectural survey & lux simulation', description: 'We review elevations, surface finishes, and surrounding light to plan beam angles and fixture positions.' },
+      { title: 'Nighttime mockup & aim adjustment', description: 'A sample installation can be reviewed after dark so light distribution, glare, and colour can be tuned before full rollout.' },
+      { title: 'Concealed wiring & infrastructure', description: 'Cable routes are coordinated with architectural details to keep the daytime appearance clean.' },
+      { title: 'Fixture mounting & sealing', description: 'Fixtures are secured to suitable surfaces and sealed for their installation environment.' },
+      { title: 'Control programming', description: 'The selected controls are configured for the agreed scenes and operating schedule.' },
+      { title: 'Commissioning & handover', description: 'The system is tested, aimed, and handed over with operating guidance.' },
     ],
     idealFor: ['House exteriors', 'Commercial buildings', 'Plazas & retail fronts', 'Hotels & venues'],
     ctaLabel: 'Plan facade lighting',
@@ -154,7 +163,7 @@ export const services: Service[] = [
       'Clean, modern lines of light for ceilings, walls, and joinery — designed, supplied, and fitted with a seamless finish.',
     description:
       'Linear profile lighting gives spaces a sharp, contemporary look. We supply and install aluminium and silicone profiles for recessed, surface, and suspended applications — in coves, ceilings, cabinetry, and feature lines. From choosing the right profile and diffuser to getting clean corners and even illumination, we handle the details that make the difference.',
-    image: '/nab-academy.jpg',
+    image: '/services/linear-profile-lighting-installation.png',
     imageAlt: 'Commercial boardroom with recessed linear profile lighting installed by Axion Lights',
     highlights: [
       'Recessed, surface-mounted, and suspended profile options',
@@ -195,12 +204,12 @@ export const services: Service[] = [
   },
   {
     slug: 'stretch-fabric',
-    name: 'Stretch Fabric Ceilings',
+    name: 'Stretch Fabric Lighting',
     shortDescription:
       'Transform ceilings with stretch fabric systems that hide services, diffuse light evenly, and create a striking feature.',
     description:
       'Stretch fabric ceilings give you a flawless, modern ceiling finish with built-in lighting possibilities. They’re ideal for hiding wiring and imperfections while creating smooth, evenly lit surfaces — from soft ambient panels to dramatic feature ceilings. We handle the design, supply, and installation for a taut, clean result that elevates the whole room.',
-    image: '/pics/hospitality_project.webp',
+    image: '/services/stretch-fabric-light-installation.png',
     imageAlt: 'Warm lounge interior with a diffused stretch fabric ceiling panel',
     highlights: [
       'Smooth, seamless ceiling finish with hidden services',
@@ -332,6 +341,233 @@ export const services: Service[] = [
     ctaLabel: 'Request maintenance',
   },
 ];
+
+type ServiceStarterContent = {
+  processIntro: string;
+  designIntro: string;
+  designItems: { title: string; text: string }[];
+  specifications: { label: string; value: string }[];
+  galleryCaption: string;
+  quote: string;
+  faqs: { question: string; answer: string }[];
+};
+
+const starterContent: Record<string, ServiceStarterContent> = {
+  'mep-design': {
+    processIntro: 'We coordinate the lighting intent, electrical layout, and material schedule before installation begins.',
+    designIntro: 'Set the visual goals and site constraints before equipment is specified.',
+    designItems: [
+      { title: 'Lighting layers', text: 'Separate ambient, task, and accent lighting so each area has a clear purpose.' },
+      { title: 'Circuit planning', text: 'Coordinate switching and dimming with room use and the electrical layout.' },
+      { title: 'Product schedule', text: 'Match fixtures, drivers, and controls to the drawings and installation conditions.' },
+    ],
+    specifications: [
+      { label: 'Plan inputs', value: 'Architectural drawings, reflected ceiling plans, and site requirements' },
+      { label: 'Lighting layers', value: 'Ambient, task, and accent, coordinated by area' },
+      { label: 'Electrical coordination', value: 'Fixture points, switching, drivers, and control zones' },
+      { label: 'Deliverables', value: 'Lighting layout and material schedule' },
+    ],
+    galleryCaption: 'Lighting plan and material coordination',
+    quote: 'Good lighting work starts with a plan everyone can build from.',
+    faqs: [
+      { question: 'What should I share before planning starts?', answer: 'Share the latest floor plans, reflected ceiling plans, room uses, and any fixture preferences or project constraints.' },
+      { question: 'Can the plan include material quantities?', answer: 'Yes. The schedule can list the fixtures and related components selected for the agreed scope.' },
+      { question: 'Can you coordinate with an existing design team?', answer: 'Yes. The lighting plan can be coordinated with the architect, consultant, and electrical contractor.' },
+    ],
+  },
+  'linear-profile': {
+    processIntro: 'We select the profile, diffuser, and LED as one system, then plan the details for a clean fit.',
+    designIntro: 'Plan the visible light line and the concealed profile details together.',
+    designItems: [
+      { title: 'Mounting method', text: 'Choose recessed, surface-mounted, or suspended installation to suit the ceiling or joinery.' },
+      { title: 'Diffuser and output', text: 'Match the diffuser and LED output to the desired appearance and working light level.' },
+      { title: 'Corners and joins', text: 'Set lengths, corners, and driver access before the profile is cut and installed.' },
+    ],
+    specifications: [
+      { label: 'Profile types', value: 'Recessed, surface-mounted, and suspended' },
+      { label: 'Diffusers', value: 'Selected for the required light spread and appearance' },
+      { label: 'LED selection', value: 'Matched to output, colour temperature, and application' },
+      { label: 'Custom details', value: 'Lengths, corners, joins, and driver access planned per project' },
+    ],
+    galleryCaption: 'Linear profile lighting installation',
+    quote: 'A clean line of light depends on the details you cannot see.',
+    faqs: [
+      { question: 'Can linear profiles be recessed into an existing ceiling?', answer: 'Often, yes. Feasibility depends on ceiling construction, available depth, and access for wiring and drivers.' },
+      { question: 'How do you avoid visible bright dots?', answer: 'The LED spacing, diffuser, and viewing distance are selected together for an even appearance.' },
+      { question: 'Can profiles turn corners?', answer: 'Yes. Corners and joins are planned with the layout so the finished light line stays aligned.' },
+    ],
+  },
+  'stretch-fabric': {
+    processIntro: 'We plan the frame, fabric, lighting depth, and access before the ceiling is fabricated.',
+    designIntro: 'Set the fabric finish and lighting arrangement together for an even, serviceable ceiling.',
+    designItems: [
+      { title: 'Depth', text: 'Allow the required space between the light source and fabric for the selected system.' },
+      { title: 'Brightness', text: 'Choose output for the room and fabric; review a sample where an even glow is critical.' },
+      { title: 'Spot lights', text: 'Fix every position early and provide suitable support independent of the fabric.' },
+      { title: 'Driver access', text: 'Keep power supplies reachable for inspection and replacement.' },
+    ],
+    specifications: [
+      { label: 'Fabric finishes', value: 'Translucent, matte, satin, and printed options' },
+      { label: 'Light sources', value: 'LED strips, COB spots, and fibre optic, subject to the design' },
+      { label: 'Colour temperature', value: 'Selected to suit the room and intended atmosphere' },
+      { label: 'Backlighting depth', value: 'Set according to the fabric and selected light source' },
+      { label: 'Service access', value: 'Driver and wiring access planned before installation' },
+    ],
+    galleryCaption: 'Stretch fabric ceiling with integrated lighting',
+    quote: 'A smooth ceiling comes from planning the light, fabric, and access as one system.',
+    faqs: [
+      { question: 'How much ceiling height will I lose?', answer: 'The required depth depends on the frame and lighting design. A backlit ceiling commonly needs around 15–20 cm for an even glow.' },
+      { question: 'Can spot lights be added later?', answer: 'It is best to locate them before installation so each fitting can have suitable support and access.' },
+      { question: 'Can the fabric be printed?', answer: 'Printed finishes are available when the chosen fabric and image resolution suit the project.' },
+    ],
+  },
+  'facade-lighting': {
+    processIntro: 'We take the facade from survey and lighting mockup through installation, programming, and handover.',
+    designIntro: 'Plan for the building by day and the lighting effect after dark.',
+    designItems: [
+      { title: 'Beam and placement', text: 'Choose fixture positions and beam angles to reveal architectural lines without unwanted glare.' },
+      { title: 'Weather exposure', text: 'Select fixtures and cable routes to suit the mounting surface and outdoor conditions.' },
+      { title: 'Controls and scenes', text: 'Agree on switching, dimming, and scene requirements before equipment is installed.' },
+    ],
+    specifications: [
+      { label: 'Lighting effects', value: 'Wall wash, grazing, and architectural accent' },
+      { label: 'Fixture selection', value: 'Matched to facade material, beam angle, and exposure' },
+      { label: 'Wiring routes', value: 'Coordinated with recesses and available access' },
+      { label: 'Controls', value: 'Switching or scene control based on project requirements' },
+    ],
+    galleryCaption: 'Facade lighting after dark',
+    quote: 'A facade lighting design is only as good as its survival through a Lahore smog season or a Karachi monsoon.',
+    faqs: [
+      { question: 'Can you show a lighting mockup before full installation?', answer: 'A sample section can be planned for review after dark to check beam spread, glare, and the intended appearance.' },
+      { question: 'How do you keep wiring out of sight?', answer: 'Cable routes are coordinated with architectural recesses and mounting details wherever the site allows.' },
+      { question: 'Can the lights run on scheduled scenes?', answer: 'Control options can be included in the design and programmed to match the agreed operating schedule.' },
+    ],
+  },
+};
+
+const serviceStandards: Record<string, ServiceStandard[]> = {
+  'mep-design': [
+    { icon: 'Ruler', title: 'Drawing-led layouts', text: 'Fixture locations are coordinated with architectural and reflected ceiling plans.' },
+    { icon: 'Lightbulb', title: 'Layered lighting', text: 'Ambient, task, and accent lighting are planned for how each space is used.' },
+    { icon: 'Check', title: 'Coordinated schedules', text: 'Fixtures, drivers, and controls are listed against the agreed design.' },
+    { icon: 'UsersRound', title: 'Team coordination', text: 'Recommendations are prepared for review with the client and project team.' },
+  ],
+  'linear-profile': [
+    { icon: 'Ruler', title: 'Measured runs', text: 'Lengths, corners, and joins are checked against the installed surfaces.' },
+    { icon: 'Lightbulb', title: 'Even output', text: 'LED and diffuser combinations are selected to suit the intended light line.' },
+    { icon: 'ShieldCheck', title: 'Suitable profiles', text: 'Profile materials and mounting methods are matched to the application.' },
+    { icon: 'Check', title: 'Clean finishing', text: 'Alignment and joins are checked as part of the final installation.' },
+  ],
+  'stretch-fabric': [
+    { icon: 'Ruler', title: 'Room-specific sizing', text: 'Frames and fabric are measured for the actual ceiling geometry.' },
+    { icon: 'Lightbulb', title: 'Diffused illumination', text: 'Light source spacing and depth are planned for an even appearance.' },
+    { icon: 'ShieldCheck', title: 'Supported fittings', text: 'Spotlights and accessories receive suitable independent support.' },
+    { icon: 'Check', title: 'Service access', text: 'Drivers and electrical components remain accessible for maintenance.' },
+  ],
+  'facade-lighting': [
+    { icon: 'Lightbulb', title: 'Purposeful aiming', text: 'Beam angles are planned to highlight the architecture and manage glare.' },
+    { icon: 'ShieldCheck', title: 'Outdoor suitability', text: 'Fixtures and connections are selected for their installed environment.' },
+    { icon: 'Ruler', title: 'Site coordination', text: 'Mounting positions and cable routes are reviewed against facade details.' },
+    { icon: 'Check', title: 'Tested handover', text: 'Aiming, controls, and operation are checked before handover.' },
+  ],
+};
+
+const serviceReasons: Record<string, { title: string; text: string }[]> = {
+  'mep-design': [
+    { title: 'Fewer site assumptions', text: 'A coordinated plan gives installers a clear reference before work starts.' },
+    { title: 'Practical product choices', text: 'Recommendations account for room use, layout, and available materials.' },
+    { title: 'Clear scope', text: 'Drawings and schedules help the client and project team stay aligned.' },
+  ],
+  'linear-profile': [
+    { title: 'One coordinated system', text: 'Profile, LED, diffuser, and driver are considered together.' },
+    { title: 'Consistent light lines', text: 'Spacing and joins are planned to keep the finished run visually clean.' },
+    { title: 'Careful installation', text: 'Mounting and finishing details are checked at the site.' },
+  ],
+  'stretch-fabric': [
+    { title: 'Designed around the room', text: 'The frame, finish, and light arrangement are measured for the space.' },
+    { title: 'Lighting planned early', text: 'Backlighting and spotlight positions are considered before fabrication.' },
+    { title: 'Maintainable system', text: 'Access and support details are planned alongside the finished ceiling.' },
+  ],
+  'facade-lighting': [
+    { title: 'Architecture first', text: 'The lighting plan responds to the building’s materials and shape.' },
+    { title: 'Balanced night appearance', text: 'Fixture placement considers beam spread, glare, and surrounding light.' },
+    { title: 'From design to handover', text: 'Survey, installation, aiming, and controls are coordinated as one service.' },
+  ],
+};
+
+const relatedProjectSlugs: Record<string, string[]> = {
+  'mep-design': [
+    'corporate-office-lighting-design-installation-for-mari-petroleum-mpl-meezan-tower',
+    'complete-lighting-design-installation-for-romi-plaza-askari-rawalpindi',
+  ],
+  'linear-profile': [
+    'corporate-office-lighting-design-installation-for-mari-petroleum-mpl-meezan-tower',
+    'ceiling-lighting-project-for-heaven-3d-interiors',
+  ],
+  'stretch-fabric': [
+    'ceiling-lighting-project-for-heaven-3d-interiors',
+    'dynamic-rgb-lighting-installation-for-movenpick-hotel-night-club-centaurus-mall-islamabad',
+  ],
+  'facade-lighting': [
+    'supply-of-outdoor-lighting-solutions-for-president-house-islamabad',
+    'complete-lighting-design-installation-for-romi-plaza-askari-rawalpindi',
+  ],
+};
+
+const relatedProductSlugs: Record<string, string[]> = {
+  'mep-design': [
+    'led-linear-hanging-bar-light-30w-architectural-recessed-pendant-ceiling-lamp',
+    'recessed-cob-led-downlight-12w-energy-efficient-aluminum-ceiling-light',
+  ],
+  'linear-profile': [
+    '20x20mm-silicone-tube-profile-for-durable-led-channels',
+    'led-linear-hanging-bar-light-30w-architectural-recessed-pendant-ceiling-lamp',
+  ],
+  'stretch-fabric': [
+    'customized-printed-stretch-ceiling-fabric-send-design-via-whatsapp',
+    'premium-white-stretch-ceiling-fabric-accessories-also-available',
+  ],
+  'facade-lighting': [
+    'led-beam-spot-light-10w-accent-exterior-display-lighting',
+    'ip67-motion-sensor-flood-light-3k-4k-6k-outdoor-security-use',
+  ],
+};
+
+function buildServiceSections(service: Service, content: ServiceStarterContent): ServiceSection[] {
+  const image = service.cardImage || service.mainImage || service.image;
+  return [
+    { id: `${service.slug}-hero`, type: 'hero', heading: service.mainHeading || service.name, visible: true, data: { buttonText: service.ctaLabel } },
+    { id: `${service.slug}-description`, type: 'description', heading: `${service.name} overview`, visible: true, data: { text: service.description } },
+    { id: `${service.slug}-standards`, type: 'standards', heading: `${service.name} standards`, visible: true, data: {} },
+    { id: `${service.slug}-deliverables`, type: 'deliverables', heading: 'What is included', visible: true, data: { points: service.highlights } },
+    { id: `${service.slug}-process`, type: 'process', heading: `Our ${service.name} Process`, visible: true, data: { intro: content.processIntro, items: service.process.map((step) => ({ title: step.title, text: step.description })) } },
+    { id: `${service.slug}-design-guide`, type: 'designGuide', heading: 'Design guide', visible: true, data: { intro: content.designIntro, image, imageAlt: service.imageAlt, items: content.designItems } },
+    { id: `${service.slug}-specifications`, type: 'specifications', heading: 'Specifications', visible: true, data: { rows: content.specifications } },
+    { id: `${service.slug}-why-choose-us`, type: 'whyChooseUs', heading: `Why choose Axion for ${service.name.toLowerCase()}`, visible: true, data: {} },
+    { id: `${service.slug}-gallery`, type: 'gallery', heading: service.slug === 'stretch-fabric' ? 'Ceiling styles' : `${service.name} gallery`, visible: true, data: { photos: [{ image, caption: content.galleryCaption, alt: service.imageAlt }] } },
+    { id: `${service.slug}-projects`, type: 'projects', heading: 'Related projects', visible: true, data: { selectedSlugs: relatedProjectSlugs[service.slug] } },
+    { id: `${service.slug}-related-products`, type: 'relatedProducts', heading: 'Related products', visible: true, data: { selectedSlugs: relatedProductSlugs[service.slug] } },
+    { id: `${service.slug}-team-quote`, type: 'teamQuote', heading: 'Team quote', visible: true, data: { quote: content.quote, attribution: 'Axion Design & Technical Team' } },
+    { id: `${service.slug}-faqs`, type: 'faqs', heading: 'Frequently asked questions', visible: true, data: { items: content.faqs.map((faq) => ({ title: faq.question, text: faq.answer })) } },
+    { id: `${service.slug}-cta`, type: 'cta', heading: `Plan your ${service.name} project`, visible: true, data: { text: `Share your ${service.name.toLowerCase()} requirements and our team will help plan the next step.` } },
+  ];
+}
+
+const activeServiceSlugs = new Set(['linear-profile', 'mep-design', 'stretch-fabric', 'facade-lighting']);
+export const services: Service[] = serviceCatalog
+  .filter((service) => activeServiceSlugs.has(service.slug))
+  .map((service, index) => {
+    const updatedService = service.slug === 'stretch-fabric'
+      ? { ...service, name: 'Stretch Fabric Lighting', mainHeading: 'Stretch Fabric Lighting' }
+      : service;
+    return {
+      ...updatedService,
+      menuOrder: (index + 1) * 10,
+      standardsOverride: serviceStandards[service.slug],
+      whyChooseUsOverride: serviceReasons[service.slug],
+      sections: buildServiceSections(updatedService, starterContent[service.slug]),
+    };
+  });
 
 export type ServiceItem = Service;
 
