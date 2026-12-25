@@ -29,7 +29,7 @@ const sectionTypes: { value: ServiceSectionType; label: string }[] = [
 ];
 
 const makeId = () => globalThis.crypto?.randomUUID?.() ?? `section-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-function UploadImageField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+function UploadImageField({ label, value, guidance, onChange }: { label: string; value: string; guidance: string; onChange: (value: string) => void }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
@@ -53,6 +53,7 @@ function UploadImageField({ label, value, onChange }: { label: string; value: st
 
   return (
     <div className="space-y-2">
+      <p className="text-xs text-muted-foreground">{guidance}</p>
       <Label>{label}</Label>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Input value={value} onChange={(event) => onChange(event.target.value)} placeholder="Image URL" />
@@ -250,7 +251,7 @@ export default function ServiceSectionBuilder({
               <Textarea rows={3} value={section.data.intro ?? ''} onChange={(event) => updateData(index, { intro: event.target.value })} placeholder="Design guide introduction" />
               <PairEditor label="Design guide details" hint="Add a title and description for each design consideration." titleLabel="Consideration heading" textLabel="Description" value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />
               <Textarea rows={5} value={(section.data.points ?? []).join('\n')} onChange={(event) => updateData(index, { points: event.target.value.split('\n') })} placeholder="One design point per line" />
-              <UploadImageField label="Diagram image (optional)" value={section.data.image ?? ''} onChange={(image) => updateData(index, { image })} />
+              <UploadImageField label="Diagram image (optional)" guidance="1.72:1 landscape; 1720 x 1000 px recommended. Displayed without cropping." value={section.data.image ?? ''} onChange={(image) => updateData(index, { image })} />
               <Input aria-label="Diagram image alt text" value={section.data.imageAlt ?? ''} onChange={(event) => updateData(index, { imageAlt: event.target.value })} placeholder="Diagram image alt text" />
             </div>
           )}
@@ -258,14 +259,14 @@ export default function ServiceSectionBuilder({
             <div className="space-y-4">
               <Textarea rows={3} value={section.data.intro ?? ''} onChange={(event) => updateData(index, { intro: event.target.value })} placeholder="Introduction above the process steps (optional)" />
               <PairEditor label="Process steps" hint="Hover or select a step to show its details beside the shared image." titleLabel="Step heading" textLabel="Step description" value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />
-              <UploadImageField label="Process image" value={section.data.image ?? ''} onChange={(image) => updateData(index, { image })} />
+              <UploadImageField label="Process image" guidance="16:9 landscape; 1600 x 900 px recommended. Matches the process image frame." value={section.data.image ?? ''} onChange={(image) => updateData(index, { image })} />
               <Input value={section.data.imageAlt ?? ''} onChange={(event) => updateData(index, { imageAlt: event.target.value })} placeholder="Process image alt text" />
             </div>
           )}
           {section.type === 'deliverables' && (
             <div className="space-y-4">
               <Textarea rows={5} value={(section.data.points ?? []).join('\n')} onChange={(event) => updateData(index, { points: event.target.value.split('\n') })} placeholder="One deliverable per line" />
-              <UploadImageField label="Deliverables photo (optional)" value={section.data.image ?? ''} onChange={(image) => updateData(index, { image })} />
+              <UploadImageField label="Deliverables photo (optional)" guidance="4:3 landscape; 1600 x 1200 px recommended. Cropped to fill the photo frame." value={section.data.image ?? ''} onChange={(image) => updateData(index, { image })} />
             </div>
           )}
           {section.type === 'specifications' && (
@@ -300,7 +301,7 @@ export default function ServiceSectionBuilder({
               <Label>Photos, captions, and alt text</Label>
               {(section.data.photos ?? []).map((photo, photoIndex) => (
                 <div key={`${section.id}-photo-${photoIndex}`} className="space-y-3 rounded-md border p-3">
-                  <UploadImageField label={`Photo ${photoIndex + 1}`} value={photo.image} onChange={(image) => updateData(index, { photos: (section.data.photos ?? []).map((item, current) => current === photoIndex ? { ...item, image } : item) })} />
+                  <UploadImageField label={`Photo ${photoIndex + 1}`} guidance="1:2 portrait; 1000 x 2000 px recommended. Cropped to fill the gallery tile." value={photo.image} onChange={(image) => updateData(index, { photos: (section.data.photos ?? []).map((item, current) => current === photoIndex ? { ...item, image } : item) })} />
                   <div className="grid gap-2 sm:grid-cols-2">
                     <Input value={photo.caption} onChange={(event) => updateData(index, { photos: (section.data.photos ?? []).map((item, current) => current === photoIndex ? { ...item, caption: event.target.value } : item) })} placeholder="Caption" />
                     <Input value={photo.alt} onChange={(event) => updateData(index, { photos: (section.data.photos ?? []).map((item, current) => current === photoIndex ? { ...item, alt: event.target.value } : item) })} placeholder="Alt text" />
@@ -355,7 +356,7 @@ export default function ServiceSectionBuilder({
                             : [...current, { ...details, text: event.target.value }];
                           updateData(index, { projectOverrides });
                         }} placeholder="Short project description" />
-                        <UploadImageField label="Project card image" value={details.image} onChange={(image) => {
+                        <UploadImageField label="Project card image" guidance="16:9 landscape; 1600 x 900 px recommended. Responsive cards crop to fill, so keep the subject centered." value={details.image} onChange={(image) => {
                           const current = section.data.projectOverrides ?? [];
                           const projectOverrides = current.some((item) => item.slug === slug)
                             ? current.map((item) => item.slug === slug ? { ...item, image } : item)
@@ -383,7 +384,7 @@ export default function ServiceSectionBuilder({
                       <Input value={card.href} onChange={(event) => updateData(index, { projectCards: (section.data.projectCards ?? []).map((item, current) => current === cardIndex ? { ...item, href: event.target.value } : item) })} placeholder="Project link (https://... or /path)" />
                     </div>
                     <Textarea rows={2} value={card.text} onChange={(event) => updateData(index, { projectCards: (section.data.projectCards ?? []).map((item, current) => current === cardIndex ? { ...item, text: event.target.value } : item) })} placeholder="Short project description" />
-                    <UploadImageField label="Project image" value={card.image} onChange={(image) => updateData(index, { projectCards: (section.data.projectCards ?? []).map((item, current) => current === cardIndex ? { ...item, image } : item) })} />
+                    <UploadImageField label="Project image" guidance="16:9 landscape; 1600 x 900 px recommended. Responsive cards crop to fill, so keep the subject centered." value={card.image} onChange={(image) => updateData(index, { projectCards: (section.data.projectCards ?? []).map((item, current) => current === cardIndex ? { ...item, image } : item) })} />
                     <div className="flex gap-2">
                       <Input value={card.imageAlt} onChange={(event) => updateData(index, { projectCards: (section.data.projectCards ?? []).map((item, current) => current === cardIndex ? { ...item, imageAlt: event.target.value } : item) })} placeholder="Image alt text" />
                       <Button type="button" variant="ghost" size="icon" aria-label={`Remove custom project ${cardIndex + 1}`} onClick={() => updateData(index, { projectCards: (section.data.projectCards ?? []).filter((_, current) => current !== cardIndex) })}><Trash2 className="size-4 text-destructive" /></Button>
@@ -444,7 +445,7 @@ export default function ServiceSectionBuilder({
           {section.type === 'custom' && (
             <div className="space-y-4">
               <Textarea rows={5} value={section.data.text ?? ''} onChange={(event) => updateData(index, { text: event.target.value })} placeholder="Custom section content" />
-              <UploadImageField label="Custom image (optional)" value={section.data.image ?? ''} onChange={(image) => updateData(index, { image })} />
+              <UploadImageField label="Custom image (optional)" guidance="4:3 landscape; 1600 x 1200 px recommended. Cropped to fill the content image frame." value={section.data.image ?? ''} onChange={(image) => updateData(index, { image })} />
               <Input value={section.data.video ?? ''} onChange={(event) => updateData(index, { video: event.target.value })} placeholder="Video URL (optional)" />
             </div>
           )}

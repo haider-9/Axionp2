@@ -198,6 +198,7 @@ function ServiceImageField({
   label,
   value,
   preview,
+  guidance,
   onChange,
   onFile,
   previewAspectClass = 'aspect-[16/7]',
@@ -206,12 +207,14 @@ function ServiceImageField({
   label: string;
   value: string;
   preview?: string;
+  guidance: string;
   onChange: (value: string) => void;
   onFile: (event: React.ChangeEvent<HTMLInputElement>) => void;
   previewAspectClass?: string;
 }) {
   return (
     <div className="space-y-2">
+      <p className="text-xs text-muted-foreground">{guidance}</p>
       <Label htmlFor={id}>{label}</Label>
       <div className="flex gap-2">
         <Input id={id} value={value} onChange={(event) => onChange(event.target.value)} placeholder="Image URL" />
@@ -704,9 +707,9 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <ServiceImageField id="service-card-image" label="Card photo" value={form.cardImage} preview={imagePreviews.cardImage} onChange={(value) => setField('cardImage', value)} onFile={(event) => handleImageChange('cardImage', event)} />
-              <ServiceImageField id="service-main-image" label="Desktop hero background photo" value={form.mainImage || form.image} preview={imagePreviews.mainImage} onChange={(value) => { setField('mainImage', value); setField('image', value); }} onFile={(event) => handleImageChange('mainImage', event)} />
-              <ServiceImageField id="service-mobile-image" label="Mobile hero background photo (optional)" value={form.mobileImage} preview={imagePreviews.mobileImage} previewAspectClass="aspect-[3/4] max-w-56" onChange={(value) => setField('mobileImage', value)} onFile={(event) => handleImageChange('mobileImage', event)} />
+              <ServiceImageField id="service-card-image" label="Card photo" guidance="4:3 landscape; 1600 x 1200 px recommended. Cropped to fill service cards." value={form.cardImage} preview={imagePreviews.cardImage} previewAspectClass="aspect-[4/3]" onChange={(value) => setField('cardImage', value)} onFile={(event) => handleImageChange('cardImage', event)} />
+              <ServiceImageField id="service-main-image" label="Desktop hero background photo" guidance="16:7 landscape; 1920 x 840 px recommended. The full-bleed hero crops to the screen, so keep the subject centered." value={form.mainImage || form.image} preview={imagePreviews.mainImage} onChange={(value) => { setField('mainImage', value); setField('image', value); }} onFile={(event) => handleImageChange('mainImage', event)} />
+              <ServiceImageField id="service-mobile-image" label="Mobile hero background photo (optional)" guidance="3:4 portrait; 900 x 1200 px recommended. Used on small screens and cropped to fill." value={form.mobileImage} preview={imagePreviews.mobileImage} previewAspectClass="aspect-[3/4] max-w-56" onChange={(value) => setField('mobileImage', value)} onFile={(event) => handleImageChange('mobileImage', event)} />
               <div className="space-y-2">
                 <Label htmlFor="service-image-alt">Main photo alt text</Label>
                 <Input id="service-image-alt" value={form.imageAlt} onChange={(event) => setField('imageAlt', event.target.value)} placeholder="Describe the main photo" />
@@ -714,7 +717,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
               <p className="text-sm text-muted-foreground">
                 The hero uses full-bleed cover cropping: minimum height 38rem on phones and 41.25rem on larger screens. Use a portrait mobile image if the desktop photo crops poorly on phones.
               </p>
-              <ServiceImageField id="service-social-image" label="Social share image (optional)" value={form.socialImage} preview={imagePreviews.socialImage} onChange={(value) => setField('socialImage', value)} onFile={(event) => handleImageChange('socialImage', event)} />
+              <ServiceImageField id="service-social-image" label="Social share image (optional)" guidance="3:2 landscape; 1200 x 800 px recommended to match the social image metadata." value={form.socialImage} preview={imagePreviews.socialImage} previewAspectClass="aspect-[3/2]" onChange={(value) => setField('socialImage', value)} onFile={(event) => handleImageChange('socialImage', event)} />
             </div>
 
             <div className="space-y-4 rounded-lg border p-4">
