@@ -59,7 +59,7 @@ export default function DashboardClient({ user, initialDashboardData }: Dashboar
   return (
     <div className="min-h-screen bg-muted text-foreground">
       <div className="catalog-container grid gap-6 py-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:py-10">
-        <aside className="self-start rounded-xl border bg-card p-4 lg:sticky lg:top-6">
+        <aside className="min-w-0 self-start rounded-xl border bg-card p-4 lg:sticky lg:top-6">
           <div className="px-2 pb-4">
             <p className="text-base font-semibold">Axion Admin</p>
             <p className="truncate text-sm text-muted-foreground">{user.email}</p>
