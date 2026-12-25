@@ -43,10 +43,14 @@ function PreviewContent({ service }: { service: ServiceItem }) {
   const [products, setProducts] = useState<{ slug: string; name: string; image?: string; price?: number }[]>([]);
   const [otherServices, setOtherServices] = useState<ServiceItem[]>([]);
   useEffect(() => {
+    const selectedProductSlugs = [...new Set((service.sections || [])
+      .filter((section) => section.type === 'relatedProducts')
+      .flatMap((section) => section.data.selectedSlugs || []))];
+    const productParams = new URLSearchParams({ slugs: selectedProductSlugs.join(',') });
     Promise.all([
       fetch('/api/services/settings').then((response) => response.json()),
       fetch('/api/projects').then((response) => response.json()),
-      fetch('/api/products?view=card&limit=48').then((response) => response.json()),
+      fetch(`/api/products/by-slugs?${productParams}`).then((response) => response.json()),
       fetch('/api/services?includeDrafts=true').then((response) => response.json()),
     ]).then(([settingsResult, projectsResult, productsResult, servicesResult]) => {
       if (settingsResult.success) setSettings(settingsResult.data);
@@ -58,15 +62,15 @@ function PreviewContent({ service }: { service: ServiceItem }) {
         location: item.location,
         image: item.images?.[0],
       })));
-      if (productsResult.success) setProducts(productsResult.data.map((item: { slug: string; name: string; images?: string[]; price?: number }) => ({
+      if (productsResult.success) setProducts(productsResult.data.map((item: { slug: string; name: string; image?: string; price?: number }) => ({
         slug: item.slug,
         name: item.name,
-        image: item.images?.[0],
+        image: item.image,
         price: item.price,
       })));
       if (servicesResult.success) setOtherServices(servicesResult.data.filter((item: ServiceItem) => item.slug !== service.slug && item.status !== 'draft'));
     });
-  }, [service.slug]);
+  }, [service.slug, service.sections]);
   if (!settings) return <div className="flex justify-center p-8"><Loading sizeFactor={0.4} label="Loading preview content" /></div>;
   return <ServiceSectionsPage service={service} settings={settings} projects={projects} products={products} otherServices={otherServices} />;
 }

@@ -309,8 +309,129 @@ export default function ServiceSectionBuilder({
               <Button type="button" variant="outline" onClick={() => updateData(index, { photos: [...(section.data.photos ?? []), { image: '', caption: '', alt: '' }] })}><Plus className="mr-2 size-4" />Add photo</Button>
             </div>
           )}
-          {section.type === 'projects' && <Picker label="Completed projects" options={projects.map((project) => ({ value: project.slug, label: project.title, detail: project.application }))} selected={section.data.selectedSlugs ?? []} onChange={(selectedSlugs) => updateData(index, { selectedSlugs })} />}
-          {section.type === 'relatedProducts' && <Picker label="Related products" options={products.map((product) => ({ value: product.slug, label: product.name }))} selected={section.data.selectedSlugs ?? []} onChange={(selectedSlugs) => updateData(index, { selectedSlugs })} onSearch={searchProducts} />}
+          {section.type === 'projects' && (
+            <div className="space-y-5">
+              <Picker
+                label="Existing completed projects"
+                options={projects.map((project) => ({ value: project.slug, label: project.title, detail: project.application }))}
+                selected={section.data.selectedSlugs ?? []}
+                onChange={(selectedSlugs) => {
+                  const currentOverrides = section.data.projectOverrides ?? [];
+                  const projectOverrides = selectedSlugs.map((slug) =>
+                    currentOverrides.find((item) => item.slug === slug) || {
+                      slug,
+                      title: '',
+                      text: '',
+                      image: '',
+                      imageAlt: '',
+                    },
+                  );
+                  updateData(index, { selectedSlugs, projectOverrides });
+                }}
+              />
+              {(section.data.selectedSlugs ?? []).length > 0 && (
+                <div className="space-y-3">
+                  <h4 className="text-sm font-semibold">Selected project card details</h4>
+                  {(section.data.selectedSlugs ?? []).map((slug) => {
+                    const project = projects.find((item) => item.slug === slug);
+                    const details = section.data.projectOverrides?.find((item) => item.slug === slug)
+                      || { slug, title: '', text: '', image: '', imageAlt: '' };
+                    return (
+                      <div key={slug} className="space-y-3 rounded-md border p-3">
+                        <p className="text-xs text-muted-foreground">Link target: /projects/{slug}</p>
+                        <Input aria-label={`Display title for ${project?.title || slug}`} value={details.title} onChange={(event) => {
+                          const current = section.data.projectOverrides ?? [];
+                          const projectOverrides = current.some((item) => item.slug === slug)
+                            ? current.map((item) => item.slug === slug ? { ...item, title: event.target.value } : item)
+                            : [...current, { ...details, title: event.target.value }];
+                          updateData(index, { projectOverrides });
+                        }} placeholder="Project card title" />
+                        <Textarea rows={2} value={details.text} onChange={(event) => {
+                          const current = section.data.projectOverrides ?? [];
+                          const projectOverrides = current.some((item) => item.slug === slug)
+                            ? current.map((item) => item.slug === slug ? { ...item, text: event.target.value } : item)
+                            : [...current, { ...details, text: event.target.value }];
+                          updateData(index, { projectOverrides });
+                        }} placeholder="Short project description" />
+                        <UploadImageField label="Project card image" value={details.image} onChange={(image) => {
+                          const current = section.data.projectOverrides ?? [];
+                          const projectOverrides = current.some((item) => item.slug === slug)
+                            ? current.map((item) => item.slug === slug ? { ...item, image } : item)
+                            : [...current, { ...details, image }];
+                          updateData(index, { projectOverrides });
+                        }} />
+                        <Input aria-label={`Image alt text for ${project?.title || slug}`} value={details.imageAlt} onChange={(event) => {
+                          const current = section.data.projectOverrides ?? [];
+                          const projectOverrides = current.some((item) => item.slug === slug)
+                            ? current.map((item) => item.slug === slug ? { ...item, imageAlt: event.target.value } : item)
+                            : [...current, { ...details, imageAlt: event.target.value }];
+                          updateData(index, { projectOverrides });
+                        }} placeholder="Image alt text" />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="space-y-3">
+                <h4 className="text-sm font-semibold">Custom project cards</h4>
+                {(section.data.projectCards ?? []).map((card, cardIndex) => (
+                  <div key={card.id} className="space-y-3 rounded-md border p-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Input value={card.title} onChange={(event) => updateData(index, { projectCards: (section.data.projectCards ?? []).map((item, current) => current === cardIndex ? { ...item, title: event.target.value } : item) })} placeholder="Project name" />
+                      <Input value={card.href} onChange={(event) => updateData(index, { projectCards: (section.data.projectCards ?? []).map((item, current) => current === cardIndex ? { ...item, href: event.target.value } : item) })} placeholder="Project link (https://... or /path)" />
+                    </div>
+                    <Textarea rows={2} value={card.text} onChange={(event) => updateData(index, { projectCards: (section.data.projectCards ?? []).map((item, current) => current === cardIndex ? { ...item, text: event.target.value } : item) })} placeholder="Short project description" />
+                    <UploadImageField label="Project image" value={card.image} onChange={(image) => updateData(index, { projectCards: (section.data.projectCards ?? []).map((item, current) => current === cardIndex ? { ...item, image } : item) })} />
+                    <div className="flex gap-2">
+                      <Input value={card.imageAlt} onChange={(event) => updateData(index, { projectCards: (section.data.projectCards ?? []).map((item, current) => current === cardIndex ? { ...item, imageAlt: event.target.value } : item) })} placeholder="Image alt text" />
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Remove custom project ${cardIndex + 1}`} onClick={() => updateData(index, { projectCards: (section.data.projectCards ?? []).filter((_, current) => current !== cardIndex) })}><Trash2 className="size-4 text-destructive" /></Button>
+                    </div>
+                  </div>
+                ))}
+                <Button type="button" variant="outline" onClick={() => updateData(index, { projectCards: [...(section.data.projectCards ?? []), { id: makeId(), title: '', text: '', href: '', image: '', imageAlt: '' }] })}><Plus className="mr-2 size-4" />Add custom project</Button>
+              </div>
+            </div>
+          )}
+          {section.type === 'relatedProducts' && (
+            <div className="space-y-5">
+              <Picker label="Existing products" options={products.map((product) => ({ value: product.slug, label: product.name }))} selected={section.data.selectedSlugs ?? []} onChange={(selectedSlugs) => updateData(index, { selectedSlugs })} onSearch={searchProducts} />
+              {(section.data.selectedSlugs ?? []).length > 0 && (
+                <div className="space-y-2">
+                  <div>
+                    <h4 className="text-sm font-semibold">Product display names</h4>
+                    <p className="text-xs text-muted-foreground">The selected product supplies its link only. No product image is shown in this section.</p>
+                  </div>
+                  {(section.data.selectedSlugs ?? []).map((slug) => {
+                    const product = products.find((item) => item.slug === slug);
+                    const override = section.data.productNames?.find((item) => item.slug === slug)?.name ?? '';
+                    return (
+                      <label key={slug} className="grid gap-1 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
+                        <span className="truncate">{product?.name || slug}<span className="block text-xs text-muted-foreground">Links to /product/{slug}</span></span>
+                        <Input value={override} onChange={(event) => {
+                          const current = section.data.productNames ?? [];
+                          const productNames = current.some((item) => item.slug === slug)
+                            ? current.map((item) => item.slug === slug ? { ...item, name: event.target.value } : item)
+                            : [...current, { slug, name: event.target.value }];
+                          updateData(index, { productNames });
+                        }} placeholder={product?.name || 'Custom product name'} />
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+              <div className="space-y-3">
+                <h4 className="text-sm font-semibold">Custom linked products</h4>
+                {(section.data.customProducts ?? []).map((product, productIndex) => (
+                  <div key={product.id} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]">
+                    <Input value={product.name} onChange={(event) => updateData(index, { customProducts: (section.data.customProducts ?? []).map((item, current) => current === productIndex ? { ...item, name: event.target.value } : item) })} placeholder="Custom product name" />
+                    <Input value={product.href} onChange={(event) => updateData(index, { customProducts: (section.data.customProducts ?? []).map((item, current) => current === productIndex ? { ...item, href: event.target.value } : item) })} placeholder="Product link (https://... or /path)" />
+                    <Button type="button" variant="ghost" size="icon" aria-label={`Remove custom product ${productIndex + 1}`} onClick={() => updateData(index, { customProducts: (section.data.customProducts ?? []).filter((_, current) => current !== productIndex) })}><Trash2 className="size-4 text-destructive" /></Button>
+                  </div>
+                ))}
+                <Button type="button" variant="outline" onClick={() => updateData(index, { customProducts: [...(section.data.customProducts ?? []), { id: makeId(), name: '', href: '' }] })}><Plus className="mr-2 size-4" />Add custom linked product</Button>
+              </div>
+            </div>
+          )}
           {section.type === 'faqs' && <PairEditor label="Questions and answers" titleLabel="Question" textLabel="Answer" value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />}
           {section.type === 'cta' && (
             <div className="grid gap-3 sm:grid-cols-2">

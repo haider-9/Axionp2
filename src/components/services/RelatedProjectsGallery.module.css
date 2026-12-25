@@ -24,6 +24,10 @@
   display: flex;
 }
 
+.detailsShade {
+  display: none;
+}
+
 @media (min-width: 768px) {
   .track {
     display: grid;
@@ -43,5 +47,59 @@
 
   .mobilePagination {
     display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .carouselViewport {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: none;
+  }
+
+  .track.desktopTrack {
+    display: flex;
+    width: max-content;
+    min-width: 0;
+    height: clamp(360px, 34.4vw, 448px);
+    min-height: 0;
+    gap: 8px;
+    transition: none;
+  }
+
+  .card.desktopCard {
+    flex: 0 0 auto;
+    width: clamp(128px, 12.3vw, 160px);
+    height: 100%;
+    aspect-ratio: 5 / 14;
+    border-radius: 10px;
+    scroll-snap-align: unset;
+    transition: width 450ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+
+  .card.desktopCard[data-expanded='true'] {
+    width: clamp(315px, 30.1vw, 394px);
+    aspect-ratio: 7 / 8;
+  }
+
+  .detailsShade {
+    position: absolute;
+    z-index: -1;
+    inset-inline: 0;
+    bottom: 0;
+    display: block;
+    height: 48%;
+    background: rgb(0 0 0 / 42%);
+    opacity: 0;
+    transition: opacity 350ms ease;
+    pointer-events: none;
+  }
+
+  .card.desktopCard[data-expanded='true'] .detailsShade {
+    opacity: 1;
+  }
+
+  .projectTitle {
+    transition: font-size 300ms ease;
   }
 }

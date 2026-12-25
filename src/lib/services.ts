@@ -71,6 +71,10 @@ export type ServiceSectionData = {
   rows?: { label: string; value: string }[];
   photos?: { image: string; caption: string; alt: string }[];
   selectedSlugs?: string[];
+  projectCards?: { id: string; title: string; text: string; href: string; image: string; imageAlt: string }[];
+  projectOverrides?: { slug: string; title: string; text: string; image: string; imageAlt: string }[];
+  productNames?: { slug: string; name: string }[];
+  customProducts?: { id: string; name: string; href: string }[];
   customHeading?: string;
   video?: string;
 };

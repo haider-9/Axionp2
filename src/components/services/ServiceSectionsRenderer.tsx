@@ -58,6 +58,16 @@ function SharedIcon({ name, settings }: { name: string; settings: SharedSettings
   return <Icon className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />;
 }
 
+function safeHref(value: string) {
+  if (value.startsWith('/') && !value.startsWith('//')) return value;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? value : '';
+  } catch {
+    return '';
+  }
+}
+
 export default function ServiceSectionsRenderer({
   service,
   settings,
@@ -454,15 +464,43 @@ export default function ServiceSectionsRenderer({
           );
         }
         if (section.type === 'projects') {
-          const selected = data.selectedSlugs?.length
+          const selectedProjects = data.selectedSlugs?.length
             ? projects.filter((project) => data.selectedSlugs?.includes(project.slug))
-            : projects;
-          if (!selected.length) return null;
-          return <RelatedProjectsGallery key={section.id} projects={selected} />;
+            : data.projectCards?.length ? [] : projects;
+          const projectOverrides = new Map((data.projectOverrides || []).map((project) => [project.slug, project]));
+          const selected = selectedProjects
+            .map((project) => {
+              const override = projectOverrides.get(project.slug);
+              return override ? {
+                ...project,
+                title: override.title,
+                overview: override.text,
+                image: override.image,
+                imageAlt: override.imageAlt,
+              } : project;
+            })
+            .filter((project) => project.title.trim());
+          const customCards = (data.projectCards || [])
+            .filter((project) => project.title.trim() && safeHref(project.href))
+            .map((project) => ({
+              slug: project.id,
+              title: project.title,
+              overview: project.text,
+              href: safeHref(project.href),
+              image: project.image,
+              imageAlt: project.imageAlt,
+            }));
+          const cards = [...selected, ...customCards];
+          if (!cards.length) return null;
+          return <RelatedProjectsGallery key={section.id} projects={cards} />;
         }
         if (section.type === 'relatedProducts') {
           const selected = products.filter((product) => data.selectedSlugs?.includes(product.slug));
-          if (!selected.length) return null;
+          const productNames = new Map((data.productNames || []).map((product) => [product.slug, product.name]));
+          const customProducts = (data.customProducts || [])
+            .filter((product) => product.name.trim() && safeHref(product.href))
+            .map((product) => ({ ...product, href: safeHref(product.href) }));
+          if (!selected.length && !customProducts.length) return null;
           return (
             <section key={section.id} className="bg-white">
               <div className="catalog-container py-14 sm:py-16">
@@ -483,10 +521,23 @@ export default function ServiceSectionsRenderer({
                       className="group flex min-h-12 items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-slate-900 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2 sm:min-h-14 sm:px-6 sm:py-3"
                     >
                       <span className="line-clamp-2 text-sm font-medium leading-snug sm:text-base">
-                        {product.name}
+                        {productNames.get(product.slug)?.trim() || product.name}
                       </span>
                       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white sm:size-8">
                         <ArrowUpRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5 sm:size-4" aria-hidden />
+                      </span>
+                    </Link>
+                  ))}
+                  {customProducts.map((product) => (
+                    <Link
+                      key={product.id}
+                      href={product.href}
+                      prefetch={false}
+                      className="group flex min-h-12 items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-slate-900 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2 sm:min-h-14 sm:px-6 sm:py-3"
+                    >
+                      <span className="line-clamp-2 text-sm font-medium leading-snug sm:text-base">{product.name}</span>
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white sm:size-8">
+                        <ArrowUpRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:size-4" aria-hidden />
                       </span>
                     </Link>
                   ))}

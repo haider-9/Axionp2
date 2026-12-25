@@ -11,6 +11,8 @@ export type RelatedServiceProject = {
   title: string;
   overview?: string;
   image?: string;
+  imageAlt?: string;
+  href?: string;
   application?: string;
   location?: string;
 };
@@ -80,6 +82,7 @@ const readRelatedProjects = unstable_cache(async (slugs: string[]): Promise<Rela
       title: project.title,
       overview: project.overview,
       image: project.images?.[0],
+      imageAlt: project.title,
       application: project.application,
       location: project.location,
     }] : []);
@@ -184,7 +187,7 @@ export function normalizeService(doc: ServiceDoc): ServiceItem {
             answer: String(faq.answer || ''),
           }))
       : [],
-    relatedProjects: cleanList(doc.relatedProjects).slice(0, 3),
+    relatedProjects: cleanList(doc.relatedProjects).slice(0, 100),
   };
 }
 
@@ -227,9 +230,9 @@ export async function findServiceByOldSlug(slug: string): Promise<ServiceItem | 
   return all.find((service) => service.oldSlugs?.includes(slug));
 }
 
-/** Resolve up to 3 CMS-linked completed projects in the order selected. */
+/** Resolve CMS-linked completed projects in the order selected. */
 export async function getRelatedProjectsBySlugs(slugs: string[]): Promise<RelatedServiceProject[]> {
-  const unique = slugs.filter(Boolean).slice(0, 3);
+  const unique = [...new Set(slugs.filter(Boolean))].slice(0, 100);
   if (unique.length === 0) return [];
   try {
     return await readRelatedProjects(unique);
@@ -240,7 +243,7 @@ export async function getRelatedProjectsBySlugs(slugs: string[]): Promise<Relate
 }
 
 export async function getRelatedProductsBySlugs(slugs: string[]): Promise<RelatedServiceProduct[]> {
-  const unique = [...new Set(slugs.filter(Boolean))].slice(0, 12);
+  const unique = [...new Set(slugs.filter(Boolean))].slice(0, 100);
   if (!unique.length) return [];
   try {
     return await readRelatedProducts(unique);

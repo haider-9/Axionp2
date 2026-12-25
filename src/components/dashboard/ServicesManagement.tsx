@@ -278,12 +278,40 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     if (!response.ok || !result.success) {
       throw new Error(result.error || 'Could not search products');
     }
-    return (result.data || []).map((product: ProductOption) => ({ value: product.slug, label: product.name }));
+    const matches: ProductOption[] = (result.data || []).map((product: { slug: string; name: string; images?: string[]; price?: number }) => ({
+      slug: product.slug,
+      name: product.name,
+      image: product.images?.[0],
+      price: product.price,
+    }));
+    setProducts((current) => [...new Map([...current, ...matches].map((product) => [product.slug, product])).values()]);
+    return matches.map((product) => ({ value: product.slug, label: product.name }));
   };
 
   useEffect(() => {
     void fetchData();
   }, []);
+
+  useEffect(() => {
+    const selectedSlugs = [...new Set(form.sections
+      .filter((section) => section.type === 'relatedProducts')
+      .flatMap((section) => section.data.selectedSlugs || []))];
+    const knownSlugs = new Set(products.map((product) => product.slug));
+    const missingSlugs = selectedSlugs.filter((slug) => !knownSlugs.has(slug));
+    if (!missingSlugs.length) return;
+
+    let active = true;
+    const params = new URLSearchParams({ slugs: missingSlugs.join(',') });
+    fetch(`/api/products/by-slugs?${params}`)
+      .then((response) => response.json())
+      .then((result) => {
+        if (!active || !result.success) return;
+        setProducts((current) => [...new Map([...current, ...result.data].map((product: ProductOption) => [product.slug, product])).values()]);
+      })
+      .catch((error) => console.error('Could not load selected service products:', error));
+
+    return () => { active = false; };
+  }, [form.sections, products]);
 
   useEffect(() => {
     if (!editorSlug || editorSlug === 'new' || loading) return;

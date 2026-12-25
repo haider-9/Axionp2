@@ -72,7 +72,7 @@ export default function RelatedProjectsGallery({ projects }: RelatedProjectsGall
           aria-label="Featured lighting projects"
         >
           <div
-            className={`${styles.track} grid h-[300px] gap-3 transition-[grid-template-columns] duration-500 ease-in-out sm:h-[min(448px,70vh)] sm:min-h-[360px] sm:gap-2`}
+            className={`${styles.track} ${styles.desktopTrack} h-[300px] gap-3 transition-[grid-template-columns] duration-500 ease-in-out sm:h-[min(448px,70vh)] sm:min-h-[360px] sm:gap-2`}
             style={{
               '--desktop-columns': desktopColumns,
               '--desktop-min-width': desktopMinWidth,
@@ -84,25 +84,27 @@ export default function RelatedProjectsGallery({ projects }: RelatedProjectsGall
               return (
                 <Link
                   key={project.slug}
-                  href={`/projects/${encodeURIComponent(project.slug)}`}
+                  href={project.href || `/projects/${encodeURIComponent(project.slug)}`}
                   data-project-card
+                  data-expanded={isActive}
                   onMouseEnter={() => setActiveProjectIndex(index)}
                   onFocus={() => setActiveProjectIndex(index)}
                   aria-label={`${project.title}${isActive ? ', expanded' : ''}`}
-                  className={`${styles.card} group relative isolate flex min-w-0 overflow-hidden rounded-lg bg-slate-800 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2`}
+                  className={`${styles.card} ${styles.desktopCard} group relative isolate flex min-w-0 overflow-hidden rounded-lg bg-slate-800 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2`}
                 >
                   {project.image && (
                     <Image
                       src={project.image}
-                      alt=""
+                      alt={project.imageAlt || ''}
                       fill
                       sizes={isActive ? '33vw' : '14vw'}
                       className="-z-20 object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                     />
                   )}
                   <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+                  <span className={styles.detailsShade} aria-hidden="true" />
                   <div className="mt-auto w-full p-3 pr-12 sm:p-4 sm:pr-4">
-                    <h3 className={`line-clamp-2 font-semibold leading-snug ${isActive ? 'text-sm sm:text-lg' : 'text-xs sm:text-sm'}`}>
+                    <h3 className={`${styles.projectTitle} line-clamp-2 font-semibold leading-snug ${isActive ? 'text-sm sm:text-lg' : 'text-xs sm:text-sm'}`}>
                       {project.title}
                     </h3>
                     <div

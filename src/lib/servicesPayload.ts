@@ -33,6 +33,18 @@ function cleanRecords(
   });
 }
 
+function safeLink(value: unknown, limit = 1000) {
+  if (typeof value !== 'string') return '';
+  const link = value.trim().slice(0, limit);
+  if (link.startsWith('/') && !link.startsWith('//')) return link;
+  try {
+    const url = new URL(link);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? link : '';
+  } catch {
+    return '';
+  }
+}
+
 function parseSectionData(value: unknown) {
   const data = value && typeof value === 'object' ? value as Record<string, unknown> : {};
   const stringValue = (key: string, limit = 2000) =>
@@ -49,7 +61,61 @@ function parseSectionData(value: unknown) {
     items: cleanRecords(data.items, ['title', 'text', 'icon'], 100),
     rows: cleanRecords(data.rows, ['label', 'value'], 100),
     photos: cleanRecords(data.photos, ['image', 'caption', 'alt'], 60),
-    selectedSlugs: cleanList(data.selectedSlugs, 60),
+    selectedSlugs: cleanList(data.selectedSlugs, 100),
+    projectCards: Array.isArray(data.projectCards)
+      ? data.projectCards.slice(0, 100).flatMap((record, index) => {
+          if (!record || typeof record !== 'object') return [];
+          const item = record as Record<string, unknown>;
+          const title = typeof item.title === 'string' ? item.title.trim().slice(0, 160) : '';
+          if (!title) return [];
+          return [{
+            id: typeof item.id === 'string' ? item.id.slice(0, 80) : `project-card-${index}`,
+            title,
+            text: typeof item.text === 'string' ? item.text.trim().slice(0, 1000) : '',
+            href: safeLink(item.href),
+            image: typeof item.image === 'string' ? item.image.trim().slice(0, 1000) : '',
+            imageAlt: typeof item.imageAlt === 'string' ? item.imageAlt.trim().slice(0, 300) : '',
+          }];
+        })
+      : [],
+    projectOverrides: Array.isArray(data.projectOverrides)
+      ? data.projectOverrides.slice(0, 100).flatMap((record) => {
+          if (!record || typeof record !== 'object') return [];
+          const item = record as Record<string, unknown>;
+          const slug = typeof item.slug === 'string' ? item.slug.trim().slice(0, 200) : '';
+          if (!slug) return [];
+          return [{
+            slug,
+            title: typeof item.title === 'string' ? item.title.trim().slice(0, 160) : '',
+            text: typeof item.text === 'string' ? item.text.trim().slice(0, 1000) : '',
+            image: typeof item.image === 'string' ? item.image.trim().slice(0, 1000) : '',
+            imageAlt: typeof item.imageAlt === 'string' ? item.imageAlt.trim().slice(0, 300) : '',
+          }];
+        })
+      : [],
+    productNames: Array.isArray(data.productNames)
+      ? data.productNames.slice(0, 100).flatMap((record) => {
+          if (!record || typeof record !== 'object') return [];
+          const item = record as Record<string, unknown>;
+          const slug = typeof item.slug === 'string' ? item.slug.trim().slice(0, 200) : '';
+          const name = typeof item.name === 'string' ? item.name.trim().slice(0, 160) : '';
+          return slug && name ? [{ slug, name }] : [];
+        })
+      : [],
+    customProducts: Array.isArray(data.customProducts)
+      ? data.customProducts.slice(0, 100).flatMap((record, index) => {
+          if (!record || typeof record !== 'object') return [];
+          const item = record as Record<string, unknown>;
+          const name = typeof item.name === 'string' ? item.name.trim().slice(0, 160) : '';
+          const href = safeLink(item.href);
+          if (!name || !href) return [];
+          return [{
+            id: typeof item.id === 'string' ? item.id.slice(0, 80) : `custom-product-${index}`,
+            name,
+            href,
+          }];
+        })
+      : [],
   };
 }
 
@@ -147,7 +213,7 @@ export function parseServicePayload(body: Record<string, unknown>) {
           })
           .filter((faq) => faq.question)
       : [],
-    relatedProjects: cleanList(body.relatedProjects, 3),
+    relatedProjects: cleanList(body.relatedProjects, 100),
     order: typeof body.order === 'number' && Number.isFinite(body.order)
       ? body.order
       : typeof body.menuOrder === 'number' && Number.isFinite(body.menuOrder) ? body.menuOrder : 0,
