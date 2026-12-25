@@ -176,6 +176,20 @@ const Header = () => {
 
   const pillTarget = hovered ?? pathname;
 
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <header className="relative w-full border-b bg-white">
+        <div className="mx-auto h-16 max-w-[85rem] px-4 sm:px-6" />
+      </header>
+    );
+  }
+
   return (
     <header className="relative w-full bg-white border-b">
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">

@@ -34,7 +34,7 @@ const Layout = ({ children }: LayoutProps) => {
       {/* Conditionally render Header */}
       {!isAdminWorkspace && <Header />}
       <div className="flex w-full flex-1 flex-col">
-        <main id="main-content" tabIndex={-1} className="relative w-full flex-1 overflow-x-hidden">{children}</main>
+        <main id="main-content" tabIndex={-1} className="relative w-full flex-1 overflow-x-clip">{children}</main>
       </div>
       {!isAdminWorkspace && <Footer />}
     </div>

@@ -1,13 +1,7 @@
-
 'use client';
 
 import Image from 'next/image';
-import {
-  AnimatePresence,
-  motion,
-  useMotionValueEvent,
-  useScroll,
-} from 'framer-motion';
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import { useRef, useState, type CSSProperties } from 'react';
 
 type ProcessStep = {
@@ -41,37 +35,28 @@ export default function ProcessStepsSection({
   });
 
   useMotionValueEvent(scrollYProgress, 'change', (progress) => {
-    if (window.innerWidth < 1024 || !steps.length) return;
+    if (!steps.length) return;
 
-    const index = Math.max(
-      0,
-      Math.min(
-        steps.length - 1,
-        Math.floor(progress * steps.length)
-      )
-    );
+    const position = progress * steps.length;
 
-    setActiveIndex(index);
+    setActiveIndex((current) => {
+      // Small buffer so the step doesn't flicker at a boundary
+      if (position > current + 1.1 || position < current - 0.1) {
+        return Math.max(0, Math.min(steps.length - 1, Math.floor(position)));
+      }
+      return current;
+    });
   });
 
   const handleStepClick = (index: number) => {
-    if (
-      window.innerWidth < 1024 ||
-      !sectionRef.current ||
-      !stickyRef.current
-    ) {
+    if (!sectionRef.current || !stickyRef.current) {
       setActiveIndex(index);
       return;
     }
 
     const section = sectionRef.current;
-
-    const sectionTop =
-      section.getBoundingClientRect().top + window.scrollY;
-
-    const scrollDistance =
-      section.offsetHeight - stickyRef.current.offsetHeight;
-
+    const sectionTop = section.getBoundingClientRect().top + window.scrollY;
+    const scrollDistance = section.offsetHeight - stickyRef.current.offsetHeight;
     const progress = (index + 0.5) / steps.length;
 
     window.scrollTo({
@@ -92,7 +77,7 @@ export default function ProcessStepsSection({
   return (
     <section
       ref={sectionRef}
-      className="relative bg-brand-ink text-white lg:h-[var(--process-scroll-height)]"
+      className="relative h-[var(--process-scroll-height)] bg-brand-ink text-white"
       style={
         {
           '--process-scroll-height': `${100 + steps.length * 50}svh`,
@@ -101,21 +86,21 @@ export default function ProcessStepsSection({
     >
       <div
         ref={stickyRef}
-        className="catalog-container grid gap-10 py-14 sm:gap-12 sm:py-16 lg:sticky lg:top-0 lg:h-svh lg:content-center lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-16"
+        className="catalog-container sticky top-0 grid h-svh content-center gap-3 py-4 sm:gap-5 sm:py-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-16 lg:py-16"
       >
         {/* Heading and steps */}
         <div>
-          <h2 className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
+          <h2 className="max-w-3xl text-2xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
             {heading}
           </h2>
 
           {intro && (
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
+            <p className="mt-2 max-w-2xl text-xs leading-relaxed text-white/75 sm:mt-4 sm:text-base">
               {intro}
             </p>
           )}
 
-          <div className="mt-8 border-t border-white/25">
+          <div className="mt-4 sm:mt-8">
             {steps.map((step, index) => {
               const isActive = index === activeIndex;
 
@@ -125,23 +110,19 @@ export default function ProcessStepsSection({
                   type="button"
                   aria-current={isActive ? 'step' : undefined}
                   onClick={() => handleStepClick(index)}
-                  className={`relative grid w-full grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-3 border-b border-white/25 py-3.5 text-left transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
+                  className={`relative grid w-full grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-3 py-2 text-left transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:py-3.5 ${
                     isActive ? 'text-white' : 'text-white/55'
                   }`}
                 >
                   <span
                     className={`text-sm font-semibold tabular-nums ${
-                      isActive
-                        ? 'text-sky-300'
-                        : 'text-sky-200/50'
+                      isActive ? 'text-sky-300' : 'text-sky-200/50'
                     }`}
                   >
                     {String(index + 1).padStart(2, '0')}
                   </span>
 
-                  <span className="text-sm font-semibold sm:text-base">
-                    {step.title}
-                  </span>
+                  <span className="text-sm font-semibold sm:text-base">{step.title}</span>
                 </button>
               );
             })}
@@ -173,29 +154,25 @@ export default function ProcessStepsSection({
             </AnimatePresence>
           </div>
 
-          <div className="relative lg:min-h-32">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={activeIndex}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{
-                  duration: 0.2,
-                  ease: 'easeInOut',
-                }}
+          {/* All texts share one cell, so the height never changes */}
+          <div className="mt-4 grid">
+            {steps.map((step, index) => (
+              <div
+                key={`${step.title}-${index}`}
+                aria-hidden={index !== activeIndex}
+                className={`col-start-1 row-start-1 transition-[opacity,visibility] duration-200 ${
+                  index === activeIndex ? 'visible opacity-100' : 'invisible opacity-0'
+                }`}
               >
-                <h3 className="mt-4 text-base font-semibold text-white sm:text-lg">
-                  {activeStep.title}
-                </h3>
+                <h3 className="text-base font-semibold text-white sm:text-lg">{step.title}</h3>
 
-                {activeStep.text && (
-                  <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/80">
-                    {activeStep.text}
+                {step.text && (
+                  <p className="mt-2 max-w-2xl text-xs leading-relaxed text-white/75 sm:mt-4 sm:text-base">
+                    {step.text}
                   </p>
                 )}
-              </motion.div>
-            </AnimatePresence>
+              </div>
+            ))}
           </div>
         </div>
       </div>

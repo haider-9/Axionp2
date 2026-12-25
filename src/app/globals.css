@@ -255,14 +255,8 @@ html {
 
 body {
   background-color: var(--background);
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
-}
-
-@media (min-width: 64rem) {
-  body {
-    overflow-x: clip;
-  }
 }
 
 Button {
