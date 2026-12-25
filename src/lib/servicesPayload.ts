@@ -58,7 +58,7 @@ function parseSectionData(value: unknown) {
     customHeading: stringValue('customHeading', 160),
     video: stringValue('video', 1000),
     points: cleanList(data.points, 100),
-    items: cleanRecords(data.items, ['title', 'text', 'icon'], 100),
+    items: cleanRecords(data.items, ['title', 'text', 'icon', 'image', 'imageAlt'], 100),
     rows: cleanRecords(data.rows, ['label', 'value'], 100),
     photos: cleanRecords(data.photos, ['image', 'caption', 'alt'], 60),
     selectedSlugs: cleanList(data.selectedSlugs, 100),

@@ -257,7 +257,9 @@ export default function ServiceSectionBuilder({
           {section.type === 'process' && (
             <div className="space-y-4">
               <Textarea rows={3} value={section.data.intro ?? ''} onChange={(event) => updateData(index, { intro: event.target.value })} placeholder="Introduction above the process steps (optional)" />
-              <PairEditor label="Process steps" hint="Add each step separately. Steps wrap automatically on the public page." titleLabel="Step heading" textLabel="Step description" value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />
+              <PairEditor label="Process steps" hint="Hover or select a step to show its details beside the shared image." titleLabel="Step heading" textLabel="Step description" value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />
+              <UploadImageField label="Process image" value={section.data.image ?? ''} onChange={(image) => updateData(index, { image })} />
+              <Input value={section.data.imageAlt ?? ''} onChange={(event) => updateData(index, { imageAlt: event.target.value })} placeholder="Process image alt text" />
             </div>
           )}
           {section.type === 'deliverables' && (

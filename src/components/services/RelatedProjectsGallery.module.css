@@ -88,7 +88,7 @@
     inset-inline: 0;
     bottom: 0;
     display: block;
-    height: 48%;
+    height: 25%;
     background: rgb(0 0 0 / 42%);
     opacity: 0;
     transition: opacity 350ms ease;

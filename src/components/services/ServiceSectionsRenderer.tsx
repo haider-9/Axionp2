@@ -18,6 +18,7 @@ import type { RelatedServiceProduct, RelatedServiceProject } from '@/lib/service
 import type { getServiceSettings } from '@/lib/serviceSettings';
 import RelatedProjectsGallery from './RelatedProjectsGallery';
 import ServiceFaqSection from './ServiceFaqSection';
+import ProcessStepsSection from './ProcessStepsSection';
 
 type SharedSettings = Awaited<ReturnType<typeof getServiceSettings>>;
 const iconMap = {
@@ -301,40 +302,7 @@ export default function ServiceSectionsRenderer({
         if (section.type === 'process') {
           const processItems = (data.items || []).filter((item) => item.title || item.text);
           if (!processItems.length) return null;
-          return (
-            <section key={section.id} className="bg-slate-100/70">
-              <div className="catalog-container py-14 sm:py-16">
-                <SectionHeading section={section} service={service} />
-                {data.intro && (
-                  <p className="mt-4 max-w-3xl text-base leading-relaxed text-neutral-700">
-                    {data.intro}
-                  </p>
-                )}
-                <div className="mt-7 grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {processItems.map((item, index) => (
-                    <article
-                      key={`${section.id}-${index}`}
-                      className="h-full rounded-lg border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-                    >
-                      <p className="text-2xl font-bold leading-none tabular-nums text-neutral-900">
-                        {index + 1}
-                      </p>
-                      {item.title && (
-                        <h3 className="mt-4 font-semibold leading-snug text-neutral-900">
-                          {item.title}
-                        </h3>
-                      )}
-                      {item.text && (
-                        <p className="mt-2 text-sm leading-relaxed text-neutral-600 sm:text-base">
-                          {item.text}
-                        </p>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </section>
-          );
+          return <ProcessStepsSection key={section.id} heading={section.heading || `${service.name} process`} intro={data.intro} steps={processItems} image={data.image} imageAlt={data.imageAlt} />;
         }
         if (section.type === 'deliverables') {
           return (
@@ -428,9 +396,9 @@ export default function ServiceSectionsRenderer({
           );
         }
         if (section.type === 'gallery') {
-          const photos = (data.photos || []).filter((photo) => photo.image.trim()).slice(0, 2);
+          const photos = (data.photos || []).filter((photo) => photo.image.trim()).slice(0, 4);
           for (const project of projects) {
-            if (photos.length >= 2) break;
+            if (photos.length >= 4) break;
             if (!project.image || photos.some((photo) => photo.image === project.image)) continue;
             photos.push({ image: project.image, caption: project.title, alt: project.title });
           }

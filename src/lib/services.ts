@@ -67,7 +67,7 @@ export type ServiceSectionData = {
   quote?: string;
   attribution?: string;
   points?: string[];
-  items?: { title: string; text: string; icon?: string }[];
+  items?: { title: string; text: string; icon?: string; image?: string; imageAlt?: string }[];
   rows?: { label: string; value: string }[];
   photos?: { image: string; caption: string; alt: string }[];
   selectedSlugs?: string[];
@@ -323,6 +323,33 @@ const serviceCatalog: Service[] = [
     ctaLabel: 'Start a custom plan',
   },
   {
+    slug: 'one-piece-themed-lighting',
+    name: 'One Piece-Inspired Themed Lighting',
+    mainHeading: 'Build a world of light around your story',
+    shortDescription:
+      'A custom anime-inspired lighting concept for collectors, home theatres, gaming rooms, and themed venues.',
+    description:
+      'Turn a favorite story into an immersive room with carefully layered lighting. Axion plans the ambient glow, display accents, scene controls, and installation details around your space and the artwork or collectibles you provide. We work with customer-supplied assets only; artwork, logos, and character imagery must be supplied with the appropriate usage rights.',
+    image: '',
+    imageAlt: 'Custom anime-inspired themed lighting installation',
+    highlights: [
+      'Room-specific lighting concept built around your collection and layout',
+      'Ambient, accent, and display lighting planned as one coordinated scene',
+      'LED strips, profiles, spotlights, and controls selected for the installation',
+      'Artwork and branded imagery supplied by the customer with usage rights',
+    ],
+    process: [
+      { title: 'Share the space and story', description: 'Send room dimensions, photos, display plans, and the atmosphere you want to create.' },
+      { title: 'Map the lighting zones', description: 'We plan ambient, display, and feature lighting around furniture, screens, and collectibles.' },
+      { title: 'Choose the visual palette', description: 'Set colour, brightness, and scene transitions to complement your customer-supplied artwork.' },
+      { title: 'Plan power and controls', description: 'Coordinate drivers, wiring routes, switching, and controller access before installation.' },
+      { title: 'Install and program', description: 'Fit the selected fixtures, aim display lighting, and configure the agreed scenes.' },
+      { title: 'Review the finished room', description: 'Test the scenes in the space and hand over clear operating guidance.' },
+    ],
+    idealFor: ['Collector rooms', 'Home theatres', 'Gaming rooms', 'Themed cafes and retail displays'],
+    ctaLabel: 'Plan a themed room',
+  },
+  {
     slug: 'maintenance',
     name: 'Maintenance & Repair',
     shortDescription:
@@ -349,12 +376,15 @@ const serviceCatalog: Service[] = [
 
 type ServiceStarterContent = {
   processIntro: string;
+  processImage?: string;
+  processImageAlt?: string;
   designIntro: string;
   designItems: { title: string; text: string }[];
   specifications: { label: string; value: string }[];
   galleryCaption: string;
   quote: string;
   faqs: { question: string; answer: string }[];
+  customSection?: { heading: string; text: string };
 };
 
 const starterContent: Record<string, ServiceStarterContent> = {
@@ -448,6 +478,38 @@ const starterContent: Record<string, ServiceStarterContent> = {
       { question: 'Can the lights run on scheduled scenes?', answer: 'Control options can be included in the design and programmed to match the agreed operating schedule.' },
     ],
   },
+  'one-piece-themed-lighting': {
+    processIntro: 'From the first room sketch to a programmed scene, every lighting choice is planned around the space and customer-supplied artwork.',
+    processImage: '',
+    processImageAlt: 'Customer-provided image for a themed lighting project',
+    designIntro: 'Plan atmosphere, displays, controls, and licensed artwork as one room experience.',
+    designItems: [
+      { title: 'Story-led lighting zones', text: 'Separate ambient, display, and screen lighting so the room feels immersive without competing with what is on screen.' },
+      { title: 'Display and collection lighting', text: 'Use controlled accent light to reveal figures, models, and collectibles while managing glare and reflections.' },
+      { title: 'Colour and scene planning', text: 'Choose a coordinated palette and scene transitions that work for everyday use, viewing, and hosting.' },
+      { title: 'Artwork and rights', text: 'The client supplies artwork and branded materials and confirms they have permission for the intended display.' },
+    ],
+    specifications: [
+      { label: 'Lighting layers', value: 'Ambient, accent, display, and task lighting planned by zone' },
+      { label: 'Fixture options', value: 'LED strips, linear profiles, spotlights, and display accents' },
+      { label: 'Controls', value: 'Switching, dimming, or scene control based on the selected system' },
+      { label: 'Colour', value: 'Static colour or compatible tunable/RGB fixtures, subject to the design' },
+      { label: 'Artwork', value: 'Customer-supplied assets with usage rights confirmed by the customer' },
+    ],
+    galleryCaption: 'Anime-inspired collector room lighting concept',
+    quote: 'A themed room feels complete when the light brings every display into the same story.',
+    faqs: [
+      { question: 'Can the lighting match my One Piece collection?', answer: 'Yes. We can plan lighting around your collection, room layout, and the colours you want to emphasize.' },
+      { question: 'Can Axion provide character art or logos?', answer: 'No. The customer must provide artwork and branded assets and confirm the necessary usage rights.' },
+      { question: 'Can scenes be changed for watching, gaming, and display?', answer: 'Compatible controls can be configured with separate scenes for different uses of the room.' },
+      { question: 'Can this be added to an existing room?', answer: 'Often, yes. Feasibility depends on existing wiring, mounting surfaces, power access, and the requested fixtures.' },
+      { question: 'Do I need to choose fixtures before the consultation?', answer: 'No. Share the space, collection, and goals first; fixture options can be planned after the initial review.' },
+    ],
+    customSection: {
+      heading: 'Customer-provided artwork and display pieces',
+      text: 'Bring the collection, licensed artwork, and room references that define your concept. We will plan the lighting installation around those materials, but do not reproduce or supply copyrighted artwork.',
+    },
+  },
 };
 
 const serviceStandards: Record<string, ServiceStandard[]> = {
@@ -475,6 +537,12 @@ const serviceStandards: Record<string, ServiceStandard[]> = {
     { icon: 'Ruler', title: 'Site coordination', text: 'Mounting positions and cable routes are reviewed against facade details.' },
     { icon: 'Check', title: 'Tested handover', text: 'Aiming, controls, and operation are checked before handover.' },
   ],
+  'one-piece-themed-lighting': [
+    { icon: 'Lightbulb', title: 'Balanced light layers', text: 'Ambient, display, and task light are coordinated so the room stays comfortable.' },
+    { icon: 'ShieldCheck', title: 'Safe installation', text: 'Power supplies, wiring, and fixtures are selected and installed for the space.' },
+    { icon: 'Ruler', title: 'Measured display zones', text: 'Shelves, screens, and feature areas are laid out before fixtures are positioned.' },
+    { icon: 'Check', title: 'Tested scenes', text: 'Every agreed lighting scene is tested and explained at handover.' },
+  ],
 };
 
 const serviceReasons: Record<string, { title: string; text: string }[]> = {
@@ -498,6 +566,11 @@ const serviceReasons: Record<string, { title: string; text: string }[]> = {
     { title: 'Balanced night appearance', text: 'Fixture placement considers beam spread, glare, and surrounding light.' },
     { title: 'From design to handover', text: 'Survey, installation, aiming, and controls are coordinated as one service.' },
   ],
+  'one-piece-themed-lighting': [
+    { title: 'Built around your collection', text: 'The layout responds to the room, display pieces, and how you use the space.' },
+    { title: 'Immersive without excess glare', text: 'Scene and fixture choices keep screens comfortable and collectibles visible.' },
+    { title: 'One coordinated installation', text: 'Design, fixture selection, controls, and handover stay connected.' },
+  ],
 };
 
 const relatedProjectSlugs: Record<string, string[]> = {
@@ -516,6 +589,10 @@ const relatedProjectSlugs: Record<string, string[]> = {
   'facade-lighting': [
     'supply-of-outdoor-lighting-solutions-for-president-house-islamabad',
     'complete-lighting-design-installation-for-romi-plaza-askari-rawalpindi',
+  ],
+  'one-piece-themed-lighting': [
+    'dynamic-rgb-lighting-installation-for-movenpick-hotel-night-club-centaurus-mall-islamabad',
+    'ceiling-lighting-project-for-heaven-3d-interiors',
   ],
 };
 
@@ -536,6 +613,10 @@ const relatedProductSlugs: Record<string, string[]> = {
     'led-beam-spot-light-10w-accent-exterior-display-lighting',
     'ip67-motion-sensor-flood-light-3k-4k-6k-outdoor-security-use',
   ],
+  'one-piece-themed-lighting': [
+    'customized-printed-stretch-ceiling-fabric-send-design-via-whatsapp',
+    '20x20mm-silicone-tube-profile-for-durable-led-channels',
+  ],
 };
 
 function buildServiceSections(service: Service, content: ServiceStarterContent): ServiceSection[] {
@@ -545,7 +626,7 @@ function buildServiceSections(service: Service, content: ServiceStarterContent):
     { id: `${service.slug}-description`, type: 'description', heading: `${service.name} overview`, visible: true, data: { text: service.description } },
     { id: `${service.slug}-standards`, type: 'standards', heading: `${service.name} standards`, visible: true, data: {} },
     { id: `${service.slug}-deliverables`, type: 'deliverables', heading: 'What is included', visible: true, data: { points: service.highlights } },
-    { id: `${service.slug}-process`, type: 'process', heading: `Our ${service.name} Process`, visible: true, data: { intro: content.processIntro, items: service.process.map((step) => ({ title: step.title, text: step.description })) } },
+    { id: `${service.slug}-process`, type: 'process', heading: `Our ${service.name} Process`, visible: true, data: { intro: content.processIntro, image: content.processImage || '', imageAlt: content.processImageAlt || service.imageAlt, items: service.process.map((step) => ({ title: step.title, text: step.description })) } },
     { id: `${service.slug}-design-guide`, type: 'designGuide', heading: 'Design guide', visible: true, data: { intro: content.designIntro, image, imageAlt: service.imageAlt, items: content.designItems } },
     { id: `${service.slug}-specifications`, type: 'specifications', heading: 'Specifications', visible: true, data: { rows: content.specifications } },
     { id: `${service.slug}-why-choose-us`, type: 'whyChooseUs', heading: `Why choose Axion for ${service.name.toLowerCase()}`, visible: true, data: {} },
@@ -555,10 +636,11 @@ function buildServiceSections(service: Service, content: ServiceStarterContent):
     { id: `${service.slug}-team-quote`, type: 'teamQuote', heading: 'Team quote', visible: true, data: { quote: content.quote, attribution: 'Axion Design & Technical Team' } },
     { id: `${service.slug}-faqs`, type: 'faqs', heading: 'Frequently asked questions', visible: true, data: { items: content.faqs.map((faq) => ({ title: faq.question, text: faq.answer })) } },
     { id: `${service.slug}-cta`, type: 'cta', heading: `Plan your ${service.name} project`, visible: true, data: { text: `Share your ${service.name.toLowerCase()} requirements and our team will help plan the next step.` } },
+    ...(content.customSection ? [{ id: `${service.slug}-custom`, type: 'custom' as const, heading: content.customSection.heading, visible: true, data: { text: content.customSection.text } }] : []),
   ];
 }
 
-const activeServiceSlugs = new Set(['linear-profile', 'mep-design', 'stretch-fabric', 'facade-lighting']);
+const activeServiceSlugs = new Set(['linear-profile', 'mep-design', 'stretch-fabric', 'facade-lighting', 'one-piece-themed-lighting']);
 export const services: Service[] = serviceCatalog
   .filter((service) => activeServiceSlugs.has(service.slug))
   .map((service, index) => {
