@@ -7,7 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarImage } from '@/components/ui/avatar';
+import { getUserAvatar } from '@/lib/userAvatar';
 import PageHeader from '@/components/PageHeader';
 import { Upload, Save, Lock, Eye, EyeOff } from 'lucide-react';
 import { useSession } from 'next-auth/react';
@@ -205,18 +206,10 @@ export default function EditProfilePage() {
                   <div className="flex items-center gap-4">
                     <Avatar className="w-20 h-20">
                       <AvatarImage
-                        src={formData.avatar}
+                        src={formData.avatar || getUserAvatar(user?.email || user?.name)}
                         alt={`${formData.firstName} ${formData.lastName}`}
                         className='object-cover'
                       />
-                      <AvatarFallback className="bg-gray-100 text-gray-600 text-lg font-semibold">
-                        {formData.firstName && formData.lastName
-                          ? `${formData.firstName.charAt(0)}${formData.lastName.charAt(0)}`.toUpperCase()
-                          : formData.firstName
-                            ? formData.firstName.charAt(0).toUpperCase()
-                            : <Upload className="w-6 h-6 text-gray-400" />
-                        }
-                      </AvatarFallback>
                     </Avatar>
                     <div className="relative">
                       <input

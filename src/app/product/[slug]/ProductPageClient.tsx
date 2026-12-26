@@ -8,6 +8,7 @@ import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
 import { Star, Heart, Minus, Plus, ShoppingCart, Tag, ClockFading } from 'lucide-react';
 import { getImageUrl, getPriceRange } from '@/lib/utils';
+import { getUserAvatar } from '@/lib/userAvatar';
 import { useCart } from '@/contexts/CartContext';
 import useWishlist from '@/contexts/WishlistContext';
 import { toast } from 'sonner';
@@ -877,9 +878,14 @@ Please provide me with a detailed quote. Thank you!`,
 
                           {user && (
                             <div className="bg-gray-50 rounded-lg p-3 flex items-center gap-3">
-                              {user.image && (
-                                <Image src={user.image} alt={user.name || 'User'} width={32} height={32} className="w-8 h-8 rounded-full object-cover" />
-                              )}
+                              <Image
+                                src={user.image || getUserAvatar(user.email || user.name)}
+                                alt={user.name || 'User'}
+                                width={32}
+                                height={32}
+                                className="w-8 h-8 rounded-full object-cover"
+                                unoptimized
+                              />
                               <p className="text-sm text-gray-600">
                                 <span className="font-medium">Posting as:</span> {user.name}
                               </p>
@@ -921,11 +927,14 @@ Please provide me with a detailed quote. Thank you!`,
                           <div className="flex items-start justify-between">
                             <div className="flex items-center gap-3">
                               <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden flex items-center justify-center">
-                                {review.userImage ? (
-                                  <Image src={review.userImage} alt={review.userName} width={40} height={40} className="w-full h-full object-cover" unoptimized />
-                                ) : (
-                                  <span className="text-sm font-semibold text-gray-700">{review.userName?.charAt(0)?.toUpperCase()}</span>
-                                )}
+                                <Image
+                                  src={review.userImage || getUserAvatar(review.userEmail || review.userName)}
+                                  alt={review.userName}
+                                  width={40}
+                                  height={40}
+                                  className="w-full h-full object-cover"
+                                  unoptimized
+                                />
                               </div>
                               <div>
                                 <p className="font-semibold text-gray-900 leading-tight">{review.userName}</p>
@@ -1009,11 +1018,14 @@ Please provide me with a detailed quote. Thank you!`,
                         <div className="flex items-start justify-between">
                           <div className="flex items-center gap-3">
                             <div className="w-11 h-11 rounded-full bg-gray-200 overflow-hidden flex items-center justify-center">
-                              {selectedReview.userImage ? (
-                                <Image src={selectedReview.userImage} alt={selectedReview.userName} width={44} height={44} className="w-full h-full object-cover" unoptimized />
-                              ) : (
-                                <span className="text-sm font-semibold text-gray-700">{selectedReview.userName?.charAt(0)?.toUpperCase()}</span>
-                              )}
+                              <Image
+                                src={selectedReview.userImage || getUserAvatar(selectedReview.userEmail || selectedReview.userName)}
+                                alt={selectedReview.userName}
+                                width={44}
+                                height={44}
+                                className="w-full h-full object-cover"
+                                unoptimized
+                              />
                             </div>
                             <div>
                               <DialogTitle className="leading-tight">{selectedReview.userName}</DialogTitle>

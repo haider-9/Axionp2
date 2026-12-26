@@ -8,6 +8,7 @@ import { Edit3 } from 'lucide-react';
 import useWishlist from '@/contexts/WishlistContext';
 import Loading from '@/loading';
 import PageHeader from '@/components/PageHeader';
+import { getUserAvatar } from '@/lib/userAvatar';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfileOrders } from '@/hooks/useProfileOrders';
@@ -39,11 +40,12 @@ export default function ProfilePage() {
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-gray-100">
                 <Image
-                  src={userData?.image || '/logo.svg'}
+                  src={userData?.image || getUserAvatar(userData?.email || userData?.name)}
                   alt={userData?.name || 'User'}
                   width={80}
                   height={80}
                   className="w-full h-full min-size-4 object-cover"
+                  unoptimized
                 />
               </div>
               <div>

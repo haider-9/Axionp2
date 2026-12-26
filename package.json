@@ -60,6 +60,7 @@
     "@types/nodemailer": "^7.0.1",
     "@types/turndown": "^5.0.5",
     "bcryptjs": "^3.0.2",
+    "blobatar": "^2.7.0",
     "class-variance-authority": "^0.7.1",
     "cloudinary": "^2.7.0",
     "clsx": "^2.1.1",

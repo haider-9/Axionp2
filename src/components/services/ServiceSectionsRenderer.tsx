@@ -25,6 +25,8 @@ function safeHref(value: string) {
   return isServiceLink(value) ? value : '';
 }
 
+const whyChooseUsImage = '/pics/gallery_project.webp';
+
 export default function ServiceSectionsRenderer({
   service,
   settings,
@@ -156,16 +158,18 @@ export default function ServiceSectionsRenderer({
                       {data.buttonText || service.ctaLabel}
                     </Link>
                   </Button>
-                  {data.secondaryButtonText && data.secondaryButtonHref && safeHref(data.secondaryButtonHref) && (
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="lg"
-                      className="h-11 border-white/70 bg-transparent px-6 text-white hover:bg-white/10 hover:text-white"
-                    >
-                      <Link href={data.secondaryButtonHref}>{data.secondaryButtonText}</Link>
-                    </Button>
-                  )}
+                  {data.secondaryButtonText &&
+                    data.secondaryButtonHref &&
+                    safeHref(data.secondaryButtonHref) && (
+                      <Button
+                        asChild
+                        variant="outline"
+                        size="lg"
+                        className="h-11 border-white/70 bg-transparent px-6 text-white hover:bg-white/10 hover:text-white"
+                      >
+                        <Link href={data.secondaryButtonHref}>{data.secondaryButtonText}</Link>
+                      </Button>
+                    )}
                 </div>
               </div>
               <p className="absolute right-6 top-6 max-w-[40%] text-right text-xs text-white/80 sm:right-8 sm:top-8 sm:text-sm">
@@ -187,15 +191,18 @@ export default function ServiceSectionsRenderer({
         if (section.type === 'standards') {
           return (
             <section key={section.id} className="catalog-container bg-white py-10 sm:py-12">
-               <div className="mb-8">
+              <div className="mb-8">
                 <SectionHeading section={section} service={service} />
-                
               </div>
               <h2 className="sr-only">{section.heading || 'Standards'}</h2>
               <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 xl:gap-x-12">
                 {standards.map((item, index) => (
                   <article key={index} className="min-w-0  [overflow-wrap:anywhere]">
-                    <StandardIcon name={item.icon} icons={settings.icons} className="size-11 sm:size-12 xl:size-10" />
+                    <StandardIcon
+                      name={item.icon}
+                      icons={settings.icons}
+                      className="size-11 sm:size-12 xl:size-10"
+                    />
                     <h3 className="mt-5 text-xl font-semibold leading-tight tracking-tight text-slate-900 xl:mt-7 ">
                       {item.title}
                     </h3>
@@ -261,7 +268,16 @@ export default function ServiceSectionsRenderer({
         if (section.type === 'process') {
           const processItems = (data.items || []).filter((item) => item.title || item.text);
           if (!processItems.length) return null;
-          return <ProcessStepsSection key={section.id} heading={section.heading || `${service.name} process`} intro={data.intro} steps={processItems} image={data.image} imageAlt={data.imageAlt} />;
+          return (
+            <ProcessStepsSection
+              key={section.id}
+              heading={section.heading || `${service.name} process`}
+              intro={data.intro}
+              steps={processItems}
+              image={data.image}
+              imageAlt={data.imageAlt}
+            />
+          );
         }
         if (section.type === 'deliverables') {
           return (
@@ -323,15 +339,72 @@ export default function ServiceSectionsRenderer({
           );
         }
         if (section.type === 'whyChooseUs') {
+          const splitIndex = Math.ceil(whyChooseUs.length / 2);
+          const columns = [
+            { items: whyChooseUs.slice(0, splitIndex), start: 0, position: 'order-2 lg:order-1' },
+            { items: whyChooseUs.slice(splitIndex), start: splitIndex, position: 'order-3' },
+          ];
+
+          const clipId = `why-clip-${section.id}`;
+
           return (
-            <section key={section.id} className="catalog-container py-14 sm:py-16">
-              <SectionHeading section={section} service={service} />
-              <div className="mt-7 grid gap-4 sm:grid-cols-2">
-                {whyChooseUs.map((item, index) => (
-                  <article key={`${item.title}-${index}`} className="border-l-2 border-brand pl-4">
-                    <h3 className="font-semibold text-neutral-900">{item.title}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-neutral-600">{item.text}</p>
-                  </article>
+            <section key={section.id} className="catalog-container py-12 sm:py-16">
+              {/* Header */}
+              <div className="grid gap-4 lg:grid-cols-2 lg:items-center lg:gap-16">
+                <div>
+                  <h2 className="mt-3 text-2xl font-semibold leading-tight tracking-tight text-neutral-900 sm:text-3xl ">
+                    Why choose
+                    <span className="block text-[#0573b6]">Us</span>
+                  </h2>
+                </div>
+
+              </div>
+
+              {/* Body */}
+              <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
+                {/* Four-tile image shape */}
+                <svg aria-hidden="true" className="absolute h-0 w-0">
+                  <clipPath id={clipId} clipPathUnits="objectBoundingBox">
+                    <path d="M0,0.2 Q0,0 0.2,0 H0.46 Q0.485,0 0.485,0.025 V0.46 Q0.485,0.485 0.46,0.485 H0.025 Q0,0.485 0,0.46 Z" />
+                    <path d="M0.54,0 H0.975 Q1,0 1,0.025 V0.46 Q1,0.485 0.975,0.485 H0.54 Q0.515,0.485 0.515,0.46 V0.025 Q0.515,0 0.54,0 Z" />
+                    <path d="M0.025,0.515 H0.46 Q0.485,0.515 0.485,0.54 V0.975 Q0.485,1 0.46,1 H0.025 Q0,1 0,0.975 V0.54 Q0,0.515 0.025,0.515 Z" />
+                    <path d="M0.54,0.515 H0.975 Q1,0.515 1,0.54 V0.8 Q1,1 0.8,1 H0.54 Q0.515,1 0.515,0.975 V0.54 Q0.515,0.515 0.54,0.515 Z" />
+                  </clipPath>
+                </svg>
+
+                <div
+                  className="relative order-1 aspect-square w-full lg:order-2"
+                  style={{ clipPath: `url(#${clipId})` }}
+                >
+                  <Image
+                    src={whyChooseUsImage}
+                    alt="Architectural lighting integrated into a modern interior"
+                    fill
+                    sizes="(min-width: 1024px) 36vw, 100vw"
+                    className="object-cover"
+                  />
+                </div>
+
+                {columns.map((column) => (
+                  <div
+                    key={column.start}
+                    className={`${column.position} grid content-start gap-6 sm:grid-cols-2 lg:grid-cols-1`}
+                  >
+                    {column.items.map((item, index) => (
+                      <article
+                        key={`${item.title}-${column.start + index}`}
+                        className="border-b border-slate-200 pb-6 last:border-0 last:pb-0 sm:border-0 sm:pb-0 lg:border-b lg:pb-6 lg:last:border-0 lg:last:pb-0"
+                      >
+                        <p className="text-sm tabular-nums text-neutral-400">
+                          {String(column.start + index + 1).padStart(2, '0')}
+                        </p>
+                        <h3 className="mt-1.5 text-lg font-semibold leading-snug text-neutral-900">
+                          {item.title}
+                        </h3>
+                        <p className="mt-2 text-sm leading-relaxed text-neutral-600">{item.text}</p>
+                      </article>
+                    ))}
+                  </div>
                 ))}
               </div>
             </section>
@@ -393,18 +466,24 @@ export default function ServiceSectionsRenderer({
         if (section.type === 'projects') {
           const selectedProjects = data.selectedSlugs?.length
             ? projects.filter((project) => data.selectedSlugs?.includes(project.slug))
-            : data.projectCards?.length ? [] : projects;
-          const projectOverrides = new Map((data.projectOverrides || []).map((project) => [project.slug, project]));
+            : data.projectCards?.length
+              ? []
+              : projects;
+          const projectOverrides = new Map(
+            (data.projectOverrides || []).map((project) => [project.slug, project]),
+          );
           const selected = selectedProjects
             .map((project) => {
               const override = projectOverrides.get(project.slug);
-              return override ? {
-                ...project,
-                title: override.title?.trim() || project.title,
-                overview: override.text?.trim() || project.overview,
-                image: override.image?.trim() || project.image,
-                imageAlt: override.imageAlt?.trim() || project.imageAlt,
-              } : project;
+              return override
+                ? {
+                    ...project,
+                    title: override.title?.trim() || project.title,
+                    overview: override.text?.trim() || project.overview,
+                    image: override.image?.trim() || project.image,
+                    imageAlt: override.imageAlt?.trim() || project.imageAlt,
+                  }
+                : project;
             })
             .filter((project) => project.title.trim());
           const customCards = (data.projectCards || [])
@@ -423,7 +502,9 @@ export default function ServiceSectionsRenderer({
         }
         if (section.type === 'relatedProducts') {
           const selected = products.filter((product) => data.selectedSlugs?.includes(product.slug));
-          const productNames = new Map((data.productNames || []).map((product) => [product.slug, product.name]));
+          const productNames = new Map(
+            (data.productNames || []).map((product) => [product.slug, product.name]),
+          );
           const customProducts = (data.customProducts || [])
             .filter((product) => product.name.trim() && safeHref(product.href))
             .map((product) => ({ ...product, href: safeHref(product.href) }));
@@ -451,7 +532,10 @@ export default function ServiceSectionsRenderer({
                         {productNames.get(product.slug)?.trim() || product.name}
                       </span>
                       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white sm:size-8">
-                        <ArrowUpRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5 sm:size-4" aria-hidden />
+                        <ArrowUpRight
+                          className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5 sm:size-4"
+                          aria-hidden
+                        />
                       </span>
                     </Link>
                   ))}
@@ -462,9 +546,14 @@ export default function ServiceSectionsRenderer({
                       prefetch={false}
                       className="group flex min-h-12 items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-slate-900 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2 sm:min-h-14 sm:px-6 sm:py-3"
                     >
-                      <span className="line-clamp-2 text-sm font-medium leading-snug sm:text-base">{product.name}</span>
+                      <span className="line-clamp-2 text-sm font-medium leading-snug sm:text-base">
+                        {product.name}
+                      </span>
                       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white sm:size-8">
-                        <ArrowUpRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:size-4" aria-hidden />
+                        <ArrowUpRight
+                          className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:size-4"
+                          aria-hidden
+                        />
                       </span>
                     </Link>
                   ))}
@@ -475,7 +564,10 @@ export default function ServiceSectionsRenderer({
                     className="group inline-flex items-center gap-2 border-b border-sky-700 pb-1 text-sm font-medium text-sky-800 transition-colors hover:border-sky-950 hover:text-sky-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2"
                   >
                     Explore our lighting range
-                    <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5" aria-hidden />
+                    <ArrowUpRight
+                      className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5"
+                      aria-hidden
+                    />
                   </Link>
                 </div>
               </div>
@@ -496,7 +588,7 @@ export default function ServiceSectionsRenderer({
           return (
             <section key={section.id} className="bg-brand-ink text-white">
               <div className="catalog-container flex flex-col gap-5 py-12 sm:flex-row sm:items-center sm:justify-between">
-                <div className='*:text-white/80'>
+                <div className="*:text-white/80">
                   <SectionHeading section={section} service={service} />
                   <p className="mt-2 max-w-2xl text-sm ">{data.text}</p>
                 </div>

@@ -70,7 +70,12 @@ export function OtpVerificationDialog({ onOpenChange, email, onSuccess }: OtpVer
 
   return (
     <Dialog open onOpenChange={(open) => { if (!pending) onOpenChange(open); }}>
-      <DialogContent className="sm:max-w-[425px]" showCloseButton={!pending}>
+      <DialogContent
+        className="sm:max-w-[425px]"
+        showCloseButton={!pending}
+        onPointerDownOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => event.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>Verify your email</DialogTitle>
           <DialogDescription>

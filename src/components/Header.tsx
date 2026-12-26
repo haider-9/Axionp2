@@ -45,7 +45,8 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarImage } from '@/components/ui/avatar';
+import { getUserAvatar } from '@/lib/userAvatar';
 import ProductsMenu from './ProductsMenu';
 import ProjectsMenu from './ProjectsMenu';
 import ServicesMenu from './ServicesMenu';
@@ -113,7 +114,9 @@ const Header = () => {
     { name: 'About', href: '/about' },
     { name: 'Blog', href: '/blog' },
     { name: 'Contact', href: '/contact' },
-    { name: 'Sale', href: '/sale', className: 'text-[var(--color-sale-label)] font-semibold' },
+    ...(hasActiveSale
+      ? [{ name: 'Sale', href: '/sale', className: 'text-[var(--color-sale-label)] font-semibold' }]
+      : []),
   ];
 
   const adminLinks = [{ name: 'Dashboard', href: '/dashboard' }, ...navLinks];
@@ -477,15 +480,9 @@ const Header = () => {
                             <div className="flex items-center gap-3">
                               <Avatar className="size-9">
                                 <AvatarImage
-                                  src={user?.image || ''}
+                                  src={user?.image || getUserAvatar(user?.email || user?.name)}
                                   alt={user?.name || 'user picture'}
                                 />
-                                <AvatarFallback className="uppercase bg-muted-foreground text-muted">
-                                  {user?.name
-                                    ?.split(' ')
-                                    .map((name) => name[0])
-                                    .join('')}
-                                </AvatarFallback>
                               </Avatar>
                               My Profile
                             </div>
@@ -1003,15 +1000,9 @@ const ProfileDropdown = ({
       <DropdownMenuTrigger aria-label="Account menu">
         <Avatar className="size-7">
           <AvatarImage
-            src={userData?.image || ' '}
+            src={userData?.image || getUserAvatar(userData?.email || userData?.name)}
             alt={userData?.name || 'user picture'}
           />
-          <AvatarFallback className="uppercase bg-muted-foreground text-muted">
-            {userData?.name
-              ?.split(' ')
-              .map((name) => name[0])
-              .join('')}
-          </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64 p-3 bg-white shadow-xl border border-gray-200 rounded-lg" align="end" sideOffset={8}>
