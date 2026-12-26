@@ -84,6 +84,119 @@ const escapeHtml = (value: string) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
+export interface OrderPlacedEmailPayload {
+  customerEmail?: string | null;
+  orderId: string;
+  fullName: string;
+  address: string;
+  city: string;
+  postalCode: string;
+  phone: string;
+  paymentMethod: string;
+  itemsPrice: number;
+  discountAmount: number;
+  totalPrice: number;
+  items: { name: string; quantity: number; price: number }[];
+}
+
+export const sendOrderPlacedEmails = async (order: OrderPlacedEmailPayload) => {
+  const storeEmail = process.env.EMAIL_USERNAME;
+  const fromEmail = process.env.EMAIL_FROM || storeEmail;
+  if (!storeEmail || !process.env.EMAIL_PASSWORD || !fromEmail) {
+    return { success: false, error: 'Email service is not configured.' };
+  }
+
+  const itemRows = order.items
+    .map(
+      (item) => `
+        <tr>
+          <td style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(item.name)}</td>
+          <td style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: center;">${item.quantity}</td>
+          <td style="padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: right;">Rs. ${item.price.toLocaleString('en-PK')}</td>
+        </tr>`,
+    )
+    .join('');
+  const safeOrderId = escapeHtml(order.orderId);
+  const safeFullName = escapeHtml(order.fullName);
+  const safeAddress = escapeHtml(order.address);
+  const safeCity = escapeHtml(order.city);
+  const safePostalCode = escapeHtml(order.postalCode);
+  const safePhone = escapeHtml(order.phone);
+  const safePaymentMethod = escapeHtml(order.paymentMethod);
+  const safeCustomerEmail = escapeHtml(order.customerEmail || 'Not provided');
+  const itemsTable = `
+    <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; font-size: 14px;">
+      <thead><tr><th style="padding: 10px 12px; text-align: left;">Item</th><th style="padding: 10px 12px;">Qty</th><th style="padding: 10px 12px; text-align: right;">Price</th></tr></thead>
+      <tbody>${itemRows}</tbody>
+    </table>`;
+  const totals = `Items: Rs. ${order.itemsPrice.toLocaleString('en-PK')}<br />Discount: Rs. ${order.discountAmount.toLocaleString('en-PK')}<br /><strong>Total: Rs. ${order.totalPrice.toLocaleString('en-PK')}</strong>`;
+  const customerText = [
+    `Thank you for your order, ${order.fullName}.`,
+    `We received order ${order.orderId}.`,
+    ...order.items.map((item) => `${item.name} x ${item.quantity} - Rs. ${item.price.toLocaleString('en-PK')}`),
+    `Items: Rs. ${order.itemsPrice.toLocaleString('en-PK')}`,
+    `Discount: Rs. ${order.discountAmount.toLocaleString('en-PK')}`,
+    `Total: Rs. ${order.totalPrice.toLocaleString('en-PK')}`,
+    `Ship to: ${order.address}, ${order.city} ${order.postalCode}`,
+    `Phone: ${order.phone}`,
+    `Payment method: ${order.paymentMethod}`,
+  ].join('\n');
+  const customerHtml = `
+    <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; color: #0f172a;">
+      <h2 style="color: #073952;">Thank you for your order</h2>
+      <p>Hi ${safeFullName}, we’ve received your order <strong>${safeOrderId}</strong>.</p>
+      ${itemsTable}
+      <p>${totals}</p>
+      <h3>Shipping details</h3>
+      <p>${safeFullName}<br />${safeAddress}<br />${safeCity}, ${safePostalCode}<br />${safePhone}</p>
+      <p>Payment method: ${safePaymentMethod}</p>
+    </div>`;
+  const storeText = [
+    `A new order was placed: ${order.orderId}`,
+    `Customer: ${order.fullName}`,
+    `Email: ${order.customerEmail || 'Not provided'}`,
+    ...order.items.map((item) => `${item.name} x ${item.quantity} - Rs. ${item.price.toLocaleString('en-PK')}`),
+    `Items: Rs. ${order.itemsPrice.toLocaleString('en-PK')}`,
+    `Discount: Rs. ${order.discountAmount.toLocaleString('en-PK')}`,
+    `Total: Rs. ${order.totalPrice.toLocaleString('en-PK')}`,
+    `Ship to: ${order.address}, ${order.city} ${order.postalCode}`,
+    `Phone: ${order.phone}`,
+    `Payment method: ${order.paymentMethod}`,
+  ].join('\n');
+  const storeHtml = `
+    <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; color: #0f172a;">
+      <h2 style="color: #073952;">A new order was placed</h2>
+      <p>Order <strong>${safeOrderId}</strong> has been submitted.</p>
+      <h3>Customer</h3>
+      <p>${safeFullName}<br />${safeCustomerEmail}<br />${safePhone}</p>
+      ${itemsTable}
+      <p>${totals}</p>
+      <h3>Shipping address</h3>
+      <p>${safeFullName}<br />${safeAddress}<br />${safeCity}, ${safePostalCode}</p>
+      <p>Payment method: ${safePaymentMethod}</p>
+    </div>`;
+
+  const messages = [
+    ...(order.customerEmail
+      ? [{ to: order.customerEmail, subject: `Thank you for your order ${order.orderId}`, text: customerText, html: customerHtml }]
+      : []),
+    { to: storeEmail, subject: `New order placed: ${order.orderId}`, text: storeText, html: storeHtml },
+  ];
+
+  try {
+    const transporter = getTransporter();
+    const results = await Promise.allSettled(
+      messages.map((message) => transporter.sendMail({ from: fromEmail, ...message })),
+    );
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed?.status === 'rejected') throw failed.reason;
+    return { success: true };
+  } catch (error) {
+    console.error('Error sending order emails:', JSON.stringify(error, Object.getOwnPropertyNames(error)));
+    return { success: false, error: 'Failed to send order emails.' };
+  }
+};
+
 export const sendQuotationRequestEmail = async (payload: QuotationRequestPayload) => {
   const fromEmail = process.env.EMAIL_FROM || process.env.EMAIL_USERNAME;
   const toEmail =

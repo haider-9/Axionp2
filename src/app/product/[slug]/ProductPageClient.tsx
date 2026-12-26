@@ -56,18 +56,31 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { FaWhatsapp } from 'react-icons/fa';
 
 interface ReviewType {
-  _id: string;
-  userId: string;
+  _id?: string;
+  userId?: string;
   userName: string;
-  userEmail: string;
+  userEmail?: string;
   userImage?: string;
-  productId: string;
-  productSlug: string;
+  productId?: string;
+  productSlug?: string;
   rating: number;
   comment: string;
   images?: string[];
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
+}
+
+type ProductReviewsResponse = {
+  reviews: ReviewType[];
+  rating: number;
+  numReviews: number;
+};
+
+async function fetchProductReviews(slug: string): Promise<ProductReviewsResponse | null> {
+  const response = await fetch(`/api/products/${slug}/reviews`, { cache: 'no-store' });
+  if (!response.ok) return null;
+  const result = await response.json();
+  return result.success ? result.data as ProductReviewsResponse : null;
 }
 
 export interface Product {
@@ -264,8 +277,27 @@ Please provide me with a detailed quote. Thank you!`,
     comment: '',
     images: [],
   });
+  const [reviews, setReviews] = useState<ReviewType[]>(() => (product?.reviews ?? []) as ReviewType[]);
+  const [reviewSummary, setReviewSummary] = useState(() => ({
+    rating: product?.rating ?? 0,
+    numReviews: product?.numReviews ?? 0,
+  }));
   const [selectedReview, setSelectedReview] = useState<ReviewType | null>(null);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void fetchProductReviews(slug)
+      .then((data) => {
+        if (!active || !data) return;
+        setReviews(data.reviews);
+        setReviewSummary({ rating: data.rating, numReviews: data.numReviews });
+      })
+      .catch((error) => console.error('Error loading product reviews:', error));
+    return () => {
+      active = false;
+    };
+  }, [slug]);
 
   const { sales, loading: salesLoading } = useActiveSales();
   const bestSale = sales.reduce<(typeof sales)[number] | undefined>((best, sale) => {
@@ -364,7 +396,11 @@ Please provide me with a detailed quote. Thank you!`,
         toast.success('Review submitted successfully!');
         setShowReviewModal(false);
         setReviewData({ rating: 5, comment: '', images: [] });
-        window.location.reload();
+        const latestReviews = await fetchProductReviews(slug);
+        if (latestReviews) {
+          setReviews(latestReviews.reviews);
+          setReviewSummary({ rating: latestReviews.rating, numReviews: latestReviews.numReviews });
+        }
       } else {
         toast.error(result.error || 'Failed to submit review');
       }
@@ -496,10 +532,10 @@ Please provide me with a detailed quote. Thank you!`,
             <div className="flex items-center mt-3 gap-2">
               <div className="flex text-yellow-500">
                 {Array(5).fill(0).map((_, i) => (
-                  <Star key={`star-${i}`} size={20} fill={i < Math.round(product.rating) ? 'currentColor' : 'none'} />
+                  <Star key={`star-${i}`} size={20} fill={i < Math.round(reviewSummary.rating) ? 'currentColor' : 'none'} />
                 ))}
               </div>
-              <span className="text-gray-500">{product.numReviews} Reviews</span>
+              <span className="text-gray-500">{reviewSummary.numReviews} Reviews</span>
             </div>
 
             <div className="mt-4 hidden">
@@ -814,12 +850,12 @@ Please provide me with a detailed quote. Thank you!`,
                   <div className="flex items-center gap-3">
                     <div className="flex text-yellow-500">
                       {Array(5).fill(0).map((_, i) => (
-                        <Star key={`avg-star-${i}`} size={20} fill={i < Math.round(product.rating) ? 'currentColor' : 'none'} />
+                        <Star key={`avg-star-${i}`} size={20} fill={i < Math.round(reviewSummary.rating) ? 'currentColor' : 'none'} />
                       ))}
                     </div>
                     <p className="text-sm sm:text-base text-gray-700">
-                      <span className="font-medium">{product.rating.toFixed(1)}</span> out of 5 based on
-                      <span className="font-medium"> {product.numReviews} Reviews</span>
+                      <span className="font-medium">{reviewSummary.rating.toFixed(1)}</span> out of 5 based on
+                      <span className="font-medium"> {reviewSummary.numReviews} Reviews</span>
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
@@ -901,9 +937,9 @@ Please provide me with a detailed quote. Thank you!`,
                   </div>
                 </div>
 
-                {product.reviews && product.reviews.length > 0 ? (
+                {reviews.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {[...(product.reviews as ReviewType[])]
+                    {[...reviews]
                       .sort((a, b) => {
                         if (sortBy === 'recent') return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
                         if (sortBy === 'highest') return b.rating - a.rating;

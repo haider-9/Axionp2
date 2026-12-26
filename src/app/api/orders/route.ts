@@ -7,6 +7,7 @@ import Order from '@/models/Order';
 import { Types } from 'mongoose';
 import { OrderData } from '@/types';
 import { CheckoutError, priceCheckout, reserveCheckout } from '@/lib/checkout';
+import { sendOrderPlacedEmails } from '@/lib/email';
 
 // Extend the Order document with additional properties
 type PopulatedOrder = Omit<OrderData, 'user' | 'orderItems'> & {
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
     try {
       const order = await session.withTransaction(async () => {
         const replay = await Order.findOne(key).session(session);
-        if (replay) return { order: replay };
+        if (replay) return { order: replay, created: false };
 
         const quote = await priceCheckout(body.orderItems, body.couponCode, session);
         const { itemsPrice, discountAmount, totalPrice } = quote.summary;
@@ -109,7 +110,7 @@ export async function POST(request: NextRequest) {
           inventoryReserved: true,
           isPaid: false,
         }], { session });
-        return { order: created };
+        return { order: created, created: true };
       });
       if (order.quote) {
         return NextResponse.json(
@@ -117,6 +118,30 @@ export async function POST(request: NextRequest) {
           { status: 409 },
         );
       }
+
+      if (order.created) {
+        const savedOrder = order.order;
+        const emailResult = await sendOrderPlacedEmails({
+          customerEmail: identity.user.email,
+          orderId: savedOrder.orderId,
+          fullName: savedOrder.shippingAddress.fullName,
+          address: savedOrder.shippingAddress.address,
+          city: savedOrder.shippingAddress.city,
+          postalCode: savedOrder.shippingAddress.postalCode,
+          phone: savedOrder.shippingAddress.phone || '',
+          paymentMethod: savedOrder.paymentMethod,
+          itemsPrice: savedOrder.itemsPrice,
+          discountAmount: savedOrder.discountAmount,
+          totalPrice: savedOrder.totalPrice,
+          items: savedOrder.orderItems.map((item: { name: string; quantity: number; price: number }) => ({
+            name: item.name,
+            quantity: item.quantity,
+            price: item.price,
+          })),
+        });
+        if (!emailResult.success) console.warn('Order email delivery failed:', emailResult.error);
+      }
+
       return createdOrderResponse(order.order);
     } finally {
       await session.endSession();

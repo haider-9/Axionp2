@@ -83,7 +83,6 @@ const CouponSchema = new Schema<ICoupon>({
 });
 
 // Index for efficient queries
-CouponSchema.index({ code: 1 });
 CouponSchema.index({ expiresAt: 1 });
 CouponSchema.index({ isActive: 1 });
 

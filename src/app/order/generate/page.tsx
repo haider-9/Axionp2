@@ -192,7 +192,13 @@ const OrderGeneratePage = () => {
       const result = await submitCheckout({
         ...cartRequest(),
         checkoutKey: attempt.current.key,
-        shippingAddress: customerDetails,
+        shippingAddress: {
+          fullName: customerDetails.name,
+          address: customerDetails.address,
+          city: customerDetails.city,
+          postalCode: customerDetails.postalCode,
+          phone: customerDetails.phone,
+        },
         paymentMethod: paymentMethod === 'easypaisa' ? 'easypaisa' : 'Bank Transfer',
         quoteVersion: quote.version,
       });

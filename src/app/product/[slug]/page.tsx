@@ -195,7 +195,7 @@ export default async function ProductPage({ params }: PageProps) {
         productUrl={`${baseUrl}/product/${slug}`}
         initialProduct={product}
         relatedProducts={(
-          <Suspense fallback={null}>
+          <Suspense key="related-products" fallback={null}>
             <YouMayAlsoLike currentProductId={product._id} categorySlug={product.category} />
           </Suspense>
         )}
