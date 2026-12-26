@@ -86,51 +86,10 @@ export default function ProcessStepsSection({
     >
       <div
         ref={stickyRef}
-        className="catalog-container sticky top-0 grid h-svh content-center gap-3 py-4 sm:gap-5 sm:py-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-16 lg:py-16"
+        className="catalog-container sticky top-0 grid h-svh content-center gap-3 py-3 sm:gap-5 sm:py-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-16 lg:py-16"
       >
-        {/* Heading and steps */}
-        <div>
-          <h2 className="max-w-3xl text-2xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
-            {heading}
-          </h2>
-
-          {intro && (
-            <p className="mt-2 max-w-2xl text-xs leading-relaxed text-white/75 sm:mt-4 sm:text-base">
-              {intro}
-            </p>
-          )}
-
-          <div className="mt-4 sm:mt-8">
-            {steps.map((step, index) => {
-              const isActive = index === activeIndex;
-
-              return (
-                <button
-                  key={`${step.title}-${index}`}
-                  type="button"
-                  aria-current={isActive ? 'step' : undefined}
-                  onClick={() => handleStepClick(index)}
-                  className={`relative grid w-full grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-3 py-2 text-left transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:py-3.5 ${
-                    isActive ? 'text-white' : 'text-white/55'
-                  }`}
-                >
-                  <span
-                    className={`text-sm font-semibold tabular-nums ${
-                      isActive ? 'text-sky-300' : 'text-sky-200/50'
-                    }`}
-                  >
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-
-                  <span className="text-sm font-semibold sm:text-base">{step.title}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Active step content */}
-        <div>
+        {/* Active step image: first on mobile, right column on desktop */}
+        <div className="order-1 lg:order-2">
           <div className="relative aspect-[16/9] overflow-hidden rounded-md bg-white/10">
             <AnimatePresence initial={false}>
               {activeImage && (
@@ -153,26 +112,63 @@ export default function ProcessStepsSection({
               )}
             </AnimatePresence>
           </div>
+        </div>
 
-          {/* All texts share one cell, so the height never changes */}
-          <div className="mt-4 grid">
-            {steps.map((step, index) => (
-              <div
-                key={`${step.title}-${index}`}
-                aria-hidden={index !== activeIndex}
-                className={`col-start-1 row-start-1 transition-[opacity,visibility] duration-200 ${
-                  index === activeIndex ? 'visible opacity-100' : 'invisible opacity-0'
-                }`}
-              >
-                <h3 className="text-base font-semibold text-white sm:text-lg">{step.title}</h3>
+        {/* Heading and steps */}
+        <div className="order-2 lg:order-1">
+          <h2 className="max-w-3xl text-xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
+            {heading}
+          </h2>
 
-                {step.text && (
-                  <p className="mt-2 max-w-2xl text-xs leading-relaxed text-white/75 sm:mt-4 sm:text-base">
-                    {step.text}
-                  </p>
-                )}
-              </div>
-            ))}
+          {intro && (
+            <p className="mt-2 max-w-2xl text-xs leading-relaxed text-white/75 sm:mt-4 sm:text-base">
+              {intro}
+            </p>
+          )}
+
+          <div className="mt-2 sm:mt-8">
+            {steps.map((step, index) => {
+              const isActive = index === activeIndex;
+
+              return (
+                <button
+                  key={`${step.title}-${index}`}
+                  type="button"
+                  aria-current={isActive ? 'step' : undefined}
+                  onClick={() => handleStepClick(index)}
+                  className={`group relative grid w-full grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-3 border-t border-white/10 py-2 text-left transition-colors duration-300 first:border-t-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:py-3.5 ${
+                    isActive ? 'text-white' : 'text-white/55'
+                  }`}
+                >
+                  <span
+                    className={`pt-0.5 text-sm font-semibold tabular-nums ${
+                      isActive ? 'text-sky-300' : 'text-sky-200/50'
+                    }`}
+                  >
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold sm:text-base">{step.title}</span>
+                    {step.text && (
+                      <span
+                        className={`grid transition-[grid-template-rows,opacity,margin] duration-200 ${
+                          isActive
+                            ? 'mt-1.5 grid-rows-[1fr] opacity-100 sm:mt-2'
+                            : 'grid-rows-[0fr] opacity-0 group-hover:mt-1.5 group-hover:grid-rows-[1fr] group-hover:opacity-100 group-focus-visible:mt-1.5 group-focus-visible:grid-rows-[1fr] group-focus-visible:opacity-100 sm:group-hover:mt-2'
+                        }`}
+                      >
+                        <span className="overflow-hidden">
+                          <span className="block max-w-2xl text-xs leading-relaxed text-white/75 sm:text-sm">
+                            {step.text}
+                          </span>
+                        </span>
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
