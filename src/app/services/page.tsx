@@ -239,8 +239,8 @@ function ImageOptionCard({
           )
         ) : null}
       </span>
-      <span className="relative z-10 flex w-full items-center justify-center p-4 text-center sm:p-5">
-        <span className="text-sm font-semibold leading-snug text-white drop-shadow-sm sm:text-[15px]">
+      <span className="relative z-10 flex w-full items-end justify-start p-2 text-left sm:p-2.5">
+        <span className="text-[11px] font-semibold leading-snug text-white drop-shadow-sm sm:text-xs">
           {label}
         </span>
       </span>
@@ -307,6 +307,7 @@ export default function ServicesPage() {
 
   // quote wizard
   const [wizardOpen, setWizardOpen] = useState(false);
+  const wizardPanelRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<Step>(1);
   const [maxVisitedStep, setMaxVisitedStep] = useState<Step>(1);
   const [showMoreTypes, setShowMoreTypes] = useState(false);
@@ -323,6 +324,15 @@ export default function ServicesPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [submitMessage, setSubmitMessage] = useState('');
+
+  useEffect(() => {
+    if (!wizardOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [wizardOpen]);
 
   const visibleTypes = useMemo(() => {
     if (showMoreTypes) return quoteProjectTypes;
@@ -368,10 +378,9 @@ export default function ServicesPage() {
   const openWizard = () => {
     setWizardOpen(true);
     setError('');
-    setTimeout(() => {
-      document
-        .getElementById('quote-form-panel')
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(() => {
+      wizardPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      wizardPanelRef.current?.focus({ preventScroll: true });
     }, 60);
   };
 
@@ -835,7 +844,7 @@ export default function ServicesPage() {
                 <div>
                   <h3 className="text-lg font-semibold text-neutral-900">Full project quote</h3>
                   <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-                    Four brief steps covering project type, scope, stage, and city — sent straight
+                    Four quick steps, then review. Prefer to talk?
                     to our team.
                   </p>
                 </div>
@@ -853,16 +862,19 @@ export default function ServicesPage() {
           </div>
 
           {wizardOpen && (
-            <div
-              id="quote-form-panel"
-              className="mt-10 grid overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-900 shadow-xl lg:grid-cols-[290px_1fr]"
-            >
+              <div
+                ref={wizardPanelRef}
+                id="quote-form-panel"
+                tabIndex={-1}
+                aria-label="Project quotation wizard"
+                className="mt-8 grid max-h-[calc(100dvh-2rem)] scroll-mt-20 grid-rows-[auto_minmax(0,1fr)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_18px_45px_rgba(15,23,42,0.12)] focus:outline-none lg:grid-cols-[195px_minmax(0,1fr)] lg:grid-rows-1 xl:grid-cols-[220px_minmax(0,1fr)]"
+              >
               {/* Left split rail — vertical step tracker & live summary */}
-              <aside className="flex flex-col justify-between border-b border-slate-200 bg-slate-50 p-6 lg:border-b-0 lg:border-r lg:p-7">
+              <aside className="flex flex-col justify-between border-b border-slate-200 bg-[#0b0c0e] p-4 text-white sm:p-5 lg:border-b-0 lg:border-r lg:border-slate-200 lg:p-5">
                 <div>
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500">
-                      Quotation brief
+                    <p className="text-sm font-semibold text-white">
+                      Your project brief
                     </p>
                     <button
                       type="button"
@@ -876,7 +888,7 @@ export default function ServicesPage() {
                     </button>
                   </div>
 
-                  <ol className="mt-5 grid grid-cols-5 gap-2 lg:grid-cols-1 lg:gap-1">
+                  <ol className="mt-3 grid grid-cols-4 gap-2 lg:grid-cols-1 lg:gap-3">
                     {wizardSteps.map((s) => {
                       const isActive = step === s.id;
                       const isComplete = step > s.id || (s.id < maxVisitedStep && !isActive);
@@ -888,7 +900,7 @@ export default function ServicesPage() {
                             onClick={() => goToStep(s.id)}
                             disabled={!isClickable}
                             className={cn(
-                              'flex w-full items-center gap-3 rounded-[4px] px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                              'flex w-full min-w-0 flex-col items-center gap-1 rounded-md px-1 py-2 text-center text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:flex-row lg:gap-3 lg:px-2 lg:text-left',
                               isActive
                                 ? 'bg-brand-tint font-semibold text-neutral-900'
                                 : isComplete
@@ -913,7 +925,7 @@ export default function ServicesPage() {
                                 s.id
                               )}
                             </span>
-                            <span className="hidden lg:inline">{s.label}</span>
+                            <span className="hidden min-w-0 lg:inline">{s.label}</span>
                           </button>
                         </li>
                       );
@@ -921,11 +933,11 @@ export default function ServicesPage() {
                   </ol>
                 </div>
 
-                <div className="mt-8 hidden border-t border-slate-200 pt-5 text-xs text-neutral-500 lg:block">
+                <div className="mt-5 hidden border-t border-white/15 pt-4 text-xs text-white/70 lg:block">
                   <p>Prefer to talk directly?</p>
                   <a
                     href="tel:+923174411140"
-                    className="mt-1 inline-block font-semibold text-neutral-900 hover:text-brand"
+                    className="mt-1 inline-block font-semibold text-white hover:text-brand"
                   >
                     +92 317 4411140
                   </a>
@@ -933,7 +945,7 @@ export default function ServicesPage() {
               </aside>
 
               {/* Right main workspace */}
-              <div className="flex flex-col justify-between bg-white">
+              <div className="flex min-w-0 flex-col justify-between bg-white">
                 <div className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-8 sm:pt-7">
                   <p className="text-xs font-medium tabular-nums text-slate-400">
                     Step {step} of {wizardSteps.length}
@@ -951,16 +963,16 @@ export default function ServicesPage() {
                 </div>
 
                 {/* Step body */}
-                <div className="min-h-[340px] flex-1 px-6 py-6 sm:px-8 sm:py-7">
+                <div className="min-h-[300px] flex-1 px-5 py-5 sm:px-6 sm:py-6">
                   {step === 1 && (
                     <div>
                       <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
-                        Project type
+                        What kind of project is it?
                       </h3>
                       <p className="mt-1.5 text-sm text-neutral-600">
-                        Select the category that best describes your property or site.
+                        Choose one.
                       </p>
-                      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
                         {visibleTypes.map((type) => (
                           <ImageOptionCard
                             key={type}
@@ -1002,12 +1014,12 @@ export default function ServicesPage() {
                   {step === 2 && (
                     <div>
                       <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
-                        Required scope
+                        What do you need?
                       </h3>
                       <p className="mt-1.5 text-sm text-neutral-600">
-                        Select all services that apply to your project.
+                        Choose all that apply.
                       </p>
-                      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
                         {requirements.map((req) => (
                           <ImageOptionCard
                             key={req}
@@ -1038,12 +1050,12 @@ export default function ServicesPage() {
                   {step === 3 && (
                     <div>
                       <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
-                        Current stage
+                        What stage are you at?
                       </h3>
                       <p className="mt-1.5 text-sm text-neutral-600">
-                        Helps our team advise on wiring access, timelines, and site visits.
+                        This helps us plan wiring and site visits.
                       </p>
-                      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
                         {stages.map((s) => (
                           <ImageOptionCard
                             key={s}
@@ -1076,10 +1088,10 @@ export default function ServicesPage() {
                   {step === 4 && (
                     <div>
                       <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
-                        Contact & location
+                        How can we reach you?
                       </h3>
                       <p className="mt-1.5 text-sm text-neutral-600">
-                        We will use these details to prepare and follow up on your quotation.
+                        We reply on WhatsApp.
                       </p>
                       <div className="mt-6 grid max-w-2xl gap-5 sm:grid-cols-2">
                         <div>
@@ -1244,7 +1256,7 @@ export default function ServicesPage() {
                 </div>
 
                 {/* Footer controls */}
-                <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-6 py-4 sm:px-8">
+                <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
                   <button
                     type="button"
                     onClick={goBack}
@@ -1282,7 +1294,7 @@ export default function ServicesPage() {
                   )}
                 </div>
               </div>
-            </div>
+              </div>
           )}
         </div>
       </section>
