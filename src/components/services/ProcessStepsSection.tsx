@@ -112,6 +112,23 @@ export default function ProcessStepsSection({
               )}
             </AnimatePresence>
           </div>
+
+          {/* Share a grid cell so longer descriptions don't shift the image while scrolling. */}
+          <div className="hidden lg:grid">
+            {steps.map((step, index) =>
+              step.text ? (
+                <p
+                  key={`${step.title}-${index}`}
+                  aria-hidden={index !== activeIndex}
+                  className={`col-start-1 row-start-1 mt-4 text-base leading-relaxed text-white/75 transition-[opacity,visibility] duration-200 ${
+                    index === activeIndex ? 'visible opacity-100' : 'invisible opacity-0'
+                  }`}
+                >
+                  {step.text}
+                </p>
+              ) : null
+            )}
+          </div>
         </div>
 
         {/* Heading and steps */}
@@ -152,7 +169,7 @@ export default function ProcessStepsSection({
                     <span className="block text-sm font-semibold sm:text-base">{step.title}</span>
                     {step.text && (
                       <span
-                        className={`grid transition-[grid-template-rows,opacity,margin] duration-200 ${
+                        className={`grid transition-[grid-template-rows,opacity,margin] duration-200 lg:hidden ${
                           isActive
                             ? 'mt-1.5 grid-rows-[1fr] opacity-100 sm:mt-2'
                             : 'grid-rows-[0fr] opacity-0 group-hover:mt-1.5 group-hover:grid-rows-[1fr] group-hover:opacity-100 group-focus-visible:mt-1.5 group-focus-visible:grid-rows-[1fr] group-focus-visible:opacity-100 sm:group-hover:mt-2'
