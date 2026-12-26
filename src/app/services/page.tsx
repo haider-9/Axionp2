@@ -542,12 +542,6 @@ export default function ServicesPage() {
               </Button>
             </div>
           </div>
-
-          <div className="mt-10 hidden w-full flex-wrap justify-center gap-x-8 gap-y-2 border-t border-white/20 pt-5 text-sm text-white/80 sm:flex">
-            <span>{projectsDelivered} projects delivered</span>
-            <span>In-house installation team</span>
-            <span>1-year warranty</span>
-          </div>
         </div>
       </section>
 

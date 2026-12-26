@@ -440,7 +440,11 @@ const OrderGeneratePage = () => {
         {/* Payment Dialog */}
         <ScrollArea className="h-[30vh] z-[100000] relative">
           <Dialog open={showPaymentDialog} onOpenChange={(open) => { if (!checkoutBusy) setShowPaymentDialog(open); }}>
-            <DialogContent className="max-w-md">
+            <DialogContent
+              className="max-w-md"
+              onPointerDownOutside={(event) => event.preventDefault()}
+              onEscapeKeyDown={(event) => event.preventDefault()}
+            >
               <DialogHeader>
                 <DialogTitle>{orderNumber ? `Pay order ${orderNumber}` : 'Review your order'}</DialogTitle>
                 <DialogDescription>
