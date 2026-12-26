@@ -194,7 +194,6 @@ export default function ServiceSectionsRenderer({
               <div className="mb-8">
                 <SectionHeading section={section} service={service} />
               </div>
-              <h2 className="sr-only">{section.heading || 'Standards'}</h2>
               <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 xl:gap-x-12">
                 {standards.map((item, index) => (
                   <article key={index} className="min-w-0  [overflow-wrap:anywhere]">
@@ -348,20 +347,13 @@ export default function ServiceSectionsRenderer({
           const clipId = `why-clip-${section.id}`;
 
           return (
-            <section key={section.id} className="catalog-container py-12 sm:py-16">
-              {/* Header */}
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-center lg:gap-16">
-                <div>
-                  <h2 className="mt-3 text-2xl font-semibold leading-tight tracking-tight text-neutral-900 sm:text-3xl ">
-                    Why choose
-                    <span className="block text-[#0573b6]">Us</span>
-                  </h2>
-                </div>
-
-              </div>
+            <section key={section.id} className="catalog-container grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-10 sm:py-16 lg:block">
+              <h2 className="text-2xl font-semibold leading-tight tracking-tight text-neutral-900 sm:text-3xl lg:mt-3">
+                Why choose <span className="block text-[#0573b6]">Us</span>
+              </h2>
 
               {/* Body */}
-              <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
+              <div className="contents lg:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
                 {/* Four-tile image shape */}
                 <svg aria-hidden="true" className="absolute h-0 w-0">
                   <clipPath id={clipId} clipPathUnits="objectBoundingBox">
@@ -373,35 +365,35 @@ export default function ServiceSectionsRenderer({
                 </svg>
 
                 <div
-                  className="relative order-1 aspect-square w-full lg:order-2"
+                  className="relative order-1 mb-4 aspect-square w-24 sm:w-32 lg:order-2 lg:mb-0 lg:w-full"
                   style={{ clipPath: `url(#${clipId})` }}
                 >
                   <Image
                     src={whyChooseUsImage}
                     alt="Architectural lighting integrated into a modern interior"
                     fill
-                    sizes="(min-width: 1024px) 36vw, 100vw"
+                    sizes="(min-width: 1024px) 36vw, (min-width: 640px) 128px, 96px"
                     className="object-cover"
                   />
                 </div>
 
                 {columns.map((column) => (
                   <div
-                    key={column.start}
-                    className={`${column.position} grid content-start gap-6 sm:grid-cols-2 lg:grid-cols-1`}
+                    key={column.position}
+                    className={`${column.position} contents lg:grid lg:content-start lg:gap-6`}
                   >
                     {column.items.map((item, index) => (
                       <article
                         key={`${item.title}-${column.start + index}`}
-                        className="border-b border-slate-200 pb-6 last:border-0 last:pb-0 sm:border-0 sm:pb-0 lg:border-b lg:pb-6 lg:last:border-0 lg:last:pb-0"
+                        className="order-2 col-span-2 grid min-w-0 grid-cols-[2ch_minmax(0,1fr)] gap-x-4 border-t border-slate-200 py-4 lg:block lg:border-t-0 lg:border-b lg:pt-0 lg:pb-6 lg:last:border-0 lg:last:pb-0"
                       >
-                        <p className="text-sm tabular-nums text-neutral-400">
+                        <p className="row-span-2 pt-0.5 text-sm tabular-nums text-brand lg:pt-0 lg:text-neutral-400">
                           {String(column.start + index + 1).padStart(2, '0')}
                         </p>
-                        <h3 className="mt-1.5 text-lg font-semibold leading-snug text-neutral-900">
+                        <h3 className="text-lg font-semibold leading-snug text-neutral-900 [overflow-wrap:anywhere] lg:mt-1.5">
                           {item.title}
                         </h3>
-                        <p className="mt-2 text-sm leading-relaxed text-neutral-600">{item.text}</p>
+                        <p className="col-start-2 mt-1 text-sm leading-relaxed text-neutral-600 [overflow-wrap:anywhere] lg:mt-2">{item.text}</p>
                       </article>
                     ))}
                   </div>

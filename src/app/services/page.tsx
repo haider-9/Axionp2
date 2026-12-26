@@ -29,9 +29,18 @@ import { cn } from '@/lib/utils';
 import { getSiteUrl } from '@/lib/sitemap';
 import type { ServiceItem } from '@/lib/services';
 import LightingStandardsSection from '@/components/services/LightingStandardsSection';
+import DeliveredProjectsSection from '@/components/services/DeliveredProjectsSection';
 
 const siteUrl = getSiteUrl();
 const servicesUrl = `${siteUrl}/services`;
+
+const servicesFaqs = [
+  { question: 'What lighting services does Axion provide?', answer: 'We handle lighting design, material planning, supply, installation, and handover. Available services include indoor and outdoor lighting, facade lighting, linear profiles, stretch ceilings, and project specific systems.' },
+  { question: 'Can you help choose the right lighting service for my project?', answer: 'Yes. Share your project type, location, plans, and current stage through the quotation form. Our team can recommend a suitable scope and products.' },
+  { question: 'Do you provide both the fixtures and installation?', answer: 'Yes. Our team can coordinate fixtures, drivers, profiles, wiring, and installation so the selected products work together.' },
+  { question: 'Which areas do you serve?', answer: 'Axion provides lighting design, supply, and installation across Pakistan. Share your city and project details so we can confirm availability.' },
+  { question: 'How do I request a quote?', answer: 'Use the project quotation form on this page to tell us about your project, required services, stage, and city. Our team will follow up with next steps.' },
+];
 
 const projectTypes = [
   'Residential',
@@ -47,27 +56,13 @@ const projectTypes = [
   'Religious buildings',
 ];
 
-const whyPoints = [
-  {
-    title: 'Design to installation',
-    description:
-      'One team plans, supplies, and installs your lighting so the finished space matches the drawing.',
-  },
-  {
-    title: 'In-house installation crew',
-    description:
-      'Our own technicians handle wiring, mounting, and testing on site without outsourcing.',
-  },
-  {
-    title: 'Matched product range',
-    description:
-      'We supply the fixtures, drivers, and profiles we install — avoiding compatibility issues.',
-  },
-  {
-    title: '1-year warranty',
-    description:
-      'WhatsApp support, site visits, and replacement of faulty parts during the first year, with optional maintenance afterwards.',
-  },
+const projectsDelivered = '700+';
+const serviceStats = [
+  { value: '15+', label: 'Years of experience', appearance: 'col-span-2 border-brand-strong bg-brand-strong text-white' },
+  { value: projectsDelivered, label: 'Projects delivered', appearance: 'border-neutral-950 bg-white text-neutral-950' },
+  { value: '200+', label: 'Products in our range', appearance: 'border-neutral-950 bg-neutral-950 text-white' },
+  { value: '24/7', label: 'Support', appearance: 'border-neutral-950 bg-neutral-950 text-white' },
+  { value: '1-year', label: 'Warranty', appearance: 'border-neutral-950 bg-white text-neutral-950' },
 ];
 
 const quoteProjectTypes = [
@@ -549,7 +544,7 @@ export default function ServicesPage() {
           </div>
 
           <div className="mt-10 hidden w-full flex-wrap justify-center gap-x-8 gap-y-2 border-t border-white/20 pt-5 text-sm text-white/80 sm:flex">
-            <span>500+ projects delivered</span>
+            <span>{projectsDelivered} projects delivered</span>
             <span>In-house installation team</span>
             <span>1-year warranty</span>
           </div>
@@ -720,50 +715,64 @@ export default function ServicesPage() {
       </section>
 
       <LightingStandardsSection />
+      <DeliveredProjectsSection />
 
       {/* Why Axion */}
       <section
         id="why-axion"
         aria-labelledby="why-axion-heading"
-        className="scroll-mt-16 border-b border-brand-soft bg-brand-tint/60"
+        className="scroll-mt-16 bg-white"
       >
-        <div className="catalog-container py-16 sm:py-20">
-          <div className="mx-auto max-w-2xl text-center">
+        <div className="catalog-container grid items-center gap-8 py-16 sm:py-20 lg:grid-cols-2 lg:gap-16">
+          <div>
             <h2
               id="why-axion-heading"
-              className="text-3xl font-semibold tracking-tight text-neutral-900 sm:text-4xl"
+              aria-labelledby="why-axion-title"
+              className="text-4xl font-bold leading-[1.04] tracking-tight text-neutral-950 sm:text-5xl lg:text-[clamp(3.5rem,5.5vw,5rem)]"
             >
-              One team from drawing to switch-on.
+              <span id="why-axion-title">
+                <span className="lg:block">Why</span>{' '}
+                <span className="lg:block">choose</span>{' '}
+                <span className="text-brand-strong">Us</span>
+              </span>
+              <Link
+                href="/about"
+                aria-label="Learn more about Axion"
+                className="ml-3 inline-flex size-11 items-center justify-center rounded-full bg-neutral-950 align-middle text-white hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand lg:size-14"
+              >
+                <ArrowRight className="size-5 lg:size-7" aria-hidden />
+              </Link>
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-neutral-600">
-              Over 10 years of combined experience and 500+ completed installations, including
-              President House, Islamabad.
+            <p className="mt-4 max-w-md text-base leading-relaxed text-neutral-600">
+              Lighting design, supply and installation by one in-house team across Pakistan.
             </p>
           </div>
-          <div className="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-brand-soft">
-              <Image
-                src="/pics/gallery_project.webp"
-                alt="Architectural track lighting installed across a gallery space"
-                fill
-                sizes="(min-width: 1024px) 40vw, 100vw"
-                className="object-cover"
-              />
-            </div>
 
-            <dl className="divide-y divide-brand-soft border-y border-brand-soft lg:mt-2">
-              {whyPoints.map((point) => (
-                <div
-                  key={point.title}
-                  className="grid gap-2 py-6 sm:grid-cols-[210px_1fr] sm:gap-8"
-                >
-                  <dt className="text-base font-semibold text-neutral-900">{point.title}</dt>
-                  <dd className="text-sm leading-relaxed text-neutral-600 sm:text-base">
-                    {point.description}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+          <dl className="grid grid-cols-2 gap-3 sm:gap-4">
+            {serviceStats.map(({ value, label, appearance }) => (
+              <div key={label} className={cn('flex min-w-0 flex-col justify-center rounded-xl border-2 p-4 sm:px-6 sm:py-5', appearance)}>
+                <dt className="text-sm leading-snug sm:text-base">{label}</dt>
+                <dd className="order-first mb-1 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section aria-labelledby="services-faq-heading" className="catalog-container py-16 sm:py-20">
+        <div className="mx-auto w-full max-w-[63rem]">
+          <h2 id="services-faq-heading" className="text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">
+            Frequently asked questions
+          </h2>
+          <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
+            {servicesFaqs.map(({ question, answer }, index) => (
+              <details key={question} open={index === 0} className="py-5">
+                <summary className="cursor-pointer text-base font-semibold leading-snug text-neutral-900 sm:text-lg">
+                  {question}
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-neutral-600 sm:text-base">{answer}</p>
+              </details>
+            ))}
           </div>
         </div>
       </section>
