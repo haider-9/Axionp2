@@ -6,17 +6,18 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import StandardFields from './StandardFields';
 import Loading from '@/loading';
 import type { ServiceStandard } from '@/lib/services';
 
 type Settings = {
+  revision: string | null;
   standards: ServiceStandard[];
   whyChooseUs: { title: string; text: string }[];
   icons: { name: string; svg: string }[];
 };
 
-const initial: Settings = { standards: [], whyChooseUs: [], icons: [] };
+const initial: Settings = { revision: null, standards: [], whyChooseUs: [], icons: [] };
 
 export default function ServiceSettingsEditor() {
   const [settings, setSettings] = useState(initial);
@@ -44,6 +45,7 @@ export default function ServiceSettingsEditor() {
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || 'Could not save shared content');
+      setSettings(current => ({ ...current, revision: result.data.revision }));
       toast.success('Shared service content saved');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not save shared content');
@@ -56,6 +58,10 @@ export default function ServiceSettingsEditor() {
     if (!file) return;
     if (file.type !== 'image/svg+xml' && !file.name.toLowerCase().endsWith('.svg')) {
       toast.error('Choose an SVG file');
+      return;
+    }
+    if (file.size > 10000) {
+      toast.error('Choose an SVG up to 10 KB.');
       return;
     }
     const svg = await file.text();
@@ -83,18 +89,11 @@ export default function ServiceSettingsEditor() {
 
       <section className="space-y-4 rounded-lg border bg-background p-5">
         <div><h2 className="text-lg font-semibold">Standards</h2><p className="text-sm text-muted-foreground">Exactly four items. Each service can override these.</p></div>
-        {settings.standards.map((item, index) => (
-          <div key={`standard-${index}`} className="grid gap-3 rounded-md border p-3 sm:grid-cols-[10rem_1fr_1.5fr]">
-            <label className="grid gap-1.5 text-sm font-medium">Icon
-              <Select value={item.icon} onValueChange={(icon) => setSettings((current) => ({ ...current, standards: current.standards.map((entry, currentIndex) => currentIndex === index ? { ...entry, icon } : entry) }))}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>{settings.icons.map((icon) => <SelectItem key={icon.name} value={icon.name}>{icon.name}</SelectItem>)}</SelectContent>
-              </Select>
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium">Title (up to 100 characters) <Input maxLength={100} value={item.title} onChange={(event) => setSettings((current) => ({ ...current, standards: current.standards.map((entry, currentIndex) => currentIndex === index ? { ...entry, title: event.target.value } : entry) }))} /></label>
-            <label className="grid gap-1.5 text-sm font-medium">Text (up to 300 characters) <Textarea rows={2} maxLength={300} value={item.text} onChange={(event) => setSettings((current) => ({ ...current, standards: current.standards.map((entry, currentIndex) => currentIndex === index ? { ...entry, text: event.target.value } : entry) }))} /></label>
-          </div>
-        ))}
+        <StandardFields
+          items={settings.standards}
+          icons={settings.icons}
+          onChange={standards => setSettings(current => ({ ...current, standards }))}
+        />
       </section>
 
       <section className="space-y-4 rounded-lg border bg-background p-5">

@@ -1,10 +1,8 @@
-'use server';
+import 'server-only';
 
-import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
-import { getInventoryEntries } from '@/lib/inventoryEntries';
+import { getInventoryEntries, inventoryProjection } from '@/lib/inventoryEntries';
 import { getOrderWorkload, type OrderWorkload } from '@/lib/orderWorkload';
-import { isFullAdmin } from '@/lib/roles';
 import Order from '@/models/Order';
 import Product from '@/models/Products';
 
@@ -31,10 +29,6 @@ const formatDay = new Intl.DateTimeFormat('en-PK', {
 
 export async function getDashboardData(): Promise<DashboardData | null> {
   try {
-    const { auth } = await import('@/lib/auth');
-    const session = await auth();
-    if (!session?.user?.id || !isFullAdmin(session.user.role)) return null;
-
     await dbConnect();
 
     const now = new Date();
@@ -86,7 +80,7 @@ export async function getDashboardData(): Promise<DashboardData | null> {
       ]),
       getOrderWorkload(),
       Order.find({}, 'orderId shippingAddress.fullName totalPrice').sort({ createdAt: -1 }).limit(5).lean(),
-      Product.find({}, 'name slug stock variants').lean<
+      Product.find({}, { name: 1, slug: 1, ...inventoryProjection }).lean<
         ({ name: string; slug: string } & Parameters<typeof getInventoryEntries>[0])[]
       >(),
     ]);
@@ -134,10 +128,4 @@ export async function getDashboardData(): Promise<DashboardData | null> {
     console.error('Error fetching dashboard data:', error);
     return null;
   }
-}
-
-export async function refreshDashboardData() {
-  const data = await getDashboardData();
-  if (data) revalidatePath('/dashboard', 'page');
-  return data;
 }

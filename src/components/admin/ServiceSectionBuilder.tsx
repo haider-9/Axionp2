@@ -7,7 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import Loading from '@/loading';
+import StandardFields from './StandardFields';
+import type { ServiceIcon } from '@/components/services/StandardIcon';
+import UploadImageField from './ServiceImageField';
 import type { ServiceSection, ServiceSectionData, ServiceSectionType, ServiceStandard } from '@/lib/services';
 
 const sectionTypes: { value: ServiceSectionType; label: string }[] = [
@@ -29,44 +31,6 @@ const sectionTypes: { value: ServiceSectionType; label: string }[] = [
 ];
 
 const makeId = () => globalThis.crypto?.randomUUID?.() ?? `section-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-function UploadImageField({ label, value, guidance, onChange }: { label: string; value: string; guidance: string; onChange: (value: string) => void }) {
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState('');
-
-  const upload = async (file?: File) => {
-    if (!file) return;
-    setUploading(true);
-    setError('');
-    try {
-      const payload = new FormData();
-      payload.append('file', file);
-      const response = await fetch('/api/upload', { method: 'POST', body: payload });
-      const result = await response.json();
-      if (!response.ok || !result.url) throw new Error(result.error || 'Upload failed');
-      onChange(result.url);
-    } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : 'Upload failed');
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  return (
-    <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">{guidance}</p>
-      <Label>{label}</Label>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Input value={value} onChange={(event) => onChange(event.target.value)} placeholder="Image URL" />
-        <label className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted">
-          {uploading ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Uploading…</> : 'Upload'}
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={uploading} className="sr-only" onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = ''; }} />
-        </label>
-      </div>
-      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-    </div>
-  );
-}
-
 function PairEditor({
   label,
   value,
@@ -127,6 +91,7 @@ export default function ServiceSectionBuilder({
   sections,
   onChange,
   sharedStandards,
+  sharedIcons,
   sharedWhy,
   standardsOverride,
   onStandardsOverrideChange,
@@ -139,6 +104,7 @@ export default function ServiceSectionBuilder({
   sections: ServiceSection[];
   onChange: (sections: ServiceSection[]) => void;
   sharedStandards: ServiceStandard[];
+  sharedIcons: ServiceIcon[];
   sharedWhy: { title: string; text: string }[];
   standardsOverride: ServiceStandard[] | null;
   onStandardsOverrideChange: (items: ServiceStandard[] | null) => void;
@@ -149,7 +115,10 @@ export default function ServiceSectionBuilder({
   searchProducts: (query: string) => Promise<{ value: string; label: string }[]>;
 }) {
   const [newSectionType, setNewSectionType] = useState('');
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(() => new Set(['default-hero-0', 'default-description-1']));
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(() => new Set([
+    'default-hero-0', 'default-description-1',
+    ...sections.filter(section => section.type === 'standards').map(section => section.id),
+  ]));
 
   const updateSection = (index: number, patch: Partial<ServiceSection>) => {
     onChange(sections.map((section, current) => current === index ? { ...section, ...patch } : section));
@@ -166,6 +135,7 @@ export default function ServiceSectionBuilder({
     onChange(reordered);
   };
   const addSection = (type: ServiceSectionType) => {
+    if (sections.length >= 30) return;
     const label = sectionTypes.find((item) => item.value === type)?.label || 'Section';
     const id = makeId();
     setExpandedSections((expanded) => new Set(expanded).add(id));
@@ -238,13 +208,25 @@ export default function ServiceSectionBuilder({
           )}
           {section.type === 'description' && <Textarea rows={5} value={section.data.text ?? ''} onChange={(event) => updateData(index, { text: event.target.value })} placeholder="Service overview" />}
           {section.type === 'standards' && (
-            <SharedOverrideEditor
-              title="Standards"
-              inherited={sharedStandards}
-              value={standardsOverride}
-              onChange={(items) => onStandardsOverrideChange(items ? items.map((item) => ({ ...item, icon: item.icon || 'Check' })) : null)}
-              hint="Edit the shared standards in Services → Shared content, or override them for this page."
-            />
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">
+                  {standardsOverride
+                    ? 'These standards apply only to this service.'
+                    : 'Using shared standards. Edit any field to customize this service.'}
+                </p>
+                {standardsOverride && (
+                  <Button type="button" variant="outline" size="sm" onClick={() => onStandardsOverrideChange(null)}>
+                    Use shared standards
+                  </Button>
+                )}
+              </div>
+              <StandardFields
+                items={standardsOverride ?? sharedStandards}
+                icons={sharedIcons}
+                onChange={onStandardsOverrideChange}
+              />
+            </div>
           )}
           {section.type === 'designGuide' && (
             <div className="space-y-4">
@@ -258,7 +240,7 @@ export default function ServiceSectionBuilder({
           {section.type === 'process' && (
             <div className="space-y-4">
               <Textarea rows={3} value={section.data.intro ?? ''} onChange={(event) => updateData(index, { intro: event.target.value })} placeholder="Introduction above the process steps (optional)" />
-              <PairEditor label="Process steps" hint="Hover or select a step to show its details beside the shared image." titleLabel="Step heading" textLabel="Step description" value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />
+              <PairEditor label="Process steps" hint="Select a step to show its details below the image on desktop or below its heading on mobile." titleLabel="Step heading" textLabel="Step description" value={section.data.items ?? []} onChange={(items) => updateData(index, { items })} />
               <UploadImageField label="Process image" guidance="16:9 landscape; 1600 x 900 px recommended. Matches the process image frame." value={section.data.image ?? ''} onChange={(image) => updateData(index, { image })} />
               <Input value={section.data.imageAlt ?? ''} onChange={(event) => updateData(index, { imageAlt: event.target.value })} placeholder="Process image alt text" />
             </div>
@@ -282,8 +264,7 @@ export default function ServiceSectionBuilder({
             </div>
           )}
           {section.type === 'whyChooseUs' && (
-            <SharedOverrideEditor
-              title="Why choose us"
+            <WhyChooseUsEditor
               inherited={sharedWhy}
               value={whyOverride}
               onChange={onWhyOverrideChange}
@@ -456,36 +437,25 @@ export default function ServiceSectionBuilder({
   );
 }
 
-function SharedOverrideEditor({ title, inherited, value, onChange, hint }: {
-  title: string;
-  inherited: { title: string; text: string; icon?: string }[];
-  value: { title: string; text: string; icon?: string }[] | null;
-  onChange: (items: { title: string; text: string; icon?: string }[] | null) => void;
+function WhyChooseUsEditor({ inherited, value, onChange, hint }: {
+  inherited: { title: string; text: string }[];
+  value: { title: string; text: string }[] | null;
+  onChange: (items: { title: string; text: string }[] | null) => void;
   hint: string;
 }) {
-  const items = value ?? inherited;
   return (
     <div className="space-y-3 rounded-md border p-3">
       <p className="text-sm text-muted-foreground">{hint}</p>
       <label className="flex items-center gap-2 text-sm font-medium">
         <input type="checkbox" checked={value !== null} onChange={(event) => onChange(event.target.checked ? inherited.map((item) => ({ ...item })) : null)} />
-        Override shared {title.toLowerCase()} for this service
+        Override shared why choose us for this service
       </label>
-      {value !== null && (
-        <div className="space-y-2">
-          {items.map((item, index) => (
-            <div key={`${title}-${index}`} className={`grid gap-2 ${item.icon !== undefined ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-              {item.icon !== undefined && <Input value={item.icon} onChange={(event) => onChange(items.map((entry, current) => current === index ? { ...entry, icon: event.target.value } : entry))} placeholder="Icon name" />}
-              <Input maxLength={title === 'Standards' ? 100 : undefined} value={item.title} onChange={(event) => onChange(items.map((entry, current) => current === index ? { ...entry, title: event.target.value } : entry))} placeholder="Title" />
-              {title === 'Standards' ? (
-                <Textarea rows={2} maxLength={300} value={item.text} onChange={(event) => onChange(items.map((entry, current) => current === index ? { ...entry, text: event.target.value } : entry))} placeholder="Text (up to 300 characters)" />
-              ) : (
-                <Input value={item.text} onChange={(event) => onChange(items.map((entry, current) => current === index ? { ...entry, text: event.target.value } : entry))} placeholder="Text" />
-              )}
-            </div>
-          ))}
+      {value?.map((item, index) => (
+        <div key={index} className="grid gap-2 sm:grid-cols-2">
+          <Input value={item.title} onChange={(event) => onChange(value.map((entry, current) => current === index ? { ...entry, title: event.target.value } : entry))} placeholder="Title" />
+          <Input value={item.text} onChange={(event) => onChange(value.map((entry, current) => current === index ? { ...entry, text: event.target.value } : entry))} placeholder="Text" />
         </div>
-      )}
+      ))}
     </div>
   );
 }

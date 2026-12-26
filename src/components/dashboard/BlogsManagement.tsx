@@ -18,7 +18,6 @@ interface BlogPost {
   slug: string;
   description?: string;
   excerpt?: string;
-  content: string;
   author?: string;
   published: boolean;
   createdAt: string;
@@ -35,14 +34,14 @@ export default function BlogsManagement() {
   const ITEMS_PER_PAGE = 10;
 
   // Helper function to normalize tags from various formats
-  const normalizeTag = (tag: any): string => {
+  const normalizeTag = (tag: string | Record<string, unknown>): string => {
     // Case 1: Simple string
     if (typeof tag === 'string') {
       return tag;
     }
     
     // Case 2: New format {text, link}
-    if (tag && typeof tag === 'object' && tag.text) {
+    if (tag && typeof tag === 'object' && typeof tag.text === 'string') {
       return tag.text;
     }
     
@@ -67,7 +66,7 @@ export default function BlogsManagement() {
   useEffect(() => {
     const fetchBlogs = async () => {
       try {
-        const response = await fetch('/api/blogs?limit=all&scope=staff');
+        const response = await fetch('/api/blogs?limit=all&scope=staff&fields=card');
 
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);

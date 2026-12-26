@@ -18,12 +18,6 @@ import { Button } from '@/components/ui/button';
 import PageHeader from '@/components/PageHeader';
 import Image from 'next/image';
 import { Phone, Mail, MapPin, Clock } from 'lucide-react';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
 import Link from 'next/link';
 import { toast } from 'sonner';
 
@@ -312,21 +306,26 @@ export default function ContactClient() {
           </CardContent>
         </Card>
 
-        <div className="bg-gradient-to-br from-gray-50 to-brand-tint py-16 px-8 rounded-3xl border border-gray-100">
-          <h2 className="text-3xl font-bold text-center mb-12 text-gray-900">
-            Frequently Asked Questions
+        <section aria-labelledby="contact-faq-heading" className="mx-auto w-full max-w-[63rem]">
+          <h2
+            id="contact-faq-heading"
+            className="text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl"
+          >
+            Frequently asked questions
           </h2>
-          <Accordion type="single" collapsible>
-            {contactFaqs.map(({ question, answer }) => (
-              <AccordionItem key={question} value={question} className="border-b border-gray-200">
-                <AccordionTrigger className="py-4 text-left font-medium hover:text-primary">
+          <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
+            {contactFaqs.map(({ question, answer }, index) => (
+              <details key={question} open={index === 0} className="py-5">
+                <summary className="cursor-pointer text-base font-semibold leading-snug text-neutral-900 sm:text-lg">
                   {question}
-                </AccordionTrigger>
-                <AccordionContent className="pb-4 text-gray-600">{answer}</AccordionContent>
-              </AccordionItem>
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-neutral-600 sm:text-base">
+                  {answer}
+                </p>
+              </details>
             ))}
-          </Accordion>
-        </div>
+          </div>
+        </section>
 
         <section className="relative py-24 rounded-3xl overflow-hidden shadow-2xl">
           <div className="absolute inset-0">

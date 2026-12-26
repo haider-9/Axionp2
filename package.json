@@ -15,7 +15,8 @@
     "lint": "eslint .",
     "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,json,md}\"",
     "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx,json,md}\"",
-    "test:catalog": "node --test tests/catalog.test.mjs"
+    "test:catalog": "node --test tests/catalog.test.mjs",
+    "test:services": "node --test tests/services.test.mjs"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.7",
@@ -94,6 +95,7 @@
     "react-swipeable": "^7.0.2",
     "react-swiper": "^0.1.5",
     "recharts": "^3.1.2",
+    "sharp": "^0.34.5",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.3.1",
     "tiptap-extension-font-size": "^1.2.0",

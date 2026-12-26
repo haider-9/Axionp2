@@ -1,7 +1,6 @@
 import type { ServiceItem } from '@/lib/services';
 import type { RelatedServiceProduct, RelatedServiceProject } from '@/lib/servicesServer';
 import type { getServiceSettings } from '@/lib/serviceSettings';
-import ServiceFaqSection from './ServiceFaqSection';
 import OtherServicesSection from './OtherServicesSection';
 import ServiceSectionsRenderer from './ServiceSectionsRenderer';
 
@@ -20,11 +19,6 @@ export default function ServiceSectionsPage({
   products: RelatedServiceProduct[];
   otherServices: ServiceItem[];
 }) {
-  const hasVisibleFaqSection = service.sections?.some(
-    (section) => section.type === 'faqs' && section.visible,
-  );
-  const faqs = service.faqs || [];
-
   return (
     <>
       <ServiceSectionsRenderer
@@ -33,7 +27,6 @@ export default function ServiceSectionsPage({
         projects={projects}
         products={products}
       />
-      {!hasVisibleFaqSection && faqs.length > 0 && <ServiceFaqSection faqs={faqs} />}
       <OtherServicesSection services={otherServices} />
     </>
   );

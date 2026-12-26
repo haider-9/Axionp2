@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { conflict, writeFailure } from '@/lib/serviceWrites';
 import { NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import dbConnect from '@/lib/db';
@@ -6,23 +8,19 @@ import { requireAdmin } from '@/lib/adminAuth';
 import { defaultServiceIcons, defaultServiceStandards, defaultWhyChooseUs } from '@/lib/serviceSettings';
 
 type ServiceSettingsRecord = {
+  updatedAt?: Date;
   standards?: typeof defaultServiceStandards;
   whyChooseUs?: typeof defaultWhyChooseUs;
   icons?: typeof defaultServiceIcons;
 };
 
-function records(value: unknown, keys: string[], maximum: number) {
-  if (!Array.isArray(value)) return [];
-  return value.slice(0, maximum).flatMap((record) => {
-    if (!record || typeof record !== 'object') return [];
-    const item = record as Record<string, unknown>;
-    const output: Record<string, string> = {};
-    for (const key of keys) {
-      output[key] = typeof item[key] === 'string' ? (item[key] as string).trim().slice(0, key === 'svg' ? 10000 : 300) : '';
-    }
-    return keys.filter((key) => key !== 'svg').every((key) => output[key]) ? [output] : [];
-  });
-}
+const field = (max: number) => z.string().trim().min(1).max(max);
+const settingsSchema = z.object({
+  revision: z.string().datetime().nullable(),
+  standards: z.array(z.object({ icon: field(100), title: field(100), text: field(300) })).length(4),
+  whyChooseUs: z.array(z.object({ title: field(160), text: field(300) })).min(3).max(4),
+  icons: z.array(z.object({ name: field(100), svg: z.string().trim().max(10000).default('') })).min(1).max(24),
+});
 
 export async function GET() {
   try {
@@ -31,6 +29,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       data: {
+        revision: settings?.updatedAt ?? null,
         standards: settings?.standards?.length ? settings.standards : defaultServiceStandards,
         whyChooseUs: settings?.whyChooseUs?.length ? settings.whyChooseUs : defaultWhyChooseUs,
         icons: settings?.icons?.length ? settings.icons : defaultServiceIcons,
@@ -47,28 +46,20 @@ export async function PUT(request: Request) {
   if (authError) return authError;
 
   try {
-    const body = await request.json() as Record<string, unknown>;
-    const standards = records(body.standards, ['icon', 'title', 'text'], 4);
-    const whyChooseUs = records(body.whyChooseUs, ['title', 'text'], 4);
-    const icons = records(body.icons, ['name', 'svg'], 24);
-    if (standards.length !== 4 || whyChooseUs.length < 3 || whyChooseUs.length > 4 || icons.length < 1) {
-      return NextResponse.json({ success: false, error: 'Provide four standards, three or four reasons, and at least one icon.' }, { status: 400 });
-    }
-    if (standards.some((item) => item.title.length > 100 || item.text.length > 300)) {
-      return NextResponse.json({ success: false, error: 'Standard titles must be 100 characters or fewer and text must be 300 characters or fewer.' }, { status: 400 });
-    }
+    const { revision, ...data } = settingsSchema.parse(await request.json().catch(() => null));
     await dbConnect();
     const saved = await ServiceSettings.findOneAndUpdate(
-      { key: 'global' },
-      { $set: { standards, whyChooseUs, icons } },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
-    ).lean();
+      { key: 'global', updatedAt: revision },
+      { $set: data },
+      { new: true, upsert: revision === null, runValidators: true, setDefaultsOnInsert: true },
+    ).lean<ServiceSettingsRecord | null>();
+    if (!saved) return conflict();
     revalidateTag('cms-service-settings', { expire: 0 });
     revalidatePath('/services', 'layout');
     revalidatePath('/admin/services', 'layout');
-    return NextResponse.json({ success: true, data: saved });
+    return NextResponse.json({ success: true, data: { ...data, revision: saved.updatedAt } });
   } catch (error) {
-    console.error('Error saving service settings:', error);
-    return NextResponse.json({ success: false, error: 'Failed to save service settings' }, { status: 500 });
+    if (error && typeof error === 'object' && 'code' in error && error.code === 11000) return conflict();
+    return writeFailure(error);
   }
 }

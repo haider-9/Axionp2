@@ -11,7 +11,7 @@ import DashboardMetrics from './DashboardMetrics';
 import Loading from '@/loading';
 import RestockDialog from './RestockDialog';
 
-import { DashboardData } from '@/lib/actions/dashboard';
+import type { DashboardData } from '@/lib/actions/dashboard';
 import { Badge } from '../ui/badge';
 import Pagination from '@/components/Pagination';
 

@@ -4,29 +4,6 @@ import type { ServiceItem } from '@/lib/services';
 import CatalogNavMenu from './CatalogNavMenu';
 import NavImageCards from './NavImageCards';
 
-const featuredServices = [
-  {
-    name: 'Linear Profile Lighting',
-    href: '/services/linear-profile',
-    image: '/services/linear-profile-lighting-installation.png',
-  },
-  {
-    name: 'MEP Design & Material Planning',
-    href: '/services/mep-design',
-    image: '/services/mep-design-and-material-plan.jpg',
-  },
-  {
-    name: 'Stretch Fabric Lighting',
-    href: '/services/stretch-fabric',
-    image: '/services/stretch-fabric-light-installation.png',
-  },
-  {
-    name: 'Facade Lighting',
-    href: '/services/facade-lighting',
-    image: '/services/facade-light-installation.jpg',
-  },
-];
-
 export default function ServicesMenu({
   active,
   services,
@@ -34,6 +11,11 @@ export default function ServicesMenu({
   active: boolean;
   services: ServiceItem[];
 }) {
+  const featuredServices = services.slice(0, 4).map(service => ({
+    name: service.name,
+    href: `/services/${service.slug}`,
+    image: service.cardImage || service.mainImage || service.image,
+  }));
   const entries = services.map((service) => ({
     name: service.name,
     href: `/services/${service.slug}`,

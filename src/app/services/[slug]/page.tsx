@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import { getSiteUrl } from '@/lib/sitemap';
-import { defaultServices } from '@/lib/services';
-import { findServiceByOldSlug, getAllServices, getRelatedProductsBySlugs, getRelatedProjectsBySlugs } from '@/lib/servicesServer';
+import { findServiceByOldSlug, getPublishedServices, getRelatedProductsBySlugs, getRelatedProjectsBySlugs } from '@/lib/servicesServer';
 import { getServiceSettings } from '@/lib/serviceSettings';
 import ServiceSectionsPage from '@/components/services/ServiceSectionsPage';
 
@@ -12,12 +11,13 @@ interface PageProps {
 }
 
 export function generateStaticParams() {
-  return defaultServices.map((service) => ({ slug: service.slug }));
+  // Generate on demand, including renamed services, using the current publication state.
+  return [];
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const allServices = await getAllServices();
+  const allServices = await getPublishedServices();
   const service = allServices.find((item) => item.slug === slug && item.status !== 'draft');
 
   if (!service) {
@@ -67,7 +67,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ServiceDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const allServices = await getAllServices();
+  const allServices = await getPublishedServices();
   const service = allServices.find((item) => item.slug === slug && item.status !== 'draft');
 
   if (!service) {

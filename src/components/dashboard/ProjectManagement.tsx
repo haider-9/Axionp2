@@ -50,7 +50,7 @@ const ProjectManagement: React.FC = () => {
     try {
       setLoading(true);
       // Replace with your actual API endpoint
-      const response = await fetch('/api/projects');
+      const response = await fetch('/api/projects?view=list');
       const data = await response.json();
       if (data.success) {
         setProjects(data.data);

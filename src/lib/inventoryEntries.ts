@@ -40,3 +40,11 @@ export function getInventoryEntries(product: { stock?: number; variants?: Invent
   collect(product.variants ?? [], 'variants', []);
   return entries.length ? entries : [{ id: 'base-stock', path: 'stock', label: '', stock: product.stock ?? 0 }];
 }
+
+// Only the labels and quantities used by getInventoryEntries are needed for lists.
+export const inventoryProjection = {
+  stock: 1,
+  ...Object.fromEntries(['variants', 'variants.options.subVariants', 'variants.options.subVariants.options.subSubVariants']
+    .flatMap((group) => ['name', 'options.label', 'options.value', 'options.stock']
+      .map((field) => [`${group}.${field}`, 1]))),
+};

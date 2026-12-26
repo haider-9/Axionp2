@@ -375,7 +375,7 @@ export default function SalePage() {
                   Add New Sale
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-[80vw] max-h-[80vh] w-full sm:max-w-4xl">
+              <DialogContent className="max-w-[95vw] max-h-[85vh] w-full sm:max-w-6xl">
                 <DialogHeader>
                   <DialogTitle>{isEditing ? 'Edit Sale' : 'Configure Sale'}</DialogTitle>
                 </DialogHeader>

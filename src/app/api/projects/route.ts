@@ -9,6 +9,13 @@ import { isProjectApplication, withProjectApplication, type ProjectApplication }
 export async function GET(request: NextRequest) {
   try {
     await dbConnect();
+    if (request.nextUrl.searchParams.get('view') === 'list') {
+      const projects = await Project.find({}, {
+        slug: 1, title: 1, application: 1, category: 1, style: 1, location: 1, date: 1,
+        overview: 1, images: { $slice: 1 },
+      }).sort({ createdAt: -1 }).lean();
+      return NextResponse.json({ success: true, data: projects.map((project) => withProjectApplication(project)) });
+    }
     if (request.nextUrl.searchParams.get('view') === 'menu') {
       const projects = await Project.find({}, { slug: 1, title: 1, images: { $slice: 1 }, application: 1, category: 1 })
         .sort({ createdAt: -1, _id: -1 })

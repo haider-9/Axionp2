@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { toast } from 'sonner';
-import { ArrowLeft, Copy, Edit, Eye, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Copy, Edit, Eye, Plus, Search, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dialog';
 import { defaultServices, slugifyServiceName, type ServiceItem } from '@/lib/services';
 import type { ServiceSection, ServiceStandard } from '@/lib/services';
+import ServiceImageField, { ServiceFiles, saveWithImages, useServiceFiles } from '@/components/admin/ServiceImageField';
 import ServiceSectionBuilder from '@/components/admin/ServiceSectionBuilder';
 import ServiceLivePreview from '@/components/admin/ServiceLivePreview';
 import ServiceSettingsEditor from '@/components/admin/ServiceSettingsEditor';
@@ -193,45 +194,6 @@ function toForm(service?: ServiceItem | null): ServiceForm {
   };
 }
 
-function ServiceImageField({
-  id,
-  label,
-  value,
-  preview,
-  guidance,
-  onChange,
-  onFile,
-  previewAspectClass = 'aspect-[16/7]',
-}: {
-  id: string;
-  label: string;
-  value: string;
-  preview?: string;
-  guidance: string;
-  onChange: (value: string) => void;
-  onFile: (event: React.ChangeEvent<HTMLInputElement>) => void;
-  previewAspectClass?: string;
-}) {
-  return (
-    <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">{guidance}</p>
-      <Label htmlFor={id}>{label}</Label>
-      <div className="flex gap-2">
-        <Input id={id} value={value} onChange={(event) => onChange(event.target.value)} placeholder="Image URL" />
-        <label className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm font-medium hover:bg-muted">
-          <Upload className="size-4" /> Upload
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" onChange={onFile} />
-        </label>
-      </div>
-      {(preview || value) && (
-        <div className={`relative ${previewAspectClass} w-full overflow-hidden rounded-md border bg-muted`}>
-          <Image src={preview || value} alt="" fill sizes="600px" className="object-cover" unoptimized />
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function ServicesManagement({ editorSlug }: { editorSlug?: string } = {}) {
   const router = useRouter();
   const [services, setServices] = useState<ServiceItem[]>([]);
@@ -245,34 +207,47 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
   const [editing, setEditing] = useState<ServiceItem | null>(null);
   const [form, setForm] = useState<ServiceForm>({ ...emptyForm });
   const [slugEdited, setSlugEdited] = useState(false);
-  const [imageFiles, setImageFiles] = useState<Partial<Record<'cardImage' | 'mainImage' | 'mobileImage' | 'socialImage', File>>>({});
-  const [imagePreviews, setImagePreviews] = useState<Partial<Record<'cardImage' | 'mainImage' | 'mobileImage' | 'socialImage', string>>>({});
+  const files = useServiceFiles();
+  const [loadError, setLoadError] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ServiceItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const [servicesRes, projectsRes, productsRes, settingsRes] = await Promise.all([
-        fetch('/api/services?includeDrafts=true'),
-        fetch('/api/projects'),
-        fetch('/api/products?view=card&limit=48'),
-        fetch('/api/services/settings'),
-      ]);
-      const [servicesData, projectsData, productsData, settingsData] = await Promise.all([
-        servicesRes.json(), projectsRes.json(), productsRes.json(), settingsRes.json(),
-      ]);
-      if (servicesData.success) setServices(servicesData.data || []);
-      if (projectsData.success) setProjects(projectsData.data || []);
-      if (productsData.success) setProducts((productsData.data || []).map((product: { slug: string; name: string; images?: string[]; price?: number }) => ({ slug: product.slug, name: product.name, image: product.images?.[0], price: product.price })));
-      if (settingsData.success) setSharedSettings(settingsData.data);
-    } catch (error) {
-      console.error('Failed to load services data:', error);
-      toast.error('Failed to load services');
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    const get = async (url: string) => {
+      const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || 'Could not load services.');
+      return result.data;
+    };
+    async function load() {
+      try {
+        const list = get('/api/services?includeDrafts=true');
+        if (!editorSlug) {
+          setServices(await list);
+          return;
+        }
+        const [items, projects, products, settings] = await Promise.all([
+          list, get('/api/projects?view=list'), get('/api/products?view=card&limit=48'), get('/api/services/settings'),
+        ]);
+        if (controller.signal.aborted) return;
+        setServices(items);
+        setProjects(projects);
+        setProducts(products.map((product: ProductOption & { images?: string[] }) => ({
+          slug: product.slug, name: product.name, image: product.images?.[0], price: product.price,
+        })));
+        setSharedSettings(settings);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setLoadError(true);
+        toast.error(error instanceof Error ? error.message : 'Failed to load services');
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
     }
-  };
+    void load();
+    return () => controller.abort();
+  }, [editorSlug]);
 
   const searchProductOptions = async (query: string) => {
     const params = new URLSearchParams({ view: 'card', limit: '48', q: query });
@@ -290,10 +265,6 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     setProducts((current) => [...new Map([...current, ...matches].map((product) => [product.slug, product])).values()]);
     return matches.map((product) => ({ value: product.slug, label: product.name }));
   };
-
-  useEffect(() => {
-    void fetchData();
-  }, []);
 
   useEffect(() => {
     const selectedSlugs = [...new Set(form.sections
@@ -317,7 +288,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
   }, [form.sections, products]);
 
   useEffect(() => {
-    if (!editorSlug || editorSlug === 'new' || loading) return;
+    if (!editorSlug || editorSlug === 'new' || loading || loadError) return;
     const service = services.find((item) => item.slug === editorSlug);
     if (!service) {
       toast.error('Service not found');
@@ -327,9 +298,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     setEditing(service);
     setForm(toForm(service));
     setSlugEdited(true);
-    setImageFiles({});
-    setImagePreviews({});
-  }, [editorSlug, loading, router, services]);
+  }, [editorSlug, loading, loadError, router, services]);
 
   const filteredServices = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -350,8 +319,6 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     setEditing(null);
     setForm({ ...emptyForm });
     setSlugEdited(false);
-    setImageFiles({});
-    setImagePreviews({});
     router.push('/admin/services/new');
   };
 
@@ -359,8 +326,6 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     setEditing(service);
     setForm(toForm(service));
     setSlugEdited(true);
-    setImageFiles({});
-    setImagePreviews({});
     router.push(`/admin/services/${encodeURIComponent(service.slug)}/edit`);
   };
 
@@ -384,15 +349,6 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  const handleImageChange = (field: 'cardImage' | 'mainImage' | 'mobileImage' | 'socialImage', event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const preview = URL.createObjectURL(file);
-    setImageFiles((previous) => ({ ...previous, [field]: file }));
-    setImagePreviews((previous) => ({ ...previous, [field]: preview }));
-    event.target.value = '';
-  };
-
   const handleSave = async () => {
     if (!form.name.trim()) {
       toast.error('Service name is required');
@@ -404,25 +360,16 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     }
     setSaving(true);
     try {
-      const uploadedImages: Partial<Record<'cardImage' | 'mainImage' | 'mobileImage' | 'socialImage', string>> = {};
-      for (const [field, file] of Object.entries(imageFiles) as ['cardImage' | 'mainImage' | 'mobileImage' | 'socialImage', File][]) {
-        const uploadForm = new FormData();
-        uploadForm.append('file', file);
-        const uploadRes = await fetch('/api/upload', { method: 'POST', body: uploadForm });
-        const uploadData = await uploadRes.json();
-        if (!uploadRes.ok) throw new Error(uploadData.error || 'Image upload failed');
-        uploadedImages[field] = uploadData.url;
-      }
-
       const payload = {
         ...form,
+        revision: editing?.revision,
         name: form.name.trim(),
         slug: form.slug.trim() || slugifyServiceName(form.name),
-        image: uploadedImages.mainImage || form.mainImage || form.image,
-        mainImage: uploadedImages.mainImage || form.mainImage || form.image,
-        mobileImage: uploadedImages.mobileImage || form.mobileImage,
-        cardImage: uploadedImages.cardImage || form.cardImage || form.mainImage || form.image,
-        socialImage: uploadedImages.socialImage || form.socialImage,
+        image: form.mainImage || form.image,
+        mainImage: form.mainImage || form.image,
+        mobileImage: form.mobileImage,
+        cardImage: form.cardImage || form.mainImage || form.image,
+        socialImage: form.socialImage,
         imageAlt: form.imageAlt.trim() || form.name.trim(),
         customSections: form.customSections.filter((section) => section.heading.trim()),
         process: form.process.filter((step) => step.title.trim()),
@@ -434,20 +381,18 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
       const url = isEditing
         ? `/api/services/${encodeURIComponent(editing!.slug)}`
         : '/api/services';
-      const res = await fetch(url, {
-        method: isEditing ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+      await saveWithImages(payload, files, async (body) => {
+        const res = await fetch(url, {
+          method: isEditing ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body,
+        });
+        const result = await res.json();
+        if (!res.ok || !result.success) throw new Error(result.error || 'Failed to save service');
       });
-      const result = await res.json();
-      if (!res.ok || !result.success) {
-        throw new Error(result.error || 'Failed to save service');
-      }
 
       toast.success(isEditing ? 'Service updated' : 'Service created');
-      Object.values(imagePreviews).forEach((preview) => preview && URL.revokeObjectURL(preview));
       router.replace('/dashboard?tab=services');
-      await fetchData();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to save service');
     } finally {
@@ -461,6 +406,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     try {
       const res = await fetch(`/api/services/${encodeURIComponent(deleteTarget.slug)}`, {
         method: 'DELETE',
+        headers: { 'X-Service-Revision': deleteTarget.revision || '' },
       });
       const result = await res.json();
       if (!res.ok || !result.success) {
@@ -468,13 +414,17 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
       }
       toast.success('Service deleted');
       setDeleteTarget(null);
-      await fetchData();
+      setServices(current => current.filter(item => item.slug !== deleteTarget.slug));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to delete service');
     } finally {
       setDeleting(false);
     }
   };
+
+  if (loadError) {
+    return <Button variant="outline" onClick={() => window.location.reload()}>Could not load services. Retry</Button>;
+  }
 
   const isBuiltIn = (service: ServiceItem) => defaultServices.some((item) => item.slug === service.slug);
 
@@ -483,18 +433,18 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
     slug: form.slug || slugifyServiceName(form.name || 'service'),
     shortDescription: form.shortDescription,
     description: form.description,
-    image: imagePreviews.mainImage || form.mainImage || form.image,
+    image: form.mainImage || form.image,
     imageAlt: form.imageAlt,
-    cardImage: imagePreviews.cardImage || form.cardImage,
-    mainImage: imagePreviews.mainImage || form.mainImage || form.image,
-    mobileImage: imagePreviews.mobileImage || form.mobileImage,
+    cardImage: form.cardImage,
+    mainImage: form.mainImage || form.image,
+    mobileImage: form.mobileImage,
     mainHeading: form.mainHeading,
     whatsappMessage: form.whatsappMessage,
     status: form.status,
     menuOrder: form.menuOrder,
     seoTitle: form.seoTitle,
     metaDescription: form.metaDescription,
-    socialImage: imagePreviews.socialImage || form.socialImage,
+    socialImage: form.socialImage,
     highlights: form.whatsIncluded,
     process: form.process,
     idealFor: form.targetSpaces,
@@ -616,7 +566,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
       ) : (
         <section className="mx-auto max-w-5xl space-y-6">
           <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-start">
-            <Button type="button" variant="outline" onClick={() => router.replace('/dashboard?tab=services')}>
+            <Button type="button" variant="outline" disabled={saving} onClick={() => router.replace('/dashboard?tab=services')}>
               <ArrowLeft className="mr-2 h-4 w-4" /> Back to services
             </Button>
             <div>
@@ -629,11 +579,11 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
             </div>
           </div>
 
-          {editorSlug !== 'new' && !editing ? (
+          {loading || (editorSlug !== 'new' && !editing) ? (
             <div className="flex justify-center py-8"><Loading sizeFactor={0.4} label="Loading service" /></div>
           ) : (
-            <>
-            <div className="space-y-6 py-2">
+            <ServiceFiles.Provider value={files}>
+            <fieldset disabled={saving} inert={saving} className="min-w-0 space-y-6 py-2">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="service-name">Service name *</Label>
@@ -646,7 +596,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
                       ...prev,
                       name,
                       slug: slugEdited ? prev.slug : slugifyServiceName(name),
-                      sections: prev.sections.map((section) => section.id.startsWith('default-')
+                      sections: prev.sections.map((section) => section.id.startsWith('default-') && section.heading === `${prev.name} ${defaultSectionHeadings[section.type]}`.trim()
                         ? { ...section, heading: `${name} ${defaultSectionHeadings[section.type]}`.trim() }
                         : section),
                     }));
@@ -707,9 +657,9 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <ServiceImageField id="service-card-image" label="Card photo" guidance="4:3 landscape; 1600 x 1200 px recommended. Cropped to fill service cards." value={form.cardImage} preview={imagePreviews.cardImage} previewAspectClass="aspect-[4/3]" onChange={(value) => setField('cardImage', value)} onFile={(event) => handleImageChange('cardImage', event)} />
-              <ServiceImageField id="service-main-image" label="Desktop hero background photo" guidance="16:7 landscape; 1920 x 840 px recommended. The full-bleed hero crops to the screen, so keep the subject centered." value={form.mainImage || form.image} preview={imagePreviews.mainImage} onChange={(value) => { setField('mainImage', value); setField('image', value); }} onFile={(event) => handleImageChange('mainImage', event)} />
-              <ServiceImageField id="service-mobile-image" label="Mobile hero background photo (optional)" guidance="3:4 portrait; 900 x 1200 px recommended. Used on small screens and cropped to fill." value={form.mobileImage} preview={imagePreviews.mobileImage} previewAspectClass="aspect-[3/4] max-w-56" onChange={(value) => setField('mobileImage', value)} onFile={(event) => handleImageChange('mobileImage', event)} />
+              <ServiceImageField id="service-card-image" label="Card photo" guidance="4:3 landscape; 1600 x 1200 px recommended. Cropped to fill service cards." value={form.cardImage} previewAspectClass="aspect-[4/3]" onChange={(value) => setField('cardImage', value)} />
+              <ServiceImageField id="service-main-image" label="Desktop hero background photo" guidance="16:7 landscape; 1920 x 840 px recommended. The full-bleed hero crops to the screen, so keep the subject centered." value={form.mainImage || form.image} onChange={(value) => { setField('mainImage', value); setField('image', value); }} />
+              <ServiceImageField id="service-mobile-image" label="Mobile hero background photo (optional)" guidance="3:4 portrait; 900 x 1200 px recommended. Used on small screens and cropped to fill." value={form.mobileImage} previewAspectClass="aspect-[3/4] max-w-56" onChange={(value) => setField('mobileImage', value)} />
               <div className="space-y-2">
                 <Label htmlFor="service-image-alt">Main photo alt text</Label>
                 <Input id="service-image-alt" value={form.imageAlt} onChange={(event) => setField('imageAlt', event.target.value)} placeholder="Describe the main photo" />
@@ -717,7 +667,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
               <p className="text-sm text-muted-foreground">
                 The hero uses full-bleed cover cropping: minimum height 38rem on phones and 41.25rem on larger screens. Use a portrait mobile image if the desktop photo crops poorly on phones.
               </p>
-              <ServiceImageField id="service-social-image" label="Social share image (optional)" guidance="3:2 landscape; 1200 x 800 px recommended to match the social image metadata." value={form.socialImage} preview={imagePreviews.socialImage} previewAspectClass="aspect-[3/2]" onChange={(value) => setField('socialImage', value)} onFile={(event) => handleImageChange('socialImage', event)} />
+              <ServiceImageField id="service-social-image" label="Social share image (optional)" guidance="3:2 landscape; 1200 x 800 px recommended to match the social image metadata." value={form.socialImage} previewAspectClass="aspect-[3/2]" onChange={(value) => setField('socialImage', value)} />
             </div>
 
             <div className="space-y-4 rounded-lg border p-4">
@@ -749,6 +699,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
                 }));
               }}
               sharedStandards={sharedSettings.standards}
+              sharedIcons={sharedSettings.icons}
               sharedWhy={sharedSettings.whyChooseUs}
               standardsOverride={form.standardsOverride}
               onStandardsOverrideChange={(value) => setField('standardsOverride', value)}
@@ -768,12 +719,12 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
                 image: project.images?.[0],
               }))}
               products={products}
-              otherServices={services.filter((service) => service.slug !== livePreviewService.slug && service.slug !== editing?.slug)}
+              otherServices={services.filter((service) => service.status === 'published' && service.slug !== livePreviewService.slug && service.slug !== editing?.slug)}
             />
-            </div>
+            </fieldset>
 
               <div className="flex justify-end gap-2 border-t pt-4">
-                <Button type="button" variant="outline" onClick={() => router.replace('/dashboard?tab=services')}>
+                <Button type="button" variant="outline" disabled={saving} onClick={() => router.replace('/dashboard?tab=services')}>
                   Cancel
                 </Button>
                 <Button
@@ -785,7 +736,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
                   {saving ? <><Loading inline sizeFactor={0.13} tone="inherit" decorative /> Saving…</> : editing ? 'Save changes' : 'Create service'}
                 </Button>
               </div>
-            </>
+            </ServiceFiles.Provider>
           )}
         </section>
       )}
@@ -796,7 +747,7 @@ export default function ServicesManagement({ editorSlug }: { editorSlug?: string
             <DialogTitle>Delete service?</DialogTitle>
             <DialogDescription>
               {deleteTarget && isBuiltIn(deleteTarget)
-                ? `“${deleteTarget.name}” is a built-in service. Deleting its saved copy restores the original default version.`
+                ? `“${deleteTarget.name}” is a built-in service. Deleting it removes it from the dashboard, storefront and navigation.`
                 : deleteTarget
                   ? `“${deleteTarget.name}” will be removed from the Services page and navigation.`
                   : ''}

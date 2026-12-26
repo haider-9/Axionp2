@@ -25,7 +25,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCart } from '@/contexts/CartContext';
 import { getImageUrl } from '@/lib/utils';
 import { PROJECT_APPLICATIONS, projectApplicationPath } from '@/lib/projectApplications';
-import { services as defaultServices, type ServiceItem } from '@/lib/services';
+import type { ServiceItem } from '@/lib/services';
 import { useRouter } from 'next/navigation';
 import {
   Dialog,
@@ -69,7 +69,7 @@ const Header = () => {
   const [cartOpen, setCartOpen] = useState(false);
   const [desktopProfileOpen, setDesktopProfileOpen] = useState(false);
   const [categories, setCategories] = useState<{ _id: string; name: string; slug: string; subcategories?: string[] }[]>([]);
-  const [allServices, setAllServices] = useState<ServiceItem[]>(defaultServices);
+  const [allServices, setAllServices] = useState<ServiceItem[]>([]);
   const { sales } = useActiveSales();
   const hasActiveSale = sales.length > 0;
 
@@ -79,12 +79,12 @@ const Header = () => {
       try {
         const [categoryResponse, serviceResponse] = await Promise.all([
           fetch('/api/categories'),
-          fetch('/api/services'),
+          fetch('/api/services?view=cards'),
         ]);
         const categoryData = await categoryResponse.json();
         const serviceData = await serviceResponse.json();
         if (categoryData.success) setCategories(categoryData.data || []);
-        if (serviceData.success && Array.isArray(serviceData.data) && serviceData.data.length > 0) {
+        if (serviceData.success && Array.isArray(serviceData.data)) {
           setAllServices(serviceData.data);
         }
       } catch (error) {

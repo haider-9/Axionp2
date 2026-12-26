@@ -1,8 +1,7 @@
-import { isFullAdmin, isStaff } from '@/lib/roles';
+import { isStaff } from '@/lib/roles';
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
-import { getDashboardData } from '@/lib/actions/dashboard';
 import DashboardClient from '@/components/dashboard/DashboardClient';
 import Loading from '@/loading';
 
@@ -17,9 +16,7 @@ async function DashboardContent() {
   const { user } = session;
   if (!isStaff(user.role)) redirect('/');
 
-  const dashboardData = isFullAdmin(user.role) ? await getDashboardData() : null;
-
-  return <DashboardClient user={user} initialDashboardData={dashboardData} />;
+  return <DashboardClient user={user} />;
 }
 
 export default function DashboardRoute() {

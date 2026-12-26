@@ -1,6 +1,5 @@
 import { invalidateProfileOrders } from '@/hooks/useProfileOrders';
 import { toast } from 'sonner';
-import { refreshDashboardData } from './actions/dashboard';
 
 export interface PaginationInfo {
   totalItems: number;
@@ -359,7 +358,6 @@ class ApiClient {
         const data = await res.json();
         if (!res.ok) throw new Error(data?.error || 'Update failed');
         invalidateProfileOrders();
-        refreshDashboardData()
         return data;
       });
       

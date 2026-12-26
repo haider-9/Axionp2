@@ -22,7 +22,7 @@ const Layout = ({ children }: LayoutProps) => {
     isAdminWorkspace;
 
   return (
-    <div className={`site-shell relative flex min-h-dvh w-full flex-col ${hidePadding ? '' : 'lg:px-12'}`}>
+    <div className={`site-shell relative flex min-h-dvh w-full flex-col`}>
       {!isAdminWorkspace && (
         <a
           href="#main-content"

@@ -1,19 +1,11 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-
 import { Package, Truck, CheckCircle, XCircle, Search, Filter, MoreHorizontal } from 'lucide-react';
 import {
   DropdownMenu,
@@ -37,83 +29,45 @@ export default function OrdersManagement() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [totalPages, setTotalPages] = useState(0);
+  const [revision, setRevision] = useState(0);
+  const [error, setError] = useState(false);
+  const [query, setQuery] = useState('');
+  const workloadRevision = useRef(-1);
   const [workload, setWorkload] = useState<OrderWorkload | null>(null);
 
-  const fetchOrders = useCallback(async () => {
-    try {
-      // setLoading(true);
-
-      const result = await orderService.fetchOrders({
-        includeWorkload: true,
-        retries: 3,
-        timeout: 12000,
-      });
-
-      if (result.success) {
-        // Filter out orders with missing user data if needed
-        const validOrders = result.data.filter((order: OrderData) => {
-          if (!order.user && order.user !== null) {
-            console.warn('Order found with invalid user reference:', order._id);
-            return false;
-          }
-          return true;
-        });
-
-        setOrders(validOrders);
-
-        setWorkload(result.workload ?? null);
-      } else {
-        console.error('Failed to fetch orders:', result.error);
-        setOrders([]);
-        setWorkload(null);
-      }
-    } catch (error) {
-      console.error('Error fetching orders:', error);
-      setOrders([]);
-      setWorkload(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
   useEffect(() => {
-    fetchOrders();
-  }, [fetchOrders]);
+    if (searchQuery === query) return;
+    const timer = setTimeout(() => {
+      setQuery(searchQuery);
+      setCurrentPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [query, searchQuery]);
 
-  const filteredOrders = orders.filter((order: OrderData) => {
-    const matchesSearch =
-      order.orderId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (order.user?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false) ||
-      (order.user?.email?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false);
-
-    let matchesStatus = true;
-    if (statusFilter !== 'all') {
-      if (statusFilter === 'ordered')
-        matchesStatus =
-          !order.isConfirmed && !order.isShipped && !order.isDelivered && !order.isCancelled;
-      else if (statusFilter === 'confirmed')
-        matchesStatus =
-          !!order.isConfirmed && !order.isShipped && !order.isDelivered && !order.isCancelled;
-      else if (statusFilter === 'shipped')
-        matchesStatus = !!order.isShipped && !order.isDelivered && !order.isCancelled;
-      else if (statusFilter === 'delivered')
-        matchesStatus = order.isDelivered && !order.isCancelled;
-      else if (statusFilter === 'cancelled') matchesStatus = order.isCancelled;
-    }
-
-    return matchesSearch && matchesStatus;
-  });
-
-  // Pagination logic
-  const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const paginatedOrders = filteredOrders.slice(startIndex, endIndex);
-
-  // Reset to first page when filters change
   useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, statusFilter]);
+    const controller = new AbortController();
+    const params = new URLSearchParams({ page: String(currentPage), status: statusFilter, q: query });
+    if (workloadRevision.current !== revision) params.set('workload', 'true');
+    setLoading(true);
+    setError(false);
+    fetch(`/api/dashboard/orders?${params}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Orders unavailable');
+        const result = await response.json();
+        if (controller.signal.aborted) return;
+        if (result.workload) {
+          setWorkload(result.workload);
+          workloadRevision.current = revision;
+        }
+        setTotalPages(result.pages);
+        setCurrentPage(Math.min(currentPage, Math.max(1, result.pages)));
+        setOrders(result.data);
+      })
+      .catch(() => { if (!controller.signal.aborted) setError(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [currentPage, query, statusFilter, revision]);
 
   const getOrderStatus = (order: OrderData) => {
     if (order.isCancelled) return 'cancelled';
@@ -176,7 +130,7 @@ export default function OrdersManagement() {
       }
       // Invalidate cache and refresh orders list
       orderService.clearCache();
-      await fetchOrders();
+      setRevision((current) => current + 1);
     } catch (error) {
       console.error('Error updating order status:', error);
     }
@@ -230,24 +184,26 @@ export default function OrdersManagement() {
                   className="pl-10"
                 />
               </div>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full lg:w-48">
-                  <SelectValue placeholder="Filter by status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="ordered">Ordered</SelectItem>
-                  <SelectItem value="confirmed">Confirmed</SelectItem>
-                  <SelectItem value="shipped">Shipped</SelectItem>
-                  <SelectItem value="delivered">Delivered</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
+              <select
+                aria-label="Filter by status"
+                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-ring lg:w-48"
+                value={statusFilter}
+                onChange={(event) => { setStatusFilter(event.target.value); setCurrentPage(1); }}
+              >
+                <option value="all">All Status</option>
+                <option value="ordered">Ordered</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="shipped">Shipped</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
             </div>
           </div>
 
           {loading ? (
             <Loading sizeFactor={0.4} label="Loading orders" />
+          ) : error ? (
+            <Button variant="outline" onClick={() => setRevision((current) => current + 1)}>Could not load orders. Retry</Button>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full hidden md:table">
@@ -262,7 +218,7 @@ export default function OrdersManagement() {
                   </tr>
                 </thead>
                 <tbody>
-                  {paginatedOrders.length === 0 ? (
+                  {orders.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-12 text-center text-gray-500">
                         <Package className="w-12 h-12 mx-auto mb-4 text-gray-300" />
@@ -271,7 +227,7 @@ export default function OrdersManagement() {
                       </td>
                     </tr>
                   ) : (
-                    paginatedOrders.map((order) => (
+                    orders.map((order) => (
                       <tr
                         key={order._id}
                         className="border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
@@ -283,10 +239,10 @@ export default function OrdersManagement() {
                         <td className="py-4 px-4">
                           <div>
                             <p className="font-medium text-gray-900">
-                              {order.user?.name || 'Unknown User'}
+                              {order.user?.name || order.shippingAddress?.fullName || 'Guest'}
                             </p>
                             <p className="text-sm text-gray-500">
-                              {order.user?.email || 'No email'}
+                              {order.user?.email || order.customerEmail || 'No email'}
                             </p>
                           </div>
                         </td>
@@ -357,14 +313,14 @@ export default function OrdersManagement() {
               </table>
               {/* Mobile Cards */}
               <div className="md:hidden space-y-4">
-                {paginatedOrders.length === 0 ? (
+                {orders.length === 0 ? (
                   <div className="py-12 text-center text-gray-500">
                     <Package className="w-12 h-12 mx-auto mb-4 text-gray-300" />
                     <p className="text-lg font-medium">No orders found</p>
                     <p className="text-sm">Orders will appear here when customers place them</p>
                   </div>
                 ) : (
-                  paginatedOrders.map((order) => (
+                  orders.map((order) => (
                     <Card key={order._id} className="overflow-hidden">
                       <CardContent>
                         <div className="flex items-start justify-between mb-2">
@@ -374,7 +330,7 @@ export default function OrdersManagement() {
                               {order.orderId || 'N/A'}
                             </p>
                             <p className="text-sm text-gray-600">
-                              {order.user?.name || 'Unknown User'}
+                              {order.user?.name || order.shippingAddress?.fullName || 'Guest'}
                             </p>
                           </div>
                           <Badge className={`${getStatusColor(order)} flex items-center gap-1`}>
@@ -445,7 +401,7 @@ export default function OrdersManagement() {
           )}
 
           {/* Pagination Controls */}
-          {filteredOrders.length > 0 && (
+          {!error && totalPages > 1 && (
             <div className="mt-6 flex flex-col sm:flex-row items-center justify-end gap-4 border-t border-gray-200 pt-4">
               <Pagination
                 currentPage={currentPage}

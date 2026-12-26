@@ -28,6 +28,9 @@ export type RelatedServiceProduct = {
 };
 
 type ServiceDoc = {
+  _id?: unknown;
+  updatedAt?: Date | string;
+  deletedAt?: Date | string | null;
   slug?: string;
   name?: string;
   shortDescription?: string;
@@ -61,13 +64,16 @@ type ServiceDoc = {
   relatedProjects?: string[];
 };
 
-const readServiceDocuments = unstable_cache(async (): Promise<ServiceDoc[]> => {
+async function readServiceDocuments(): Promise<ServiceDoc[]> {
   await dbConnect();
   const docs = await ServiceModel.find({})
     .sort({ menuOrder: 1, order: 1, createdAt: 1 })
     .lean<ServiceDoc[]>();
   return JSON.parse(JSON.stringify(docs)) as ServiceDoc[];
-}, ['cms-service-documents'], { revalidate: 60, tags: ['cms-services'] });
+}
+const cachedServiceDocuments = unstable_cache(readServiceDocuments, ['cms-service-documents-v2'], {
+  revalidate: 60, tags: ['cms-services'],
+});
 
 const readRelatedProjects = unstable_cache(async (slugs: string[]): Promise<RelatedServiceProject[]> => {
   await dbConnect();
@@ -137,6 +143,7 @@ export function normalizeService(doc: ServiceDoc): ServiceItem {
     : highlights;
 
   return {
+    revision: serviceRevision(doc),
     slug: String(doc.slug || ''),
     name: String(doc.name || ''),
     shortDescription: String(doc.shortDescription || ''),
@@ -148,13 +155,13 @@ export function normalizeService(doc: ServiceDoc): ServiceItem {
     mobileImage: String(doc.mobileImage || ''),
     mainHeading: String(doc.mainHeading || doc.name || ''),
     whatsappMessage: String(doc.whatsappMessage || ''),
-    status: doc.status === 'draft' ? 'draft' : 'published',
+    status: doc.status === 'published' ? 'published' : 'draft',
     menuOrder: Number(doc.menuOrder ?? doc.order ?? 0),
     seoTitle: String(doc.seoTitle || ''),
     metaDescription: String(doc.metaDescription || ''),
     socialImage: String(doc.socialImage || ''),
     oldSlugs: cleanList(doc.oldSlugs),
-    sections: Array.isArray(doc.sections) ? doc.sections : [],
+    sections: doc.sections?.length ? doc.sections : undefined,
     standardsOverride: Array.isArray(doc.standardsOverride) ? doc.standardsOverride : undefined,
     whyChooseUsOverride: Array.isArray(doc.whyChooseUsOverride) ? doc.whyChooseUsOverride : undefined,
     ctaLabel: String(doc.ctaLabel || 'Request a quote'),
@@ -191,43 +198,56 @@ export function normalizeService(doc: ServiceDoc): ServiceItem {
   };
 }
 
-/**
- * Returns CMS-managed services from MongoDB, falling back to the bundled
- * defaults when the database is unavailable or no services have been created.
- */
-export async function getAllServices(): Promise<ServiceItem[]> {
-  try {
-    const docs = await readServiceDocuments();
-    const savedServices = docs.map(normalizeService).filter((service) => service.slug && service.name);
-    const savedSlugs = new Set(savedServices.map((service) => service.slug));
-    const renamedDefaultSlugs = new Set(savedServices.flatMap((service) => service.oldSlugs || []));
-    const normalizedDefaults = defaultServices.map((service, index) => {
-      const normalized = normalizeService(service);
-      return { ...normalized, menuOrder: (index + 1) * 10 };
-    });
-    const merged = [
-      ...savedServices,
-      ...normalizedDefaults.filter((service) => !savedSlugs.has(service.slug) && !renamedDefaultSlugs.has(service.slug)),
-    ];
-    return merged.sort((left, right) => (left.menuOrder ?? 0) - (right.menuOrder ?? 0));
-  } catch (error) {
-    console.error('[services] Falling back to default services:', error);
-    return defaultServices;
+export function serviceRevision(doc: ServiceDoc) {
+  if (!doc._id) return 'bundled';
+  return `${doc._id}-${doc.updatedAt ? new Date(doc.updatedAt).getTime() : 0}`;
+}
+
+// Deleted defaults still reserve their original identity, even after a rename.
+export function mergeServices(docs: ServiceDoc[]) {
+  const reserved = new Set(docs.flatMap(doc => [doc.slug, ...(doc.oldSlugs || [])]));
+  const saved = docs.filter(doc => !doc.deletedAt && doc.slug && doc.name).map(normalizeService);
+  const defaults = defaultServices.filter(service => !reserved.has(service.slug))
+    .map(service => normalizeService({ ...service, status: 'published' }));
+  return [...saved, ...defaults].sort((a, b) => (a.menuOrder ?? 0) - (b.menuOrder ?? 0));
+}
+
+export async function getAllServices(fresh = false): Promise<ServiceItem[]> {
+  const docs = fresh ? await readServiceDocuments() : await cachedServiceDocuments();
+  return mergeServices(docs);
+}
+
+export function publicService(service: ServiceItem): ServiceItem {
+  const result = { ...service };
+  delete result.revision;
+  delete result.oldSlugs;
+  if (service.sections) {
+    const visible = service.sections.filter(section => section.visible);
+    result.sections = visible;
+    // Legacy mirrors must not make hidden content public via metadata or fallbacks.
+    result.description = visible.find(section => section.type === 'description')?.data.text || '';
+    result.faqs = [];
+    result.process = [];
+    result.customSections = [];
+    result.relatedProjects = [];
+    result.highlights = [];
+    result.deliverables = [];
+    result.whatsIncluded = [];
+    result.idealFor = [];
+    result.targetSpaces = [];
+    if (!visible.some(section => section.type === 'standards')) delete result.standardsOverride;
+    if (!visible.some(section => section.type === 'whyChooseUs')) delete result.whyChooseUsOverride;
   }
+  return result;
 }
 
 export async function getPublishedServices(): Promise<ServiceItem[]> {
-  return (await getAllServices()).filter((service) => service.status !== 'draft');
-}
-
-export async function findServiceBySlug(slug: string): Promise<ServiceItem | undefined> {
-  const all = await getAllServices();
-  return all.find((service) => service.slug === slug);
+  return (await getAllServices()).filter(service => service.status === 'published').map(publicService);
 }
 
 export async function findServiceByOldSlug(slug: string): Promise<ServiceItem | undefined> {
   const all = await getAllServices();
-  return all.find((service) => service.oldSlugs?.includes(slug));
+  return all.find(service => service.status === 'published' && service.oldSlugs?.includes(slug));
 }
 
 /** Resolve CMS-linked completed projects in the order selected. */

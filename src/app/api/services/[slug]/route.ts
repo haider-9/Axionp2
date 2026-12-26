@@ -1,131 +1,100 @@
 import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Service from '@/models/Service';
 import { requireAdmin } from '@/lib/adminAuth';
-import { findServiceBySlug, normalizeService } from '@/lib/servicesServer';
+import { getAllServices, getPublishedServices, normalizeService, serviceRevision } from '@/lib/servicesServer';
 import { parseServicePayload, revalidateServiceRoutes } from '@/lib/servicesPayload';
+import { conflict, failure, serviceConflict, writeFailure } from '@/lib/serviceWrites';
 import { defaultServices } from '@/lib/services';
 
 interface RouteContext {
   params: Promise<{ slug: string }>;
 }
 
-export async function GET(_request: Request, { params }: RouteContext) {
-  const includeDrafts = new URL(_request.url).searchParams.get('includeDrafts') === 'true';
+export async function GET(request: Request, { params }: RouteContext) {
+  const includeDrafts = new URL(request.url).searchParams.get('includeDrafts') === 'true';
   if (includeDrafts) {
     const authError = await requireAdmin();
     if (authError) return authError;
   }
   try {
     const { slug } = await params;
-    const service = await findServiceBySlug(decodeURIComponent(slug));
-    if (!service || (!includeDrafts && service.status === 'draft')) {
-      return NextResponse.json({ success: false, error: 'Service not found' }, { status: 404 });
-    }
-    return NextResponse.json({ success: true, data: service });
+    const services = includeDrafts ? await getAllServices(true) : await getPublishedServices();
+    const service = services.find(item => item.slug === slug);
+    if (!service) return failure('Service not found', 404);
+    return NextResponse.json({ success: true, data: service }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('Error fetching service:', error);
-    return NextResponse.json({ success: false, error: 'Failed to fetch service' }, { status: 500 });
+    return failure('Failed to fetch service', 500);
   }
+}
+
+async function currentService(slug: string) {
+  await dbConnect();
+  const existing = await Service.findOne({ slug });
+  if (existing?.deletedAt) return null;
+  if (existing) return { existing, current: existing.toObject() };
+  const original = defaultServices.find(item => item.slug === slug);
+  if (!original || await Service.exists({ oldSlugs: slug })) return null;
+  return { existing: null, current: { ...original, status: 'published' } };
 }
 
 export async function PUT(request: Request, { params }: RouteContext) {
   const authError = await requireAdmin();
   if (authError) return authError;
-
   try {
     const { slug } = await params;
-    const currentSlug = decodeURIComponent(slug);
-    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!body) {
-      return NextResponse.json({ success: false, error: 'Invalid request body' }, { status: 400 });
-    }
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return failure('Invalid request body');
+    const record = await currentService(slug);
+    if (!record) return failure('Service not found', 404);
+    const { existing, current } = record;
+    if (body.revision !== serviceRevision(current)) return conflict();
+    const data = parseServicePayload({ ...current, ...body });
+    if (await serviceConflict(data, current)) return failure('Another service already uses this name or address.', 409);
 
-    await dbConnect();
-    const existing = await Service.findOne({ slug: currentSlug });
-    if (!existing) {
-      // Allow editing bundled defaults: promote the default into the DB on first save.
-      const defaultService = (await findServiceBySlug(currentSlug));
-      if (!defaultService || currentSlug !== defaultService.slug) {
-        return NextResponse.json({ success: false, error: 'Service not found' }, { status: 404 });
-      }
-      const data = parseServicePayload({ ...defaultService, ...body });
-      if (!data.name || !data.slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.slug)) {
-        return NextResponse.json({ success: false, error: 'Service name is required' }, { status: 400 });
-      }
-      const conflict = defaultServices.some((service) =>
-        service.slug !== currentSlug &&
-        (service.slug === data.slug || service.name.toLowerCase() === data.name.toLowerCase()),
-      );
-      const databaseConflict = await Service.findOne({ $or: [{ slug: data.slug }, { name: data.name }] }).lean();
-      if (conflict || databaseConflict) {
-        return NextResponse.json({ success: false, error: 'Another service already uses this name or address' }, { status: 409 });
-      }
-      const oldSlugs = data.slug === currentSlug ? [] : [currentSlug];
-      const created = await Service.create({ ...data, oldSlugs });
-      revalidateServiceRoutes(created.slug);
-      revalidatePath(`/services/${currentSlug}`);
-      return NextResponse.json({ success: true, data: normalizeService(created.toObject()) });
-    }
-
-    const data = parseServicePayload({ ...existing.toObject(), ...body });
-    if (!data.name || !data.slug) {
-      return NextResponse.json({ success: false, error: 'Service name is required' }, { status: 400 });
-    }
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.slug)) {
-      return NextResponse.json(
-        { success: false, error: 'Slug may only contain lowercase letters, numbers, and hyphens' },
-        { status: 400 },
-      );
-    }
-
-    const conflict = await Service.findOne({
-      _id: { $ne: existing._id },
-      $or: [{ slug: data.slug }, { name: data.name }],
-    }).lean();
-    const defaultConflict = defaultServices.some((service) =>
-      service.slug !== currentSlug &&
-      (service.slug === data.slug || service.name.toLowerCase() === data.name.toLowerCase()),
-    );
-    if (conflict || defaultConflict) {
-      return NextResponse.json(
-        { success: false, error: 'Another service already uses this name or slug' },
-        { status: 409 },
-      );
-    }
-
-    const oldSlugs = new Set<string>([
-      ...((existing.oldSlugs || []) as string[]),
-      ...(data.slug !== currentSlug ? [currentSlug] : []),
-    ]);
-    existing.set({ ...data, oldSlugs: [...oldSlugs] });
-    await existing.save();
-    revalidateServiceRoutes(currentSlug);
-    revalidateServiceRoutes(data.slug);
-    return NextResponse.json({ success: true, data: normalizeService(existing.toObject()) });
+    const aliases = new Set<string>(current.oldSlugs || []);
+    aliases.add(slug);
+    aliases.delete(data.slug);
+    const fields = { ...data, oldSlugs: [...aliases] };
+    const saved = existing
+      ? await Service.findOneAndUpdate(
+          { _id: existing._id, updatedAt: existing.updatedAt, deletedAt: null },
+          { $set: fields }, { new: true, runValidators: true },
+        )
+      : await Service.create(fields);
+    if (!saved) return conflict();
+    revalidateServiceRoutes(slug, data.slug);
+    return NextResponse.json({ success: true, data: normalizeService(saved.toObject()) });
   } catch (error) {
-    console.error('Error updating service:', error);
-    return NextResponse.json({ success: false, error: 'Failed to update service' }, { status: 500 });
+    return writeFailure(error);
   }
 }
 
-export async function DELETE(_request: Request, { params }: RouteContext) {
+export async function DELETE(request: Request, { params }: RouteContext) {
   const authError = await requireAdmin();
   if (authError) return authError;
-
   try {
     const { slug } = await params;
-    const currentSlug = decodeURIComponent(slug);
-    await dbConnect();
-    const deleted = await Service.findOneAndDelete({ slug: currentSlug });
-    if (!deleted) {
-      return NextResponse.json({ success: false, error: 'Service not found' }, { status: 404 });
+    const record = await currentService(slug);
+    if (!record) return failure('Service not found', 404);
+    const { existing, current } = record;
+    if (request.headers.get('X-Service-Revision') !== serviceRevision(current)) return conflict();
+
+    // Keep a marker for bundled defaults so the merge cannot publish them again.
+    const original = defaultServices.find(item => item.slug === slug || current.oldSlugs?.includes(item.slug));
+    if (!existing) {
+      await Service.create({ slug, name: current.name, deletedAt: new Date(), status: 'draft' });
+    } else {
+      const filter = { _id: existing._id, updatedAt: existing.updatedAt, deletedAt: null };
+      const deleted = original
+        ? await Service.findOneAndUpdate(filter, { $set: { deletedAt: new Date(), status: 'draft' } })
+        : await Service.findOneAndDelete(filter);
+      if (!deleted) return conflict();
     }
-    revalidateServiceRoutes(currentSlug);
+    revalidateServiceRoutes(slug, ...(current.oldSlugs || []));
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error('Error deleting service:', error);
-    return NextResponse.json({ success: false, error: 'Failed to delete service' }, { status: 500 });
+    return writeFailure(error);
   }
 }

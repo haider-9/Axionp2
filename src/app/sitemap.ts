@@ -40,8 +40,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Fail silently — static routes still served
   }
 
-  // Dynamic service routes — CMS-managed with bundled defaults as fallback
-  const services = await getPublishedServices();
+  const services = await getPublishedServices().catch(error => {
+    console.error('[sitemap] Failed to fetch services:', error);
+    return [];
+  });
   const serviceRoutes: MetadataRoute.Sitemap = services.map((service) => ({
     url: makeUrl(`/services/${service.slug}`),
     changeFrequency: 'monthly',

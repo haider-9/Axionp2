@@ -1,17 +1,8 @@
 import Image from 'next/image';
+import { isServiceLink } from '@/lib/serviceMedia';
 import Link from 'next/link';
-import {
-  BadgeCheck,
-  ArrowUpRight,
-  Check,
-  Clock3,
-  Lightbulb,
-  Ruler,
-  ShieldCheck,
-  Sparkles,
-  UsersRound,
-  Wrench,
-} from 'lucide-react';
+import { ArrowUpRight, Check } from 'lucide-react';
+import StandardIcon from './StandardIcon';
 import { Button } from '@/components/ui/button';
 import type { ServiceItem, ServiceSection, ServiceStandard } from '@/lib/services';
 import type { RelatedServiceProduct, RelatedServiceProject } from '@/lib/servicesServer';
@@ -21,17 +12,6 @@ import ServiceFaqSection from './ServiceFaqSection';
 import ProcessStepsSection from './ProcessStepsSection';
 
 type SharedSettings = Awaited<ReturnType<typeof getServiceSettings>>;
-const iconMap = {
-  BadgeCheck,
-  Check,
-  Clock3,
-  Lightbulb,
-  Ruler,
-  ShieldCheck,
-  Sparkles,
-  UsersRound,
-  Wrench,
-};
 
 function SectionHeading({ section, service }: { section: ServiceSection; service: ServiceItem }) {
   return (
@@ -41,32 +21,8 @@ function SectionHeading({ section, service }: { section: ServiceSection; service
   );
 }
 
-function SharedIcon({ name, settings }: { name: string; settings: SharedSettings }) {
-  const uploaded = settings.icons.find((icon) => icon.name === name)?.svg;
-  if (uploaded) {
-    return (
-      <Image
-        src={`data:image/svg+xml,${encodeURIComponent(uploaded)}`}
-        alt=""
-        width={20}
-        height={20}
-        unoptimized
-        className="mt-0.5 size-5 shrink-0"
-      />
-    );
-  }
-  const Icon = iconMap[name as keyof typeof iconMap] || Check;
-  return <Icon className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />;
-}
-
 function safeHref(value: string) {
-  if (value.startsWith('/') && !value.startsWith('//')) return value;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? value : '';
-  } catch {
-    return '';
-  }
+  return isServiceLink(value) ? value : '';
 }
 
 export default function ServiceSectionsRenderer({
@@ -81,7 +37,7 @@ export default function ServiceSectionsRenderer({
   products: RelatedServiceProduct[];
 }) {
   const sections: ServiceSection[] = (
-    service.sections?.length
+    service.sections
       ? service.sections
       : [
           { id: 'legacy-hero', type: 'hero' as const, heading: 'Hero', visible: true, data: {} },
@@ -179,7 +135,7 @@ export default function ServiceSectionsRenderer({
                   />
                 </picture>
               )}
-              <div className="absolute inset-0 -z-10 bg-brand-ink/65" aria-hidden="true" />
+              <div className="absolute inset-0 -z-10 bg-black/55" aria-hidden="true" />
               <div className="catalog-container relative w-full py-14 sm:py-16">
                 <p className="mb-6 text-sm font-semibold uppercase text-white/90 sm:text-base">
                   {service.name}
@@ -200,7 +156,7 @@ export default function ServiceSectionsRenderer({
                       {data.buttonText || service.ctaLabel}
                     </Link>
                   </Button>
-                  {data.secondaryButtonText && data.secondaryButtonHref && (
+                  {data.secondaryButtonText && data.secondaryButtonHref && safeHref(data.secondaryButtonHref) && (
                     <Button
                       asChild
                       variant="outline"
@@ -230,21 +186,24 @@ export default function ServiceSectionsRenderer({
         }
         if (section.type === 'standards') {
           return (
-            <section key={section.id} className="border-y bg-slate-50">
-              <div className="catalog-container py-14 sm:py-16">
+            <section key={section.id} className="catalog-container bg-white py-10 sm:py-12">
+               <div className="mb-8">
                 <SectionHeading section={section} service={service} />
-                <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                  {standards.map((item, index) => (
-                    <article
-                      key={`${item.title}-${index}`}
-                      className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
-                    >
-                      <SharedIcon name={item.icon} settings={settings} />
-                      <h3 className="mt-3 font-semibold text-neutral-900">{item.title}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-neutral-600">{item.text}</p>
-                    </article>
-                  ))}
-                </div>
+                
+              </div>
+              <h2 className="sr-only">{section.heading || 'Standards'}</h2>
+              <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 xl:gap-x-12">
+                {standards.map((item, index) => (
+                  <article key={index} className="min-w-0  [overflow-wrap:anywhere]">
+                    <StandardIcon name={item.icon} icons={settings.icons} className="size-11 sm:size-12 xl:size-10" />
+                    <h3 className="mt-5 text-xl font-semibold leading-tight tracking-tight text-slate-900 xl:mt-7 ">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-base leading-relaxed text-slate-600 text-md">
+                      {item.text}
+                    </p>
+                  </article>
+                ))}
               </div>
             </section>
           );
@@ -441,10 +400,10 @@ export default function ServiceSectionsRenderer({
               const override = projectOverrides.get(project.slug);
               return override ? {
                 ...project,
-                title: override.title,
-                overview: override.text,
-                image: override.image,
-                imageAlt: override.imageAlt,
+                title: override.title?.trim() || project.title,
+                overview: override.text?.trim() || project.overview,
+                image: override.image?.trim() || project.image,
+                imageAlt: override.imageAlt?.trim() || project.imageAlt,
               } : project;
             })
             .filter((project) => project.title.trim());

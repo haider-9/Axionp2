@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { SessionProvider } from 'next-auth/react';
 import { Toaster } from 'sonner';
 import { ActiveSalesProvider } from '@/contexts/ActiveSalesContext';
@@ -9,7 +10,9 @@ import { CartProvider } from '@/contexts/CartContext';
 import { WishlistProvider } from '@/contexts/WishlistContext';
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  const dashboard = usePathname() === '/dashboard';
   useEffect(() => {
+    if (dashboard) return;
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     let disposed = false;
     let instance: { destroy: () => void } | undefined;
@@ -40,7 +43,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       motionPreference.removeEventListener('change', sync);
       instance?.destroy();
     };
-  }, []);
+  }, [dashboard]);
 
   return (
     <SessionProvider

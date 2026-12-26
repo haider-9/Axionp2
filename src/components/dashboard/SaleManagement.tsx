@@ -4,7 +4,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import DashboardMetrics from './DashboardMetrics';
 import { useActiveSales, type ActiveSale } from '@/contexts/ActiveSalesContext';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,9 +11,10 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
-import { Search, Tag, Edit, Trash2, Plus, X, CheckSquare, Square } from 'lucide-react';
+import { Search, Tag, Edit, Trash2, Plus, CheckSquare, Square, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Loading from '@/loading';
+import ProductCard from '@/components/ProductCard';
 
 interface Product {
   _id: string;
@@ -22,6 +22,7 @@ interface Product {
   slug: string;
   price: number;
   images: string[];
+  variants?: any[];
   category?: { name: string; slug: string } | null;
 }
 
@@ -46,7 +47,7 @@ export default function SaleManagement() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch('/api/products');
+      const response = await fetch('/api/dashboard/products');
       const result = await response.json();
       if (!response.ok || !result.success || !Array.isArray(result.data)) throw new Error('Products unavailable');
       setAllProducts(result.data);
@@ -210,14 +211,14 @@ export default function SaleManagement() {
 
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="w-[99vw] max-w-[1400px] h-[90vh] flex flex-col p-0 overflow-hidden">
+        <DialogContent className="w-[96vw] max-w-[96vw] sm:max-w-[96vw] h-[92vh] flex flex-col p-0 overflow-hidden">
           <DialogHeader className="px-6 pt-5 pb-4 border-b flex-shrink-0">
             <DialogTitle className="text-xl">{isEditing ? 'Edit Sale' : 'Create New Sale'}</DialogTitle>
           </DialogHeader>
 
           <div className="flex flex-col lg:flex-row flex-1 overflow-hidden">
             {/* Left — form */}
-            <div className="w-full lg:w-64 flex-shrink-0 flex flex-col gap-4 p-5 border-b lg:border-b-0 lg:border-r overflow-y-auto overflow-x-visible">
+            <div className="w-full lg:w-80 flex-shrink-0 flex flex-col gap-4 p-5 border-b lg:border-b-0 lg:border-r overflow-y-auto overflow-x-visible">
               <div className="space-y-1.5">
                 <Label>Sale Name *</Label>
                 <Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. 12.12 Mega Sale" />
@@ -309,34 +310,48 @@ export default function SaleManagement() {
 
               {/* Product grid — fills remaining height */}
               <div className="flex-1 overflow-y-auto border rounded-lg p-2">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                   {filteredProducts.map(p => {
                     const checked = selectedProductIds.includes(p._id);
                     return (
-                      <div key={p._id} onClick={() => toggleProduct(p._id)}
-                        className={`relative border rounded-lg overflow-hidden cursor-pointer transition-all hover:shadow-md ${
-                          checked ? 'ring-2 ring-[var(--color-logo)] bg-brand-tint border-brand-border' : 'bg-white hover:border-gray-300'}`}>
+                      <div
+                        key={p._id}
+                        onClick={() => toggleProduct(p._id)}
+                        className={`relative cursor-pointer rounded-xl transition-all ${
+                          checked ? 'ring-2 ring-[var(--color-logo)] ring-offset-1' : ''
+                        }`}
+                      >
                         {checked && (
-                          <div className="absolute top-1.5 left-1.5 z-10 bg-[var(--color-logo)] text-white rounded-full p-0.5">
-                            <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                          <div className="absolute top-2 left-2 z-20 bg-[var(--color-logo)] text-white rounded-full p-0.5 shadow">
+                            <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
                               <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                             </svg>
                           </div>
                         )}
-                        <div className="h-20 bg-gray-100 relative">
-                          {p.images?.[0]
-                            ? <Image src={p.images[0]} alt={p.name} fill className="object-cover" sizes="150px" />
-                            : <div className="w-full h-full flex items-center justify-center"><Tag className="w-6 h-6 text-gray-300" /></div>}
+                        <div className="pointer-events-none">
+                          <ProductCard
+                            id={p._id}
+                            name={p.name}
+                            price={p.price}
+                            img={p.images?.[0] || '/logo.jpeg'}
+                            href={`/product/${p.slug}`}
+                            variants={p.variants as any}
+                            hideActions
+                            imageSizes="(max-width: 768px) 50vw, (max-width: 1280px) 25vw, 20vw"
+                          />
                         </div>
-                        <div className="p-1.5">
-                          <p className="text-xs font-medium line-clamp-2 leading-tight">{p.name}</p>
-                          <p className="text-xs text-gray-500 mt-0.5">Rs. {p.price}</p>
-                        </div>
+                        <button
+                          type="button"
+                          aria-label={`${checked ? 'Deselect' : 'Select'} ${p.name}`}
+                          aria-pressed={checked}
+                          className="absolute inset-0 z-10 rounded-xl"
+                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleProduct(p._id); }}
+                        />
                       </div>
                     );
                   })}
                   {filteredProducts.length === 0 && (
-                    <p className="col-span-4 text-center py-8 text-sm text-gray-400">No products found</p>
+                    <p className="col-span-full text-center py-8 text-sm text-gray-400">No products found</p>
                   )}
                 </div>
               </div>

@@ -17,6 +17,7 @@ export type Service = {
   metaDescription?: string;
   socialImage?: string;
   oldSlugs?: string[];
+  revision?: string;
   sections?: ServiceSection[];
   standardsOverride?: ServiceStandard[];
   whyChooseUsOverride?: { title: string; text: string }[];
@@ -92,7 +93,7 @@ const serviceCatalog: Service[] = [
     slug: 'mep-design',
     name: 'MEP Design & Material Planning',
     shortDescription:
-      'Get a practical lighting and electrical plan with the right materials specified before work begins — so nothing is guessed on site.',
+      'Get a lighting and electrical plan with the right materials specified before work begins.',
     description:
       'A good installation starts on paper. We plan lighting layouts, electrical points, and material requirements around your drawings and how the space will actually be used. The result is a clear scope: what goes where, which products fit the job, and what to procure — reducing rework, waste, and last-minute surprises during execution.',
     image: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1600&q=75',

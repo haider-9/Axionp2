@@ -27,7 +27,8 @@ import {
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { getSiteUrl } from '@/lib/sitemap';
-import { services as defaultServices, type ServiceItem } from '@/lib/services';
+import type { ServiceItem } from '@/lib/services';
+import LightingStandardsSection from '@/components/services/LightingStandardsSection';
 
 const siteUrl = getSiteUrl();
 const servicesUrl = `${siteUrl}/services`;
@@ -256,7 +257,7 @@ export default function ServicesPage() {
   const whatsappNumber =
     (process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES || '923174411140').replace(/\D/g, '') ||
     '923174411140';
-  const [serviceList, setServiceList] = useState<ServiceItem[]>(defaultServices);
+  const [serviceList, setServiceList] = useState<ServiceItem[]>([]);
   const [showAllServices, setShowAllServices] = useState(false);
   const carouselRef = useRef<HTMLDivElement>(null);
   const [activeSlide, setActiveSlide] = useState(0);
@@ -278,7 +279,9 @@ export default function ServicesPage() {
     let nearest = 0;
     let best = Number.POSITIVE_INFINITY;
     cards.forEach((card, index) => {
-      const distance = Math.abs(card.getBoundingClientRect().left - containerLeft + card.offsetWidth / 2 - center);
+      const distance = Math.abs(
+        card.getBoundingClientRect().left - containerLeft + card.offsetWidth / 2 - center,
+      );
       if (distance < best) {
         best = distance;
         nearest = index;
@@ -289,15 +292,15 @@ export default function ServicesPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/services')
+    fetch('/api/services?view=cards')
       .then((response) => response.json())
       .then((result) => {
-        if (!cancelled && result?.success && Array.isArray(result.data) && result.data.length > 0) {
+        if (!cancelled && result?.success && Array.isArray(result.data)) {
           setServiceList(result.data);
         }
       })
       .catch(() => {
-        // Keep the bundled services as a fallback.
+        if (!cancelled) setServiceList([]);
       });
     return () => {
       cancelled = true;
@@ -437,15 +440,15 @@ export default function ServicesPage() {
         }),
       });
 
-      const data = (await response.json().catch(() => null)) as
-        | { success?: boolean; message?: string; error?: string }
-        | null;
+      const data = (await response.json().catch(() => null)) as {
+        success?: boolean;
+        message?: string;
+        error?: string;
+      } | null;
 
       if (!response.ok || !data?.success) {
         setSubmitStatus('error');
-        setSubmitMessage(
-          data?.error || 'Could not send your quotation request. Please try again.',
-        );
+        setSubmitMessage(data?.error || 'Could not send your quotation request. Please try again.');
         return;
       }
 
@@ -525,7 +528,12 @@ export default function ServicesPage() {
               planning to final handover.
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <Button type="button" size="lg" onClick={openWizard} className="h-11 bg-white px-6 text-slate-900 hover:bg-slate-100">
+              <Button
+                type="button"
+                size="lg"
+                onClick={openWizard}
+                className="h-11 bg-white px-6 text-slate-900 hover:bg-slate-100"
+              >
                 Request a quote
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Button>
@@ -548,7 +556,6 @@ export default function ServicesPage() {
         </div>
       </section>
 
-
       {/* Services grid — asymmetric editorial layout with images inside crisp architectural cards */}
       <section
         id="services"
@@ -568,7 +575,7 @@ export default function ServicesPage() {
         </div>
 
         {/* Mobile: professional swipeable carousel. Desktop: tidy grid. */}
-        <div className="mt-10 md:hidden">
+        <div className="mt-10 md:hidden" hidden={!serviceList.length}>
           <div
             ref={carouselRef}
             onScroll={handleCarouselScroll}
@@ -586,7 +593,12 @@ export default function ServicesPage() {
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
                   <Image
-                    src={service.cardImage || service.mainImage || service.image}
+                    src={
+                      service.cardImage ||
+                      service.mainImage ||
+                      service.image ||
+                      '/404-error-page.jpg'
+                    }
                     alt={service.imageAlt || service.name}
                     fill
                     sizes="82vw"
@@ -642,34 +654,35 @@ export default function ServicesPage() {
           <p className="mt-2 text-center text-xs text-neutral-500">Swipe to explore services</p>
         </div>
 
-        <div className="mx-auto mt-10 hidden max-w-6xl gap-5 md:grid md:grid-cols-2 lg:grid-cols-3">
+        <div className="mx-auto mt-10 hidden max-w-6xl gap-5 md:grid md:grid-cols-2 lg:grid-cols-4">
           {visibleServices.map((service) => (
-            <Link
-              key={service.slug}
-              href={`/services/${service.slug}`}
-              className="group flex h-full flex-col overflow-hidden rounded-lg bg-slate-100 transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
-                <Image
-                  src={service.cardImage || service.mainImage || service.image}
-                  alt={service.imageAlt || service.name}
-                  fill
-                  sizes="(min-width: 1024px) 30vw, 45vw"
-                  className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-[1.02]"
-                />
-              </div>
-              <div className="flex flex-1 flex-col p-4 sm:p-5">
-                <h3 className="text-base font-semibold leading-snug text-neutral-900">
-                  {service.mainHeading || service.name}
-                </h3>
-                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-neutral-600">
-                  {service.shortDescription}
-                </p>
-              </div>
-            </Link>
+            <div key={service.slug} className="flex flex-col gap-3">
+              <Link
+                href={`/services/${service.slug}`}
+                className="group block overflow-hidden rounded-lg transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              >
+                <div className="relative h-93 w-full overflow-hidden bg-slate-100">
+                  <Image
+                    src={
+                      service.cardImage ||
+                      service.mainImage ||
+                      service.image ||
+                      '/404-error-page.jpg'
+                    }
+                    alt={service.imageAlt || service.name}
+                    fill
+                    sizes="(min-width: 1024px) 25vw, 50vw"
+                    className="object-cover object-center transition-transform duration-300 ease-in-out group-hover:scale-[1.02]"
+                  />
+                </div>
+              </Link>
+
+              <h3 className="text-base mt-2 mb-2 font-semibold leading-snug text-neutral-900">
+                {service.mainHeading || service.name}
+              </h3>
+            </div>
           ))}
         </div>
-
         {remainingServices > 0 && (
           <div className="mt-10 hidden justify-center md:flex">
             <button
@@ -706,6 +719,8 @@ export default function ServicesPage() {
         </Marquee>
       </section>
 
+      <LightingStandardsSection />
+
       {/* Why Axion */}
       <section
         id="why-axion"
@@ -738,7 +753,10 @@ export default function ServicesPage() {
 
             <dl className="divide-y divide-brand-soft border-y border-brand-soft lg:mt-2">
               {whyPoints.map((point) => (
-                <div key={point.title} className="grid gap-2 py-6 sm:grid-cols-[210px_1fr] sm:gap-8">
+                <div
+                  key={point.title}
+                  className="grid gap-2 py-6 sm:grid-cols-[210px_1fr] sm:gap-8"
+                >
                   <dt className="text-base font-semibold text-neutral-900">{point.title}</dt>
                   <dd className="text-sm leading-relaxed text-neutral-600 sm:text-base">
                     {point.description}
@@ -758,10 +776,7 @@ export default function ServicesPage() {
       >
         <div className="catalog-container py-16 sm:py-20">
           <div className="mx-auto max-w-2xl text-center">
-            <h2
-              id="quote-heading"
-              className="text-3xl font-semibold tracking-tight sm:text-4xl"
-            >
+            <h2 id="quote-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
               Get a project quotation
             </h2>
             <p className="mt-3 text-base leading-relaxed text-white/80">
@@ -771,24 +786,24 @@ export default function ServicesPage() {
           </div>
           <div className="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
             <div className="flex flex-wrap justify-center gap-3 lg:justify-start">
-                <a
-                  href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                    "Hi Axion, I'd like to ask about your lighting products and services.",
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-11 items-center gap-2 rounded-md border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  <MessageCircle className="h-4 w-4" aria-hidden />
-                  WhatsApp
-                </a>
-                <a
-                  href="tel:+923174411140"
-                  className="inline-flex h-11 items-center gap-2 rounded-md border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  <Phone className="h-4 w-4" aria-hidden />
-                  +92 317 4411140
-                </a>
+              <a
+                href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
+                  "Hi Axion, I'd like to ask about your lighting products and services.",
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 items-center gap-2 rounded-md border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden />
+                WhatsApp
+              </a>
+              <a
+                href="tel:+923174411140"
+                className="inline-flex h-11 items-center gap-2 rounded-md border border-white/25 px-5 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <Phone className="h-4 w-4" aria-hidden />
+                +92 317 4411140
+              </a>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -901,8 +916,6 @@ export default function ServicesPage() {
                       );
                     })}
                   </ol>
-
-
                 </div>
 
                 <div className="mt-8 hidden border-t border-slate-200 pt-5 text-xs text-neutral-500 lg:block">
@@ -936,293 +949,296 @@ export default function ServicesPage() {
 
                 {/* Step body */}
                 <div className="min-h-[340px] flex-1 px-6 py-6 sm:px-8 sm:py-7">
-                {step === 1 && (
-                  <div>
-                    <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
-                      Project type
-                    </h3>
-                    <p className="mt-1.5 text-sm text-neutral-600">
-                      Select the category that best describes your property or site.
-                    </p>
-                    <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-                      {visibleTypes.map((type) => (
-                        <ImageOptionCard
-                          key={type}
-                          label={type}
-                          image={projectTypeImages[type] ?? projectTypeImages.Other}
-                          selected={projectType === type}
-                          onClick={() => {
-                            setProjectType(type);
-                            if (type !== 'Other') setProjectTypeOther('');
-                          }}
-                        />
-                      ))}
-                    </div>
-                    {!showMoreTypes && (
-                      <button
-                        type="button"
-                        onClick={() => setShowMoreTypes(true)}
-                        className="mt-4 text-sm font-medium text-brand underline-offset-4 hover:underline"
-                      >
-                        Show more project types
-                      </button>
-                    )}
-                    {projectType === 'Other' && (
-                      <label className="mt-5 block max-w-md">
-                        <span className="text-sm font-medium text-slate-800">
-                          Specify project type
-                        </span>
-                        <Input
-                          value={projectTypeOther}
-                          onChange={(e) => setProjectTypeOther(e.target.value)}
-                          placeholder="e.g. Sports facility, Exhibition hall"
-                          className="mt-1.5 h-10"
-                        />
-                      </label>
-                    )}
-                  </div>
-                )}
-
-                {step === 2 && (
-                  <div>
-                    <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
-                      Required scope
-                    </h3>
-                    <p className="mt-1.5 text-sm text-neutral-600">
-                      Select all services that apply to your project.
-                    </p>
-                    <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-                      {requirements.map((req) => (
-                        <ImageOptionCard
-                          key={req}
-                          label={req}
-                          image={requirementImages[req] ?? requirementImages.Other}
-                          selected={selectedRequirements.includes(req)}
-                          onClick={() => toggleRequirement(req)}
-                          multi
-                        />
-                      ))}
-                    </div>
-                    {selectedRequirements.includes('Other') && (
-                      <label className="mt-5 block max-w-md">
-                        <span className="text-sm font-medium text-slate-800">
-                          Describe your requirement
-                        </span>
-                        <Input
-                          value={requirementOther}
-                          onChange={(e) => setRequirementOther(e.target.value)}
-                          placeholder="Tell us what you need"
-                          className="mt-1.5 h-10"
-                        />
-                      </label>
-                    )}
-                  </div>
-                )}
-
-                {step === 3 && (
-                  <div>
-                    <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
-                      Current stage
-                    </h3>
-                    <p className="mt-1.5 text-sm text-neutral-600">
-                      Helps our team advise on wiring access, timelines, and site visits.
-                    </p>
-                    <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-                      {stages.map((s) => (
-                        <ImageOptionCard
-                          key={s}
-                          label={s}
-                          image={stageImages[s] ?? stageImages.Other}
-                          selected={stage === s}
-                          onClick={() => {
-                            setStage(s);
-                            if (s !== 'Other') setStageOther('');
-                          }}
-                        />
-                      ))}
-                    </div>
-                    {stage === 'Other' && (
-                      <label className="mt-5 block max-w-md">
-                        <span className="text-sm font-medium text-slate-800">
-                          Specify project stage
-                        </span>
-                        <Input
-                          value={stageOther}
-                          onChange={(e) => setStageOther(e.target.value)}
-                          placeholder="Describe the current stage"
-                          className="mt-1.5 h-10"
-                        />
-                      </label>
-                    )}
-                  </div>
-                )}
-
-                {step === 4 && (
-                  <div>
-                    <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
-                      Contact & location
-                    </h3>
-                    <p className="mt-1.5 text-sm text-neutral-600">
-                      We will use these details to prepare and follow up on your quotation.
-                    </p>
-                    <div className="mt-6 grid max-w-2xl gap-5 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="quote-phone"
-                          className="block text-sm font-medium text-slate-800"
-                        >
-                          Phone or WhatsApp number <span className="text-red-600">*</span>
-                        </label>
-                        <Input
-                          id="quote-phone"
-                          value={phone}
-                          onChange={(e) => {
-                            setPhone(e.target.value);
-                            if (error) setError('');
-                          }}
-                          placeholder="0300 1234567"
-                          inputMode="tel"
-                          autoComplete="tel"
-                          aria-invalid={!!error}
-                          className="mt-1.5 h-10"
-                        />
-                        {error && (
-                          <p className="mt-1.5 text-xs font-medium text-red-600" role="alert">
-                            {error}
-                          </p>
-                        )}
+                  {step === 1 && (
+                    <div>
+                      <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+                        Project type
+                      </h3>
+                      <p className="mt-1.5 text-sm text-neutral-600">
+                        Select the category that best describes your property or site.
+                      </p>
+                      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                        {visibleTypes.map((type) => (
+                          <ImageOptionCard
+                            key={type}
+                            label={type}
+                            image={projectTypeImages[type] ?? projectTypeImages.Other}
+                            selected={projectType === type}
+                            onClick={() => {
+                              setProjectType(type);
+                              if (type !== 'Other') setProjectTypeOther('');
+                            }}
+                          />
+                        ))}
                       </div>
-
-                      <div>
-                        <label
-                          htmlFor="quote-city"
-                          className="block text-sm font-medium text-slate-800"
+                      {!showMoreTypes && (
+                        <button
+                          type="button"
+                          onClick={() => setShowMoreTypes(true)}
+                          className="mt-4 text-sm font-medium text-brand underline-offset-4 hover:underline"
                         >
-                          City <span className="font-normal text-neutral-500">(optional)</span>
+                          Show more project types
+                        </button>
+                      )}
+                      {projectType === 'Other' && (
+                        <label className="mt-5 block max-w-md">
+                          <span className="text-sm font-medium text-slate-800">
+                            Specify project type
+                          </span>
+                          <Input
+                            value={projectTypeOther}
+                            onChange={(e) => setProjectTypeOther(e.target.value)}
+                            placeholder="e.g. Sports facility, Exhibition hall"
+                            className="mt-1.5 h-10"
+                          />
                         </label>
-                        <Select
-                          value={city}
-                          onValueChange={(value) => {
-                            setCity(value);
-                            if (value !== 'Other') setCityOther('');
-                          }}
-                        >
-                          <SelectTrigger id="quote-city" className="mt-1.5 h-10 w-full">
-                            <SelectValue placeholder="Select a city" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {cities.map((c) => (
-                              <SelectItem key={c} value={c}>
-                                {c}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                      )}
+                    </div>
+                  )}
 
-                      {city === 'Other' && (
-                        <div className="sm:col-span-2">
+                  {step === 2 && (
+                    <div>
+                      <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+                        Required scope
+                      </h3>
+                      <p className="mt-1.5 text-sm text-neutral-600">
+                        Select all services that apply to your project.
+                      </p>
+                      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                        {requirements.map((req) => (
+                          <ImageOptionCard
+                            key={req}
+                            label={req}
+                            image={requirementImages[req] ?? requirementImages.Other}
+                            selected={selectedRequirements.includes(req)}
+                            onClick={() => toggleRequirement(req)}
+                            multi
+                          />
+                        ))}
+                      </div>
+                      {selectedRequirements.includes('Other') && (
+                        <label className="mt-5 block max-w-md">
+                          <span className="text-sm font-medium text-slate-800">
+                            Describe your requirement
+                          </span>
+                          <Input
+                            value={requirementOther}
+                            onChange={(e) => setRequirementOther(e.target.value)}
+                            placeholder="Tell us what you need"
+                            className="mt-1.5 h-10"
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
+
+                  {step === 3 && (
+                    <div>
+                      <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+                        Current stage
+                      </h3>
+                      <p className="mt-1.5 text-sm text-neutral-600">
+                        Helps our team advise on wiring access, timelines, and site visits.
+                      </p>
+                      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                        {stages.map((s) => (
+                          <ImageOptionCard
+                            key={s}
+                            label={s}
+                            image={stageImages[s] ?? stageImages.Other}
+                            selected={stage === s}
+                            onClick={() => {
+                              setStage(s);
+                              if (s !== 'Other') setStageOther('');
+                            }}
+                          />
+                        ))}
+                      </div>
+                      {stage === 'Other' && (
+                        <label className="mt-5 block max-w-md">
+                          <span className="text-sm font-medium text-slate-800">
+                            Specify project stage
+                          </span>
+                          <Input
+                            value={stageOther}
+                            onChange={(e) => setStageOther(e.target.value)}
+                            placeholder="Describe the current stage"
+                            className="mt-1.5 h-10"
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
+
+                  {step === 4 && (
+                    <div>
+                      <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+                        Contact & location
+                      </h3>
+                      <p className="mt-1.5 text-sm text-neutral-600">
+                        We will use these details to prepare and follow up on your quotation.
+                      </p>
+                      <div className="mt-6 grid max-w-2xl gap-5 sm:grid-cols-2">
+                        <div>
                           <label
-                            htmlFor="quote-city-other"
+                            htmlFor="quote-phone"
                             className="block text-sm font-medium text-slate-800"
                           >
-                            Enter your city <span className="text-red-600">*</span>
+                            Phone or WhatsApp number <span className="text-red-600">*</span>
                           </label>
                           <Input
-                            id="quote-city-other"
-                            value={cityOther}
-                            onChange={(e) => setCityOther(e.target.value)}
-                            placeholder="e.g. Gujranwala"
-                            className="mt-1.5 h-10 max-w-sm"
+                            id="quote-phone"
+                            value={phone}
+                            onChange={(e) => {
+                              setPhone(e.target.value);
+                              if (error) setError('');
+                            }}
+                            placeholder="0300 1234567"
+                            inputMode="tel"
+                            autoComplete="tel"
+                            aria-invalid={!!error}
+                            className="mt-1.5 h-10"
                           />
+                          {error && (
+                            <p className="mt-1.5 text-xs font-medium text-red-600" role="alert">
+                              {error}
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="quote-city"
+                            className="block text-sm font-medium text-slate-800"
+                          >
+                            City <span className="font-normal text-neutral-500">(optional)</span>
+                          </label>
+                          <Select
+                            value={city}
+                            onValueChange={(value) => {
+                              setCity(value);
+                              if (value !== 'Other') setCityOther('');
+                            }}
+                          >
+                            <SelectTrigger id="quote-city" className="mt-1.5 h-10 w-full">
+                              <SelectValue placeholder="Select a city" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {cities.map((c) => (
+                                <SelectItem key={c} value={c}>
+                                  {c}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        {city === 'Other' && (
+                          <div className="sm:col-span-2">
+                            <label
+                              htmlFor="quote-city-other"
+                              className="block text-sm font-medium text-slate-800"
+                            >
+                              Enter your city <span className="text-red-600">*</span>
+                            </label>
+                            <Input
+                              id="quote-city-other"
+                              value={cityOther}
+                              onChange={(e) => setCityOther(e.target.value)}
+                              placeholder="e.g. Gujranwala"
+                              className="mt-1.5 h-10 max-w-sm"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {step === 5 && (
+                    <div>
+                      <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
+                        {submitStatus === 'success'
+                          ? 'Quotation request sent'
+                          : 'Review quotation request'}
+                      </h3>
+                      <p className="mt-1.5 text-sm text-neutral-600">
+                        {submitStatus === 'success'
+                          ? submitMessage
+                          : 'Confirm your details below, then send your request to our sales team.'}
+                      </p>
+
+                      {submitStatus === 'success' && (
+                        <div
+                          role="status"
+                          className="mt-5 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+                        >
+                          <CheckCircle2
+                            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+                            aria-hidden
+                          />
+                          <span>
+                            We’ve emailed your request to our team. We’ll follow up on{' '}
+                            <span className="font-semibold">{phone.trim()}</span>.
+                          </span>
                         </div>
                       )}
-                    </div>
-                  </div>
-                )}
 
-                {step === 5 && (
-                  <div>
-                    <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
-                      {submitStatus === 'success'
-                        ? 'Quotation request sent'
-                        : 'Review quotation request'}
-                    </h3>
-                    <p className="mt-1.5 text-sm text-neutral-600">
-                      {submitStatus === 'success'
-                        ? submitMessage
-                        : 'Confirm your details below, then send your request to our sales team.'}
-                    </p>
-
-                    {submitStatus === 'success' && (
-                      <div
-                        role="status"
-                        className="mt-5 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-                      >
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
-                        <span>
-                          We’ve emailed your request to our team. We’ll follow up on{' '}
-                          <span className="font-semibold">{phone.trim()}</span>.
-                        </span>
+                      <div className="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-slate-50/70">
+                        <dl className="divide-y divide-slate-200">
+                          {summaryRows.map((row) => (
+                            <div
+                              key={row.label}
+                              className="flex flex-col gap-1 px-5 py-3.5 sm:grid sm:grid-cols-[160px_1fr_auto] sm:items-center sm:gap-4"
+                            >
+                              <dt className="text-sm font-medium text-neutral-500">{row.label}</dt>
+                              <dd className="text-sm font-medium text-slate-900">{row.value}</dd>
+                              {submitStatus !== 'success' && (
+                                <button
+                                  type="button"
+                                  onClick={() => goToStep(row.editStep)}
+                                  className="w-fit text-xs font-semibold text-brand hover:underline"
+                                >
+                                  Edit
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </dl>
                       </div>
-                    )}
 
-                    <div className="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-slate-50/70">
-                      <dl className="divide-y divide-slate-200">
-                        {summaryRows.map((row) => (
-                          <div
-                            key={row.label}
-                            className="flex flex-col gap-1 px-5 py-3.5 sm:grid sm:grid-cols-[160px_1fr_auto] sm:items-center sm:gap-4"
-                          >
-                            <dt className="text-sm font-medium text-neutral-500">{row.label}</dt>
-                            <dd className="text-sm font-medium text-slate-900">{row.value}</dd>
-                            {submitStatus !== 'success' && (
-                              <button
-                                type="button"
-                                onClick={() => goToStep(row.editStep)}
-                                className="w-fit text-xs font-semibold text-brand hover:underline"
-                              >
-                                Edit
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                      </dl>
-                    </div>
-
-                    {submitStatus === 'error' && (
-                      <p className="mt-4 text-sm font-medium text-red-600" role="alert">
-                        {submitMessage}
-                      </p>
-                    )}
-
-                    <div className="mt-6 flex flex-wrap items-center gap-3">
-                      {submitStatus !== 'success' && (
-                        <Button
-                          type="button"
-                          variant="brand"
-                          size="lg"
-                          disabled={isSubmitting}
-                          onClick={handleSubmitQuote}
-                          className="h-11 px-6"
-                        >
-                          {isSubmitting ? (
-                            <>
-                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                              Sending request…
-                            </>
-                          ) : (
-                            <>
-                              Send quotation request
-                              <ArrowRight className="h-4 w-4" aria-hidden />
-                            </>
-                          )}
-                        </Button>
+                      {submitStatus === 'error' && (
+                        <p className="mt-4 text-sm font-medium text-red-600" role="alert">
+                          {submitMessage}
+                        </p>
                       )}
+
+                      <div className="mt-6 flex flex-wrap items-center gap-3">
+                        {submitStatus !== 'success' && (
+                          <Button
+                            type="button"
+                            variant="brand"
+                            size="lg"
+                            disabled={isSubmitting}
+                            onClick={handleSubmitQuote}
+                            className="h-11 px-6"
+                          >
+                            {isSubmitting ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                                Sending request…
+                              </>
+                            ) : (
+                              <>
+                                Send quotation request
+                                <ArrowRight className="h-4 w-4" aria-hidden />
+                              </>
+                            )}
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
 
                 {/* Footer controls */}
                 <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-6 py-4 sm:px-8">
@@ -1267,7 +1283,6 @@ export default function ServicesPage() {
           )}
         </div>
       </section>
-
     </div>
   );
 }

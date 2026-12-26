@@ -89,7 +89,7 @@ export default function CouponsManagement() {
       try {
         const [couponsRes, productsRes, categoriesRes] = await Promise.all([
           fetch('/api/coupons'),
-          fetch('/api/products'),
+          fetch('/api/dashboard/products'),
           fetch('/api/categories')
         ]);
 
@@ -642,7 +642,7 @@ export default function CouponsManagement() {
           </DialogHeader>
           <div className="space-y-4">
             <p className="text-sm text-gray-600">
-              Are you sure you want to delete the coupon "{couponToDelete?.code}"? This action cannot be undone.
+              Are you sure you want to delete the coupon “{couponToDelete?.code}”? This action cannot be undone.
             </p>
             <div className="flex justify-end gap-3">
               <Button 

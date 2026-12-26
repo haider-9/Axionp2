@@ -1,3 +1,4 @@
+import { mediaHosts } from './src/lib/serviceMedia';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
@@ -19,18 +20,13 @@ const nextConfig: NextConfig = {
   },
   images: {
     qualities: [75, 85],
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
-        pathname: '/**',
-      },
-      {
-        protocol: 'http',
-        hostname: '**',
-        pathname: '/**',
-      },
-    ],
+    remotePatterns: mediaHosts.map((hostname) => ({
+      protocol: 'https' as const,
+      hostname,
+      port: '',
+      pathname: hostname === 'res.cloudinary.com'
+        ? `/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/**` : '/**',
+    })),
   },
 };
 

@@ -65,11 +65,12 @@ const serviceSchema = new mongoose.Schema(
     mobileImage: { type: String, default: '' },
     mainHeading: { type: String, default: '' },
     whatsappMessage: { type: String, default: '' },
-    status: { type: String, enum: ['draft', 'published'], default: 'published', index: true },
+    status: { type: String, enum: ['draft', 'published'], default: 'draft', index: true },
     menuOrder: { type: Number, default: 0 },
     seoTitle: { type: String, default: '' },
     metaDescription: { type: String, default: '' },
     socialImage: { type: String, default: '' },
+    deletedAt: { type: Date, default: null },
     oldSlugs: { type: [String], default: [] },
     sections: { type: [serviceCmsSectionSchema], default: [] },
     standardsOverride: { type: [serviceStandardSchema], default: null },
@@ -89,7 +90,7 @@ const serviceSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-if (process.env.NODE_ENV !== 'production' && mongoose.models.Service && !mongoose.models.Service.schema.path('sections')) {
+if (process.env.NODE_ENV !== 'production' && mongoose.models.Service && !mongoose.models.Service.schema.path('deletedAt')) {
   mongoose.deleteModel('Service');
 }
 

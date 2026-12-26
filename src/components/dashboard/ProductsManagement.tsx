@@ -54,7 +54,6 @@ export default function ProductsManagement() {
   const [loading, setLoading] = useState(true);
   const [inventoryFailed, setInventoryFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
@@ -63,11 +62,10 @@ export default function ProductsManagement() {
   const [restockOpen, setRestockOpen] = useState(false);
   const [restockProductSlug, setRestockProductSlug] = useState<string | null>(null);
 
-  console.log(setStatusFilter);
   // Fetch products
   const fetchProducts = async () => {
     try {
-      const response = await fetch('/api/products');
+      const response = await fetch('/api/dashboard/products?inventory=true');
       const result = await response.json();
       if (!response.ok || !result.success || !Array.isArray(result.data)) {
         throw new Error('Product inventory unavailable');
@@ -103,16 +101,9 @@ export default function ProductsManagement() {
         p.slug?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         p.category?.name?.toLowerCase().includes(searchQuery.toLowerCase());
 
-      const inStock = getInventoryEntries(p).some(({ stock }) => stock > 0);
-      const matchesStatus =
-        statusFilter === 'all' ||
-        (statusFilter === 'featured' && p.featured) ||
-        (statusFilter === 'in-stock' && inStock) ||
-        (statusFilter === 'out-of-stock' && !inStock);
-
-      return matchesSearch && matchesStatus;
+      return matchesSearch;
     });
-  }, [products, searchQuery, statusFilter]);
+  }, [products, searchQuery]);
 
   // Get current products
   const indexOfLastProduct = currentPage * itemsPerPage;
