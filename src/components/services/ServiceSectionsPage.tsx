@@ -21,6 +21,9 @@ export default function ServiceSectionsPage({
 }) {
   return (
     <>
+      {service.sections && !service.sections.some(section => section.visible && section.type === 'hero') && (
+        <h1 className="catalog-container pt-10 text-3xl font-semibold sm:text-5xl">{service.name}</h1>
+      )}
       <ServiceSectionsRenderer
         service={service}
         settings={settings}

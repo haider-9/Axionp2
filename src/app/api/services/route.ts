@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import Service from '@/models/Service';
 import { requireAdmin } from '@/lib/adminAuth';
-import { getAllServices, getPublishedServices, normalizeService } from '@/lib/servicesServer';
+import { getAllServices, getPublishedServices, normalizeService, serviceCard } from '@/lib/servicesServer';
 import { parseServicePayload, revalidateServiceRoutes } from '@/lib/servicesPayload';
 import { failure, serviceConflict, writeFailure } from '@/lib/serviceWrites';
 
@@ -15,11 +15,7 @@ export async function GET(request: Request) {
       if (authError) return authError;
     }
     const services = includeDrafts ? await getAllServices(true) : await getPublishedServices();
-    const data = params.get('view') === 'cards' ? services.map(service => ({
-      slug: service.slug, name: service.name, mainHeading: service.mainHeading,
-      imageAlt: service.imageAlt, shortDescription: service.shortDescription,
-      cardImage: service.cardImage || service.mainImage || service.image,
-    })) : services;
+    const data = params.get('view') === 'cards' ? services.map(serviceCard) : services;
     return NextResponse.json({ success: true, data }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('Error fetching services:', error);

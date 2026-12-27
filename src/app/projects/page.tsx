@@ -1,9 +1,9 @@
-import ProjectListing, { getProjectsMetadata } from './ProjectListing';
+import ProjectListing, { getProjectsMetadata, type ListingPageProps } from './ProjectListing';
 
-export function generateMetadata() {
-  return getProjectsMetadata();
+export function generateMetadata({ searchParams }: ListingPageProps) {
+  return getProjectsMetadata(searchParams);
 }
 
-export default function ProjectsPage() {
-  return <ProjectListing />;
+export default function ProjectsPage({ searchParams }: ListingPageProps) {
+  return <ProjectListing searchParams={searchParams} />;
 }

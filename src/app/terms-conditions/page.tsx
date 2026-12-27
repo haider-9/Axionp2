@@ -1,31 +1,12 @@
-import { getSiteUrl } from '@/lib/sitemap';
 import { PolicyPage, type PolicySection } from '@/features/support/SupportPage';
 import Link from 'next/link';
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/pageMetadata';
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: '/terms-conditions',
   title: 'Terms & Conditions | Axion Lights Pakistan',
-  description:
-    'Review the terms and conditions for purchasing, ordering and using the Axion Lights website, including payments, orders and customer responsibilities.',
-  keywords: 'Axion Lights terms and conditions, website terms, order terms, purchase conditions',
-  alternates: { canonical: '/terms-conditions' },
-  openGraph: {
-    title: 'Terms & Conditions | Axion Lights',
-    description: 'The terms that apply when you shop with Axion Lights.',
-    type: 'website',
-    url: `${getSiteUrl()}/terms-conditions`,
-    siteName: 'Axion Lights Pakistan',
-    images: [
-      { url: '/Logo.png', width: 1200, height: 630, alt: 'Axion Lights Terms & Conditions' },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Terms & Conditions | Axion Lights',
-    description: 'The terms that apply when you shop with Axion Lights.',
-    images: ['/Logo.png'],
-  },
-};
+  description: 'Read the terms for using the Axion Lights website, placing orders and making payments, including pricing, delivery and dispute resolution.',
+});
 
 const sections: PolicySection[] = [
   {

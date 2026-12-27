@@ -4,59 +4,13 @@ import { Suspense } from 'react';
 import ContactClient from './ContactClient';
 import { contactFaqs } from './faqs';
 import Loading from '@/loading';
-import { Metadata } from 'next';
+import { pageMetadata } from '@/lib/pageMetadata';
 
-// Generate metadata for SEO
-export async function generateMetadata(): Promise<Metadata> {
-  const baseUrl = getSiteUrl();
-
-  const title = 'Contact Axion Lights | Islamabad Lighting Store & Quotes';
-  const description = 'Contact Axion Lights in I-9/4, Islamabad. Call or WhatsApp for LED lighting quotes, bulk orders, installation and expert consultation.';
-  const keywords = 'contact Axion Lights, lighting shop Islamabad, LED lights I-9 Islamabad, Bismillah Market lighting, bulk lighting order Pakistan, lighting consultation Islamabad';
-  const ogTitle = 'Contact Axion Lights | Get a Free Quote';
-  const ogDescription = 'Visit us in Islamabad or message us on WhatsApp for quotes, bulk orders and installation.';
-
-  return {
-    title,
-    description,
-    keywords,
-    alternates: {
-      canonical: `${baseUrl}/contact`,
-    },
-    openGraph: {
-      title: ogTitle,
-      description: ogDescription,
-      type: 'website',
-      url: `${baseUrl}/contact`,
-      siteName: 'Axion Lights Pakistan',
-      images: [
-        {
-          url: `${baseUrl}/Logo.png`,
-          width: 1200,
-          height: 630,
-          alt: 'Axion Lights Pakistan',
-        },
-      ],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: ogTitle,
-      description: ogDescription,
-      images: [`${baseUrl}/Logo.png`],
-    },
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        'max-video-preview': -1,
-        'max-image-preview': 'large',
-        'max-snippet': -1,
-      },
-    },
-  };
-}
+export const metadata = pageMetadata({
+  path: '/contact',
+  title: 'Contact Axion Lights | Lighting Quotes & Islamabad Office',
+  description: 'Call or WhatsApp Axion Lights for LED lighting quotes, bulk orders and installation. Find our Islamabad office in I-9/4 and check our opening hours.',
+});
 
 // Main Server Component
 export default async function ContactPage() {
@@ -64,7 +18,8 @@ export default async function ContactPage() {
   const baseUrl = getSiteUrl();
 
   // Get contact details from env
-  const phone = process.env.NEXT_PUBLIC_PHONE || '';
+  const phone = (process.env.NEXT_PUBLIC_PHONE || '').replace(/\D/g, '');
+  const telephone = phone ? (phone.startsWith('0') ? `+92${phone.slice(1)}` : `+${phone}`) : undefined;
   const email = process.env.NEXT_PUBLIC_EMAIL || '';
 
   // Generate FAQPage schema
@@ -95,8 +50,8 @@ export default async function ContactPage() {
     name: 'Axion Lights',
     image: `${baseUrl}/Logo.png`,
     url: baseUrl,
-    telephone: phone?.startsWith('0') ? `+92${phone.slice(1)}` : `+${phone}`,
-    email: email,
+    telephone,
+    email: email || undefined,
     address: {
       '@type': 'PostalAddress',
       streetAddress: 'Office 4-6 Basement Bismillah Market I-9/4',
@@ -168,23 +123,6 @@ export default async function ContactPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbSchema) }}
       />
-
-      {/* SEO-friendly hidden content */}
-      <div className="sr-only">
-        <p>
-          Contact Axion Lights for lighting quotes, consultations, or inquiries. 
-          We respond within 24 hours. Located in Islamabad, Pakistan.
-        </p>
-        <address>
-          Office 4-6 Basement Bismillah Market I-9/4 Islamabad
-          <br />
-          Phone: {phone?.startsWith('0') ? `+92${phone.slice(1)}` : `+${phone}`}
-          <br />
-          Email: {email}
-          <br />
-          Hours: Monday - Saturday: 9:00 AM to 5:00 PM
-        </address>
-      </div>
 
       <Suspense fallback={<Loading />}>
         <ContactClient />

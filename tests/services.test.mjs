@@ -166,3 +166,109 @@ test('image validation decodes supported files and checks type, size and dimensi
   await assert.rejects(validateImage(new File([await image(8193).png().toBuffer()], 'wide.png', { type: 'image/png' }), false));
   await assert.rejects(validateImage(new File([new Uint8Array(maxImageBytes + 1)], 'large.png'), false));
 });
+
+const site = {
+  getSiteUrl: () => 'https://axion.example',
+  makeUrl: path => 'https://axion.example' + path,
+};
+const seo = load('lib/pageMetadata.ts', { '@/lib/sitemap': site });
+const navigation = {
+  notFound: () => { throw Error('not found'); },
+  permanentRedirect: path => { throw Error('redirect ' + path); },
+};
+
+test('service metadata respects editor overrides and shares the canonical URL across previews', async () => {
+  const published = mergeServices([]).map(publicService);
+  const custom = {
+    ...published[0], slug: 'custom', seoTitle: 'Custom lighting | Axion Lights',
+    metaDescription: 'Custom description', socialImage: '/custom.jpg',
+  };
+  const { generateMetadata } = load('app/services/[slug]/page.tsx', {
+    'next/navigation': navigation, '@/components/StructuredData': 'schema',
+    '@/lib/pageMetadata': seo, '@/lib/services': services, '@/lib/sitemap': site,
+    '@/lib/serviceSettings': {}, '@/components/services/ServiceSectionsPage': 'page',
+    '@/lib/servicesServer': {
+      getPublishedServices: async () => [...published, custom],
+      findServiceByOldSlug: async slug => slug === 'old' ? custom : undefined,
+    },
+  });
+  const get = slug => generateMetadata({ params: Promise.resolve({ slug }) });
+  const titles = new Set();
+  for (const item of [...published, custom]) {
+    const metadata = await get(item.slug);
+    assert.equal(metadata.alternates.canonical, site.makeUrl('/services/' + item.slug));
+    assert.equal(metadata.openGraph.url, metadata.alternates.canonical);
+    assert.equal(metadata.title.absolute.match(/Axion Lights/g).length, 1);
+    assert.equal(metadata.robots.index, true);
+    assert.ok(metadata.description);
+    assert.match(metadata.twitter.images[0].url, /^https:\/\/.+/);
+    assert.notEqual(metadata.twitter.images[0].url, site.getSiteUrl() + '/');
+    titles.add(metadata.title.absolute);
+  }
+  assert.equal(titles.size, published.length + 1);
+  const metadata = await get('custom');
+  assert.equal(metadata.title.absolute, custom.seoTitle);
+  assert.equal(metadata.description, custom.metaDescription);
+  assert.equal(metadata.openGraph.images[0].url, site.makeUrl('/custom.jpg'));
+  await assert.rejects(get('old'), /redirect \/services\/custom/);
+  await assert.rejects(get('missing'), /not found/);
+  assert.equal(services.isIndexableService({ ...custom, sections: [] }), false);
+  assert.equal(services.isIndexableService({ ...custom, status: 'draft' }), false);
+});
+
+test('services HTML and structured data use the same published cards without client fetches', async () => {
+  const published = mergeServices([]).map(publicService);
+  const { default: render } = load('app/services/page.tsx', {
+    '@/components/StructuredData': 'schema', './ServicesClient': 'client',
+    '@/lib/pageMetadata': seo, '@/lib/sitemap': site,
+    '@/lib/servicesServer': { ...server, getPublishedServices: async () => published },
+    '@/lib/projectListing': { getProjectListing: async () => [] },
+  });
+  const [schema, client] = (await render()).props.children;
+  const collection = schema.props.nodes.find(node => node['@type'] === 'CollectionPage');
+  const urls = collection.mainEntity.itemListElement.map(item => item.url);
+  assert.equal(urls.length, published.length);
+  assert.deepEqual(urls, client.props.serviceList.map(card => site.makeUrl('/services/' + card.slug)));
+  assert.equal(schema.props.nodes.find(node => node['@type'] === 'FAQPage').mainEntity.length,
+    client.props.servicesFaqs.length);
+});
+
+test('project pages have self-canonicals, linked pagination, and noindex for empty sectors', async () => {
+  const projects = Array.from({ length: 10 }, (_, i) => ({
+    title: 'Project ' + i, slug: 'project-' + i, application: 'Commercial',
+  }));
+  const listing = load('app/projects/ProjectListing.tsx', {
+    'next/navigation': navigation, '@/components/StructuredData': 'schema',
+    '@/lib/pageMetadata': seo, '@/lib/sitemap': site,
+    '@/lib/projectApplications': load('lib/projectApplications.ts'),
+    '@/lib/projectListing': { getProjectListing: async () => projects },
+    './ProjectsClient': 'client',
+  });
+  const get = (page, sector) => listing.getProjectsMetadata(Promise.resolve({ page }), sector);
+  assert.equal((await get('1')).alternates.canonical, site.makeUrl('/projects'));
+  assert.equal((await get('2', 'Commercial')).alternates.canonical,
+    site.makeUrl('/projects/application/commercial?page=2'));
+  assert.equal((await get('1', 'Retail')).robots.index, false);
+  await assert.rejects(get('3'), /not found/);
+  await assert.rejects(get('0'), /not found/);
+  const [schema, client] = (await listing.default({ searchParams: Promise.resolve({ page: '2' }) })).props.children;
+  assert.deepEqual(client.props.projects, projects.slice(9));
+  assert.equal(schema.props.nodes[1].mainEntity.itemListElement[0].position, 10);
+});
+
+test('service sitemap publishes canonical visible URLs with real modification dates', async () => {
+  const sitemap = load('lib/sitemap.ts');
+  const updatedAt = '2026-07-03T10:00:00.000Z';
+  const { default: render } = load('app/sitemap.ts', {
+    '@/lib/db': async () => {},
+    '@/models/Category': { find: () => ({ lean: async () => [] }) },
+    '@/lib/sitemap': { ...sitemap, ...site }, '@/lib/services': services,
+    '@/lib/servicesServer': { getPublishedServices: async () => [
+      { ...first, updatedAt }, { ...first, slug: 'hidden', sections: [] },
+      { ...first, slug: 'draft', status: 'draft' },
+    ] },
+  });
+  const entries = (await render()).filter(item => item.url.includes('/services/'));
+  assert.deepEqual(entries.map(item => item.url), [site.makeUrl('/services/' + first.slug)]);
+  assert.equal(entries[0].lastModified.toISOString(), updatedAt);
+});

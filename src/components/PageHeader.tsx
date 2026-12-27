@@ -62,7 +62,7 @@ const PageHeader = ({ title, titleHighlight, subtitle, breadcrumbs }: PageHeader
 
         {/* Page Title */}
         <div className="text-center py-6 sm:py-2 ">
-          <h1 className="text-2xl sm:text-5xl font-bold mb-2 sm:mb-0 sm:font-semibold text-black  leading-tight">
+          {title && <h1 className="text-2xl sm:text-5xl font-bold mb-2 sm:mb-0 sm:font-semibold text-black  leading-tight">
             {titleHighlight ? (
               <>
                 {title} <span className="text-black">{titleHighlight}</span>
@@ -70,7 +70,7 @@ const PageHeader = ({ title, titleHighlight, subtitle, breadcrumbs }: PageHeader
             ) : (
               title
             )}
-          </h1>
+          </h1>}
           {subtitle && (
             <p className="text-sm sm:text-lg  text-gray-700 max-w-xs sm:max-w-md md:max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto leading-relaxed px-4">
               {subtitle}

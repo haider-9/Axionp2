@@ -1,3 +1,4 @@
+import { cloneElement, type ReactElement } from 'react';
 import Image from 'next/image';
 import { isServiceLink } from '@/lib/serviceMedia';
 import Link from 'next/link';
@@ -26,6 +27,23 @@ function safeHref(value: string) {
 }
 
 const whyChooseUsImage = '/pics/gallery_project.webp';
+
+// Keep the next section against the bottom edge while the process panel is pinned.
+function pairProcessSections(elements: (ReactElement | null)[]) {
+  const visible = elements.filter(element => element !== null);
+  const result: ReactElement[] = [];
+  for (let index = 0; index < visible.length; index++) {
+    const element = visible[index];
+    const next = visible[index + 1];
+    if (element.type === ProcessStepsSection && next && next.type !== ProcessStepsSection) {
+      result.push(cloneElement(element, undefined, next));
+      index++;
+    } else {
+      result.push(element);
+    }
+  }
+  return result;
+}
 
 export default function ServiceSectionsRenderer({
   service,
@@ -100,6 +118,7 @@ export default function ServiceSectionsRenderer({
           },
         ]
   ).filter((section) => section.visible);
+  const firstHero = sections.find(section => section.type === 'hero');
   const number = (process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES || '').replace(/\D/g, '');
   const whatsappText =
     service.whatsappMessage ||
@@ -113,9 +132,10 @@ export default function ServiceSectionsRenderer({
 
   return (
     <div className="bg-white text-slate-900">
-      {sections.map((section) => {
+      {pairProcessSections(sections.map((section) => {
         const data = section.data;
         if (section.type === 'hero') {
+          const Heading = section === firstHero ? 'h1' : 'h2';
           const heroImage = service.mainImage || service.image;
           return (
             <section
@@ -129,7 +149,7 @@ export default function ServiceSectionsRenderer({
                   )}
                   <Image
                     src={heroImage}
-                    alt=""
+                    alt={service.imageAlt || service.name}
                     fill
                     priority
                     sizes="100vw"
@@ -142,9 +162,9 @@ export default function ServiceSectionsRenderer({
                 <p className="mb-6 text-sm font-semibold uppercase text-white/90 sm:text-base">
                   {service.name}
                 </p>
-                <h1 className="max-w-3xl text-4xl font-semibold leading-tight text-white sm:text-5xl">
+                <Heading className="max-w-3xl text-4xl font-semibold leading-tight text-white sm:text-5xl">
                   {service.mainHeading || service.name}
-                </h1>
+                </Heading>
                 <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/90 sm:text-lg">
                   {service.shortDescription}
                 </p>
@@ -625,7 +645,7 @@ export default function ServiceSectionsRenderer({
           );
         }
         return null;
-      })}
+      }))}
     </div>
   );
 }

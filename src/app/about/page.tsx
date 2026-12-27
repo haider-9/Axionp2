@@ -1,34 +1,29 @@
-import { getSiteUrl } from '@/lib/sitemap';
 import PageHeader from '@/components/PageHeader';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Leaf, Lightbulb, Zap, Star, TrendingUp, Eye } from 'lucide-react';
-import type { Metadata } from 'next';
+import StructuredData from '@/components/StructuredData';
+import { breadcrumbList, pageMetadata } from '@/lib/pageMetadata';
+import { getSiteUrl, makeUrl } from '@/lib/sitemap';
 
-export const metadata: Metadata = {
-  title: 'About Axion Lights | LED Lighting Experts in Pakistan',
-  description: 'Meet Axion Lights, the Islamabad-based brand bringing world-class LED, fiber optic and profile lighting to Pakistani homes, offices and commercial projects.',
-  keywords: 'about Axion Lights, LED lighting company Pakistan, lighting supplier Islamabad, lighting brand Pakistan, architectural lighting experts, fiber optic lighting Pakistan',
-  alternates: { canonical: '/about' },
-  openGraph: {
-    title: 'About Axion Lights | Our Story & Mission',
-    description: 'Design-led lighting made accessible. Learn how Axion is changing the way Pakistan experiences light.',
-    type: 'website',
-    url: `${getSiteUrl()}/about`,
-    siteName: 'Axion Lights Pakistan',
-    images: [{ url: '/Logo.png', width: 1200, height: 630, alt: 'About Axion Lights' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'About Axion Lights | Our Story & Mission',
-    description: 'Design-led lighting made accessible. Learn how Axion is changing the way Pakistan experiences light.',
-    images: ['/Logo.png'],
-  },
-};
+export const metadata = pageMetadata({
+  path: '/about',
+  image: '/about-image.jpg',
+  imageAlt: 'Axion Lights team',
+  title: 'About Axion Lights | Lighting Specialists in Pakistan',
+  description: 'Meet the Islamabad team behind Axion Lights and learn how we design, supply and install LED and architectural lighting for homes and businesses in Pakistan.',
+});
 
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-white">
+      <StructuredData nodes={[
+        breadcrumbList({ name: 'About', path: '/about' }),
+        {
+          '@type': 'AboutPage', name: 'About Axion Lights', url: makeUrl('/about'),
+          mainEntity: { '@id': `${getSiteUrl()}#organization` },
+        },
+      ]} />
       <PageHeader title="About" titleHighlight="Axion" subtitle="Learn more about Axion Lighting" />
       <div className="max-w-[85rem] mx-auto px-8 sm:px-6">
         <section className="py-8 sm:py-20">

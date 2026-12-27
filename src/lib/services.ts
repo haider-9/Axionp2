@@ -18,6 +18,7 @@ export type Service = {
   socialImage?: string;
   oldSlugs?: string[];
   revision?: string;
+  updatedAt?: string;
   sections?: ServiceSection[];
   standardsOverride?: ServiceStandard[];
   whyChooseUsOverride?: { title: string; text: string }[];
@@ -91,6 +92,8 @@ export type ServiceSection = {
 const serviceCatalog: Service[] = [
   {
     slug: 'mep-design',
+    seoTitle: 'MEP Design & Material Planning in Pakistan | Axion Lights',
+    metaDescription: 'Plan lighting layouts, electrical points and material quantities before construction. Get a project-specific MEP design and supply plan from Axion Lights.',
     name: 'MEP Design & Material Planning',
     shortDescription:
       'Get a lighting and electrical plan with the right materials specified before work begins.',
@@ -137,6 +140,8 @@ const serviceCatalog: Service[] = [
   },
   {
     slug: 'facade-lighting',
+    seoTitle: 'Facade Lighting Design & Installation | Axion Lights Pakistan',
+    metaDescription: 'Plan exterior lighting for homes, hotels and commercial buildings in Pakistan. Axion designs, installs and aims fixtures to highlight your facade after dark.',
     name: 'Facade Lighting',
     mainHeading: 'Facade Lighting Installation',
     shortDescription:
@@ -164,6 +169,8 @@ const serviceCatalog: Service[] = [
   },
   {
     slug: 'linear-profile',
+    seoTitle: 'Linear Profile Lighting in Pakistan | Axion Lights',
+    metaDescription: 'Choose recessed, surface-mounted or suspended LED profiles for ceilings, walls and cabinetry. Get a design and installation quote from Axion Lights.',
     name: 'Linear Profile Lighting',
     shortDescription:
       'Clean, modern lines of light for ceilings, walls, and joinery — designed, supplied, and fitted with a seamless finish.',
@@ -210,6 +217,8 @@ const serviceCatalog: Service[] = [
   },
   {
     slug: 'stretch-fabric',
+    seoTitle: 'Stretch Fabric Ceiling Lighting | Axion Lights Pakistan',
+    metaDescription: 'Explore backlit stretch fabric ceilings, printed panels and custom shapes. Axion designs and installs evenly lit ceilings for homes and businesses in Pakistan.',
     name: 'Stretch Fabric Lighting',
     shortDescription:
       'Transform ceilings with stretch fabric systems that hide services, diffuse light evenly, and create a striking feature.',
@@ -325,6 +334,8 @@ const serviceCatalog: Service[] = [
   },
   {
     slug: 'one-piece-themed-lighting',
+    seoTitle: 'One Piece-Inspired Room Lighting | Axion Lights Pakistan',
+    metaDescription: 'Plan custom lighting for a gaming room, home theatre or collection. Axion designs LED accents, display lighting and controls around your own artwork.',
     name: 'One Piece-Inspired Themed Lighting',
     mainHeading: 'Build a world of light around your story',
     shortDescription:
@@ -660,6 +671,10 @@ export const services: Service[] = serviceCatalog
 export type ServiceItem = Service;
 
 export const defaultServices: ServiceItem[] = services;
+
+export function isIndexableService(service: ServiceItem) {
+  return service.status !== 'draft' && (!service.sections || service.sections.some(section => section.visible));
+}
 
 export function slugifyServiceName(value: string) {
   return value

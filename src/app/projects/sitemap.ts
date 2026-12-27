@@ -24,16 +24,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .sort({ createdAt: -1 })
     .lean<ProjectSitemapDoc[]>();
 
-  const projectEntries: MetadataRoute.Sitemap = projects
-    .filter((p) => Boolean(p.slug))
+  const published = projects.filter(project => project.slug);
+  const projectEntries: MetadataRoute.Sitemap = published
     .map((project) => ({
-      url: makeUrl(`/projects/${project.slug}`),
+      url: makeUrl(`/projects/${encodeURIComponent(project.slug)}`),
       lastModified: toSitemapDate(project.updatedAt || project.createdAt),
       changeFrequency: 'weekly',
       priority: 0.7,
     }));
 
-  const applicationPaths = new Set(projects.flatMap((project) => {
+  const applicationPaths = new Set(published.flatMap((project) => {
     const { application } = withProjectApplication(project);
     return application ? [projectApplicationPath(application)] : [];
   }));

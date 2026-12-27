@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { PROJECT_APPLICATIONS, projectApplicationPath, type ProjectApplication } from '@/lib/projectApplications';
 import PageHeader from '@/components/PageHeader';
@@ -10,18 +9,21 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import ProjectCard from '@/components/ProjectCard';
 import Pagination from '@/components/Pagination';
-import type { Project } from '@/types/project';
+import type { ProjectPreview } from '@/lib/projectListing';
 
 interface ProjectsClientProps {
-  projects: Project[];
+  projects: ProjectPreview[];
   activeApplication?: ProjectApplication;
   subtitle?: string;
+  currentPage: number;
+  totalPages: number;
+  basePath: string;
 }
 
-export default function ProjectsClient({ projects, activeApplication, subtitle }: ProjectsClientProps) {
+export default function ProjectsClient({
+  projects, activeApplication, subtitle, currentPage, totalPages, basePath,
+}: ProjectsClientProps) {
   const router = useRouter();
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 9;
   const { user } = useAuth();
 
   const filters = [
@@ -31,8 +33,7 @@ export default function ProjectsClient({ projects, activeApplication, subtitle }
     })),
   ];
 
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const currentItems = projects.slice(startIndex, startIndex + itemsPerPage);
+  const pageHref = (page: number) => page === 1 ? basePath : `${basePath}?page=${page}`;
 
   return (
     <div className="min-h-screen bg-white">
@@ -81,10 +82,10 @@ export default function ProjectsClient({ projects, activeApplication, subtitle }
         {projects.length > 0 ? (
           <section aria-labelledby="project-results-heading" className="grid grid-cols-1 gap-8 md:grid-cols-3">
             <h2 id="project-results-heading" className="sr-only">Project results</h2>
-            {currentItems.map((project) => (
+            {projects.map((project) => (
               <ProjectCard
                 key={project._id}
-                href={`/projects/${project.slug}`}
+                href={`/projects/${encodeURIComponent(project.slug)}`}
                 type={project.technicalSpecs?.projectType}
                 image={project.images?.[0] || '/404-error-page.jpg'}
                 title={project.title}
@@ -118,8 +119,9 @@ export default function ProjectsClient({ projects, activeApplication, subtitle }
         <div className="mt-10">
           <Pagination
             currentPage={currentPage}
-            totalPages={Math.ceil(projects.length / itemsPerPage) || 1}
-            onPageChange={setCurrentPage}
+            totalPages={totalPages}
+            getPageHref={pageHref}
+            onPageChange={(page) => router.push(pageHref(page))}
           />
         </div>
       </div>

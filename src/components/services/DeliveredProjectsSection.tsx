@@ -5,15 +5,10 @@ import * as Tabs from '@radix-ui/react-tabs';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getImageUrl } from '@/lib/utils';
-import type { Project } from '@/types/project';
+import type { ProjectPreview } from '@/lib/projectListing';
 
 const sectors = ['Commercial', 'Hospitality', 'Government', 'Facades', 'Residential'] as const;
 type Sector = (typeof sectors)[number];
-type ProjectPreview = Pick<
-  Project,
-  'slug' | 'title' | 'application' | 'style' | 'overview' | 'location' | 'images'
->;
-
 function matchesSector(project: ProjectPreview, sector: Sector) {
   const description = [project.application, project.style, project.title].join(' ');
   if (sector === 'Facades') return /\bfa[cç]ades?\b/i.test(description);
@@ -22,11 +17,9 @@ function matchesSector(project: ProjectPreview, sector: Sector) {
   return project.application === sector;
 }
 
-export default function DeliveredProjectsSection() {
+export default function DeliveredProjectsSection({ projects }: { projects: ProjectPreview[] | null }) {
   const section = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
-  const [projects, setProjects] = useState<ProjectPreview[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const [active, setActive] = useState<Sector>('Commercial');
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -35,23 +28,6 @@ export default function DeliveredProjectsSection() {
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
     if (section.current) observer.observe(section.current);
     return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function loadProjects() {
-      try {
-        const response = await fetch('/api/projects?view=list', { signal: controller.signal });
-        if (!response.ok) throw new Error();
-        const result = await response.json();
-        if (!Array.isArray(result.data)) throw new Error();
-        setProjects(result.data);
-      } catch {
-        if (!controller.signal.aborted) setFailed(true);
-      }
-    }
-    void loadProjects();
-    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -145,20 +121,11 @@ export default function DeliveredProjectsSection() {
               ) : (
                 <div className="grid aspect-[16/9] place-content-center rounded-lg bg-slate-50 px-4 text-center text-sm text-slate-600 sm:aspect-[5/2]">
                   <p>
-                    {failed
-                      ? 'Projects are currently unavailable.'
-                      : projects
-                        ? 'No published projects in this sector yet.'
-                        : 'Loading projects…'}
+                    {projects ? 'No published projects in this sector yet.' : 'Projects are currently unavailable.'}
                   </p>
-                  {(failed || projects) && (
-                    <Link
-                      href="/projects"
-                      className="mt-2 font-semibold text-brand hover:underline"
-                    >
-                      View all projects
-                    </Link>
-                  )}
+                  <Link href="/projects" className="mt-2 font-semibold text-brand hover:underline">
+                    View all projects
+                  </Link>
                 </div>
               )}
             </Tabs.Content>

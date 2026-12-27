@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation';
-import ProjectListing, { getProjectsMetadata } from '../../ProjectListing';
+import ProjectListing, { getProjectsMetadata, type ListingPageProps } from '../../ProjectListing';
 import { getProjectApplicationBySlug } from '@/lib/projectApplications';
 
-interface ApplicationPageProps {
+interface ApplicationPageProps extends ListingPageProps {
   params: Promise<{ name: string }>;
 }
 
@@ -13,10 +13,10 @@ async function resolveApplication(params: ApplicationPageProps['params']) {
   return application;
 }
 
-export async function generateMetadata({ params }: ApplicationPageProps) {
-  return getProjectsMetadata(await resolveApplication(params));
+export async function generateMetadata({ params, searchParams }: ApplicationPageProps) {
+  return getProjectsMetadata(searchParams, await resolveApplication(params));
 }
 
-export default async function ProjectApplicationPage({ params }: ApplicationPageProps) {
-  return <ProjectListing application={await resolveApplication(params)} />;
+export default async function ProjectApplicationPage({ params, searchParams }: ApplicationPageProps) {
+  return <ProjectListing searchParams={searchParams} application={await resolveApplication(params)} />;
 }

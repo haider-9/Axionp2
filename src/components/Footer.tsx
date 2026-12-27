@@ -68,6 +68,14 @@ const Footer = () => {
                 </li>
                 <li>
                   <Link
+                    href="/services"
+                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
+                  >
+                    Services
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/projects"
                     className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
                   >

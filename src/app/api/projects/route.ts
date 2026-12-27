@@ -1,6 +1,6 @@
 import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Project from '@/models/Project';
 import { parseProjectProductIds, parseProjectProductTitles } from '@/lib/projectProducts';
@@ -122,6 +122,8 @@ export async function POST(request: NextRequest) {
     const project = await Project.create(projectData);
 
     // Bust ISR cache on listing page immediately
+    revalidateTag('project-listing', { expire: 0 });
+    revalidatePath('/projects/sitemap.xml');
     revalidatePath('/api/projects');
     revalidatePath('/projects', 'layout');
 

@@ -1,8 +1,10 @@
-import { getSiteUrl } from '@/lib/sitemap';
-import { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { headers } from "next/headers";
-import ProjectDetailClient from "./ProjectDetailClient";
+import { makeUrl } from '@/lib/sitemap';
+import StructuredData from '@/components/StructuredData';
+import { breadcrumbList, imageUrl, pageMetadata } from '@/lib/pageMetadata';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { headers } from 'next/headers';
+import ProjectDetailClient from './ProjectDetailClient';
 import { cache } from 'react';
 
 interface PageProps {
@@ -20,27 +22,24 @@ interface RelatedProject {
   location?: string;
 }
 
-// Fetch project data on server
+async function projectApiOrigin() {
+  const headersList = await headers();
+  const host = headersList.get('host') || 'localhost:3000';
+  const protocol = /^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? 'http' : 'https';
+  return `${protocol}://${host}`;
+}
+
 const getProject = cache(async (slug: string) => {
-  try {
-    const headersList = await headers();
-    const host = headersList.get('host') || 'localhost:3000';
-    const protocol = host.includes('localhost') ? 'http' : 'https';
-    const baseUrl = `${protocol}://${host}`;
+  const baseUrl = await projectApiOrigin();
+  const res = await fetch(
+    `${baseUrl}/api/projects/${encodeURIComponent(slug)}`,
+    { next: { revalidate: 3600 } }
+  );
 
-    const res = await fetch(
-      `${baseUrl}/api/projects/${slug}`,
-      { next: { revalidate: 3600 } }
-    );
-
-    if (!res.ok) return null;
-
-    const result = await res.json();
-    return result?.data ?? result;
-  } catch (error) {
-    console.error('[getProject] error:', error);
-    return null;
-  }
+  if (res.status === 404) notFound();
+  if (!res.ok) throw new Error(`Project lookup failed (${res.status})`);
+  const result = await res.json();
+  return result.data;
 });
 
 // Fetch related project cards server-side — zero client JS cost
@@ -59,62 +58,45 @@ async function getRelatedProjects(slugs: string[], baseUrl: string): Promise<Rel
   }
 }
 
-// Generate metadata for the project
+function projectDescription(project: { title: string; metaDescription?: string; overview?: string; content?: string }) {
+  if (project.metaDescription?.trim()) return project.metaDescription.trim();
+  const text = (project.overview || project.content || '').trim().replace(/\s+/g, ' ');
+  if (!text) return `Explore the lighting design and installation for ${project.title} by Axion Lights in Pakistan.`;
+  return text.length <= 160 ? text : text.slice(0, 157).replace(/\s+\S*$/, '') + '…';
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const project = await getProject(slug);
-
-  if (!project) {
-    return {
-      title: 'Project Not Found | Axion Lights',
-      description: 'The requested project could not be found.',
-    };
-  }
-
-  return {
-    title: project.metaTitle || `${project.title} | Axion Lights`,
-    description: project.metaDescription || project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
-    alternates: {
-      canonical: `${getSiteUrl()}/projects/${slug}`,
-    },
-    openGraph: {
-      title: project.metaTitle || project.title,
-      description: project.metaDescription || project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
-      images: project.images?.[0] ? [{ url: project.images[0], alt: project.title }] : [],
-      type: 'article',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: project.metaTitle || project.title,
-      description: project.metaDescription || project.overview || project.content || 'Discover our premium lighting project showcasing innovative design and quality craftsmanship.',
-      images: project.images?.[0] ? [project.images[0]] : [],
-    },
-  };
+  return pageMetadata({
+    path: `/projects/${encodeURIComponent(slug)}`,
+    title: project.metaTitle?.trim() || `${project.title} | Axion Lights`,
+    description: projectDescription(project),
+    image: project.images?.[0], imageAlt: project.title,
+  });
 }
 
 // Server Component
 const ProjectDetailPage = async ({ params }: PageProps) => {
   const { slug } = await params;
 
-  // Derive base URL once — reused for both fetches
-  const headersList = await headers();
-  const host = headersList.get('host') || 'localhost:3000';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const baseUrl = `${protocol}://${host}`;
-
   const project = await getProject(slug);
+  const relatedProjects = await getRelatedProjects(project.relatedProjects ?? [], await projectApiOrigin());
 
-  if (!project) {
-    notFound();
-  }
-
-  // Fetch related projects server-side in parallel with nothing else needed
-  const relatedProjects = await getRelatedProjects(
-    project.relatedProjects ?? [],
-    baseUrl
+  const path = `/projects/${encodeURIComponent(slug)}`;
+  return (
+    <>
+      <StructuredData nodes={[
+        breadcrumbList({ name: 'Projects', path: '/projects' }, { name: project.title, path }),
+        {
+          '@type': 'WebPage', name: project.title, url: makeUrl(path),
+          description: projectDescription(project),
+          image: project.images?.[0] ? imageUrl(project.images[0]) : undefined,
+        },
+      ]} />
+      <ProjectDetailClient project={project} relatedProjects={relatedProjects} productsUsed={project.productsUsed} />
+    </>
   );
-
-  return <ProjectDetailClient project={project} relatedProjects={relatedProjects} productsUsed={project.productsUsed} />;
 };
 
 export default ProjectDetailPage;

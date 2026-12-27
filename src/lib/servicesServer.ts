@@ -144,6 +144,7 @@ export function normalizeService(doc: ServiceDoc): ServiceItem {
 
   return {
     revision: serviceRevision(doc),
+    updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
     slug: String(doc.slug || ''),
     name: String(doc.name || ''),
     shortDescription: String(doc.shortDescription || ''),
@@ -239,6 +240,14 @@ export function publicService(service: ServiceItem): ServiceItem {
     if (!visible.some(section => section.type === 'whyChooseUs')) delete result.whyChooseUsOverride;
   }
   return result;
+}
+
+export function serviceCard(service: ServiceItem) {
+  return {
+    slug: service.slug, name: service.name, mainHeading: service.mainHeading,
+    imageAlt: service.imageAlt, shortDescription: service.shortDescription,
+    cardImage: service.cardImage || service.mainImage || service.image,
+  };
 }
 
 export async function getPublishedServices(): Promise<ServiceItem[]> {

@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { makeUrl, toSitemapDate } from '@/lib/sitemap';
 import dbConnect from '@/lib/db';
 import Category from '@/models/Category';
+import { isIndexableService } from '@/lib/services';
 import { getPublishedServices } from '@/lib/servicesServer';
 
 export const revalidate = 3600; // regenerate every hour
@@ -44,8 +45,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('[sitemap] Failed to fetch services:', error);
     return [];
   });
-  const serviceRoutes: MetadataRoute.Sitemap = services.map((service) => ({
-    url: makeUrl(`/services/${service.slug}`),
+  const serviceRoutes: MetadataRoute.Sitemap = services.filter(isIndexableService).map((service) => ({
+    url: makeUrl(`/services/${encodeURIComponent(service.slug)}`),
+    lastModified: toSitemapDate(service.updatedAt),
     changeFrequency: 'monthly',
     priority: 0.6,
   }));

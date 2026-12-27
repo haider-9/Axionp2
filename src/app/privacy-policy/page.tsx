@@ -1,28 +1,11 @@
-import { getSiteUrl } from '@/lib/sitemap';
 import { PolicyPage, type PolicySection } from '@/features/support/SupportPage';
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/pageMetadata';
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: '/privacy-policy',
   title: 'Privacy Policy | Axion Lights Pakistan',
-  description:
-    'Read how Axion Lights collects, uses and protects your personal information when you shop, order or contact us online.',
-  keywords: 'Axion Lights privacy policy, data protection, customer information policy',
-  alternates: { canonical: '/privacy-policy' },
-  openGraph: {
-    title: 'Privacy Policy | Axion Lights',
-    description: 'How we collect, use and protect your information.',
-    type: 'website',
-    url: `${getSiteUrl()}/privacy-policy`,
-    siteName: 'Axion Lights Pakistan',
-    images: [{ url: '/Logo.png', width: 1200, height: 630, alt: 'Axion Lights Privacy Policy' }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Privacy Policy | Axion Lights',
-    description: 'How we collect, use and protect your information.',
-    images: ['/Logo.png'],
-  },
-};
+  description: 'Learn how Axion Lights collects, uses and protects your information when you browse, order lighting or contact our team, and how to exercise your privacy rights.',
+});
 
 const sections: PolicySection[] = [
   {

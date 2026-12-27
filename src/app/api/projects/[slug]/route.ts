@@ -1,6 +1,6 @@
 import { requireStaff } from '@/lib/adminAuth';
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import dbConnect from '@/lib/db';
 import Project from '@/models/Project';
 import { getProjectProducts } from '@/lib/getProjectProducts';
@@ -136,6 +136,8 @@ export async function PUT(
       revalidatePath(`/api/projects/${savedSlug}`);
       revalidatePath(`/projects/${savedSlug}`);
     }
+    revalidateTag('project-listing', { expire: 0 });
+    revalidatePath('/projects/sitemap.xml');
     revalidatePath('/api/projects');
     revalidatePath('/projects', 'layout');
 
@@ -171,6 +173,8 @@ export async function DELETE(
       );
     }
 
+    revalidateTag('project-listing', { expire: 0 });
+    revalidatePath('/projects/sitemap.xml');
     revalidatePath('/api/projects');
     revalidatePath('/projects', 'layout');
 

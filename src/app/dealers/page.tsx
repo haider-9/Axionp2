@@ -1,4 +1,6 @@
-import type { Metadata } from 'next';
+import { breadcrumbList, pageMetadata } from '@/lib/pageMetadata';
+import StructuredData from '@/components/StructuredData';
+import { makeUrl } from '@/lib/sitemap';
 import DealerCard from '@/components/DealerCard';
 import Link from 'next/link';
 import { ArrowRight, MapPin } from 'lucide-react';
@@ -6,12 +8,11 @@ import { Button } from '@/components/ui/button';
 import DealerRequestForm from '@/features/support/DealerRequestForm';
 import { SupportHero } from '@/features/support/SupportPage';
 
-export const metadata: Metadata = {
-  title: 'Dealers & Distributors | Axion Lights',
-  description:
-    'Find Axion Lights dealers in Lahore, Islamabad, and Karachi or inquire about becoming a distributor.',
-  alternates: { canonical: '/dealers' },
-};
+export const metadata = pageMetadata({
+  path: '/dealers',
+  title: 'Lighting Dealers & Distributors in Pakistan | Axion Lights',
+  description: 'Find Axion Lights dealers in Lahore, Islamabad and Karachi. Browse the dealer directory or contact our team to become a lighting distributor in Pakistan.',
+});
 
 const locations = [
   { city: 'Lahore', dealers: [{ name: 'Fanar', image: '/distributors/fanar.png' }] },
@@ -33,6 +34,24 @@ export default function DealersPage() {
 
   return (
     <div>
+      <StructuredData nodes={[
+        breadcrumbList({ name: 'Dealers & distributors', path: '/dealers' }),
+        {
+          '@type': 'CollectionPage', name: 'Axion Lights dealer directory', url: makeUrl('/dealers'),
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: locations.flatMap(({ city, dealers }) =>
+              dealers.map(dealer => ({ name: dealer.name, city })),
+            ).map(({ name, city }, index) => ({
+              '@type': 'ListItem', position: index + 1,
+              item: {
+                '@type': 'Store', name,
+                address: { '@type': 'PostalAddress', addressLocality: city, addressCountry: 'PK' },
+              },
+            })),
+          },
+        },
+      ]} />
       <SupportHero
         title="Dealers & distributors"
         description="Find an Axion Lights dealer in Lahore, Islamabad, or Karachi."

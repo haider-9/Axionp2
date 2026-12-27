@@ -46,8 +46,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: '/Logo.png',
-        width: 1200,
-        height: 630,
+        width: 543,
+        height: 543,
         alt: 'Axion Lights Pakistan',
       },
     ],
@@ -74,6 +74,7 @@ export default function RootLayout({
   const organizationSchema = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    '@id': `${getSiteUrl()}#organization`,
     name: 'Axion Lights',
     url: getSiteUrl(),
     logo: `${getSiteUrl()}/Logo.png`,
@@ -86,11 +87,7 @@ export default function RootLayout({
       areaServed: 'PK',
       availableLanguage: ['English', 'Urdu'],
     },
-    sameAs: [
-      // Add your social media URLs here when available
-      // 'https://facebook.com/axionlights',
-      // 'https://instagram.com/axionlights',
-    ],
+    sameAs: ['https://www.instagram.com/axionlights_'],
     address: {
       '@type': 'PostalAddress',
       addressCountry: 'PK',
