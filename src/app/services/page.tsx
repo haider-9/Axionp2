@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Marquee, MarqueeContent, MarqueeItem } from '@/components/ui/marquee';
 import {
   Select,
@@ -112,44 +113,54 @@ const projectTypeImages: Record<string, string> = {
 };
 
 const requirements = [
-  'MEP Design & Material Planning',
+  'MEP design',
+  'Material planning',
   'Electrical Installation',
-  'Facade & Outdoor Lighting',
-  'Indoor, Linear Profile & Staircase Lighting',
-  'Stretch Fabric & Fiber Optic',
-  'Maintenance, Custom or Not Sure',
-  'Other',
+  'Maintenance',
+  'Facade lighting',
+  'Outdoor & landscape',
+  'Indoor lighting',
+  'Linear profile',
+  'Stretch fabric',
+  'Fiber optic star ceiling',
+  'Staircase lighting',
+  'Other or not sure',
 ];
 
 const requirementImages: Record<string, string> = {
-  'MEP Design & Material Planning':
-    'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=70',
+  'MEP design': '/Living_Room_Modern1.jpg',
+  'Material planning': '/Living_Room_Modern1.jpg',
   'Electrical Installation':
     'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=800&q=70',
-  'Facade & Outdoor Lighting':
+  Maintenance: 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=800&q=70',
+  'Facade lighting':
     'https://images.unsplash.com/photo-1487958449943-2429e8be8625?auto=format&fit=crop&w=800&q=70',
-  'Indoor, Linear Profile & Staircase Lighting': '/Living_Room_Modern1.jpg',
-  'Stretch Fabric & Fiber Optic':
+  'Outdoor & landscape': '/landscapping.webp',
+  'Indoor lighting': '/Living_Room_Modern1.jpg',
+  'Linear profile': '/Living_Room_Modern1.jpg',
+  'Stretch fabric': '/Living_Room_Modern1.jpg',
+  'Fiber optic star ceiling':
     'https://images.unsplash.com/photo-1516455590571-18256e5bb9ff?auto=format&fit=crop&w=800&q=70',
-  'Maintenance, Custom or Not Sure':
-    'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=800&q=70',
-  Other:
+  'Staircase lighting': '/Living_Room_Modern1.jpg',
+  'Other or not sure':
     'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=70',
 };
+
+const requirementGroups = [
+  { title: 'Design and electrical', items: requirements.slice(0, 4) },
+  { title: 'Lighting', items: requirements.slice(4, 8) },
+  { title: 'Ceilings and special', items: requirements.slice(8) },
+];
 
 const stages = ['New Construction', 'Renovation', 'Finished Space', 'Just Planning', 'Other'];
-
-const stageImages: Record<string, string> = {
-  'New Construction':
-    'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=70',
-  Renovation:
-    'https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=800&q=70',
-  'Finished Space': '/Living_Room_Modern1.jpg',
-  'Just Planning':
-    'https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=800&q=70',
-  Other:
-    'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=70',
+const stageDescriptions: Record<string, string> = {
+  'New Construction': 'Wiring can still be planned',
+  Renovation: 'Existing space being changed',
+  'Finished Space': 'Adding or upgrading lights',
+  'Just Planning': 'Exploring ideas and budget',
+  Other: 'Tell us a little more',
 };
+
 const cities = [
   'Islamabad',
   'Rawalpindi',
@@ -317,9 +328,11 @@ export default function ServicesPage() {
   const [requirementOther, setRequirementOther] = useState('');
   const [stage, setStage] = useState('');
   const [stageOther, setStageOther] = useState('');
+  const [contactName, setContactName] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
   const [cityOther, setCityOther] = useState('');
+  const [contactNotes, setContactNotes] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
@@ -366,9 +379,11 @@ export default function ServicesPage() {
     setRequirementOther('');
     setStage('');
     setStageOther('');
+    setContactName('');
     setPhone('');
     setCity('');
     setCityOther('');
+    setContactNotes('');
     setError('');
     setIsSubmitting(false);
     setSubmitStatus('idle');
@@ -439,8 +454,10 @@ export default function ServicesPage() {
             req === 'Other' ? requirementOther.trim() || 'Other' : req,
           ),
           stage: fullValue(stage, stageOther),
+          name: contactName.trim(),
           phone: phone.trim(),
           city: city ? fullValue(city, cityOther) : '',
+          notes: contactNotes.trim(),
         }),
       });
 
@@ -1020,18 +1037,35 @@ export default function ServicesPage() {
                         Choose all that apply.
                       </p>
                       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                        {requirements.map((req) => (
-                          <ImageOptionCard
-                            key={req}
-                            label={req}
-                            image={requirementImages[req] ?? requirementImages.Other}
-                            selected={selectedRequirements.includes(req)}
-                            onClick={() => toggleRequirement(req)}
-                            multi
-                          />
-                        ))}
+                        <div className="mt-3 space-y-3 sm:col-span-2 lg:col-span-3">
+                          {requirementGroups.map(group => (
+                            <fieldset key={group.title}>
+                              <legend className="mb-1.5 text-xs font-semibold text-neutral-800">{group.title}</legend>
+                              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                {group.items.map(req => {
+                                  const selected = selectedRequirements.includes(req);
+                                  return (
+                                    <button key={req} type="button" aria-pressed={selected} onClick={() => toggleRequirement(req)}
+                                      className={cn(
+                                        'flex min-h-11 min-w-0 items-center gap-2 rounded-lg border px-1.5 py-1 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                                        selected ? 'border-brand bg-brand-tint' : 'border-slate-200 hover:border-slate-300',
+                                      )}>
+                                      <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md bg-slate-100">
+                                        <Image src={requirementImages[req]} alt="" fill sizes="32px" className="object-cover" />
+                                      </span>
+                                      <span className="min-w-0 flex-1 leading-snug">{req}</span>
+                                      <span aria-hidden="true" className={cn('mr-1 flex size-4 shrink-0 items-center justify-center rounded-[3px] border', selected ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white')}>
+                                        {selected && <Check className="size-3 stroke-[3]" />}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </fieldset>
+                          ))}
+                        </div>
                       </div>
-                      {selectedRequirements.includes('Other') && (
+                      {selectedRequirements.includes('Other or not sure') && (
                         <label className="mt-5 block max-w-md">
                           <span className="text-sm font-medium text-slate-800">
                             Describe your requirement
@@ -1055,18 +1089,17 @@ export default function ServicesPage() {
                       <p className="mt-1.5 text-sm text-neutral-600">
                         This helps us plan wiring and site visits.
                       </p>
-                      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      <div className="mt-4 grid gap-1.5">
                         {stages.map((s) => (
-                          <ImageOptionCard
-                            key={s}
-                            label={s}
-                            image={stageImages[s] ?? stageImages.Other}
-                            selected={stage === s}
-                            onClick={() => {
-                              setStage(s);
-                              if (s !== 'Other') setStageOther('');
-                            }}
-                          />
+                          <button key={s} type="button" aria-pressed={stage === s}
+                            onClick={() => { setStage(s); if (s !== 'Other') setStageOther(''); }}
+                            className={cn(
+                              'flex min-h-[50px] flex-col justify-center rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                              stage === s ? 'border-brand bg-sky-100/80 ring-1 ring-brand' : 'border-slate-200 bg-white hover:border-slate-300',
+                            )}>
+                            <span className="text-sm font-medium leading-snug text-neutral-900">{s === 'Finished Space' ? 'Finished space' : s}</span>
+                            <span className="mt-0.5 text-xs leading-snug text-neutral-500">{stageDescriptions[s]}</span>
+                          </button>
                         ))}
                       </div>
                       {stage === 'Other' && (
@@ -1093,11 +1126,18 @@ export default function ServicesPage() {
                       <p className="mt-1.5 text-sm text-neutral-600">
                         We reply on WhatsApp.
                       </p>
-                      <div className="mt-6 grid max-w-2xl gap-5 sm:grid-cols-2">
+                      <div className="mt-5 grid max-w-2xl gap-x-3 gap-y-2.5 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor="quote-name" className="block text-xs font-medium text-slate-800">
+                            Your name
+                          </label>
+                          <Input id="quote-name" value={contactName} onChange={event => setContactName(event.target.value)}
+                            autoComplete="name" className="mt-1 h-9" />
+                        </div>
                         <div>
                           <label
                             htmlFor="quote-phone"
-                            className="block text-sm font-medium text-slate-800"
+                            className="block text-xs font-medium text-slate-800"
                           >
                             Phone or WhatsApp number <span className="text-red-600">*</span>
                           </label>
@@ -1112,7 +1152,7 @@ export default function ServicesPage() {
                             inputMode="tel"
                             autoComplete="tel"
                             aria-invalid={!!error}
-                            className="mt-1.5 h-10"
+                            className="mt-1 h-9"
                           />
                           {error && (
                             <p className="mt-1.5 text-xs font-medium text-red-600" role="alert">
@@ -1124,7 +1164,7 @@ export default function ServicesPage() {
                         <div>
                           <label
                             htmlFor="quote-city"
-                            className="block text-sm font-medium text-slate-800"
+                            className="block text-xs font-medium text-slate-800"
                           >
                             City <span className="font-normal text-neutral-500">(optional)</span>
                           </label>
@@ -1135,7 +1175,7 @@ export default function ServicesPage() {
                               if (value !== 'Other') setCityOther('');
                             }}
                           >
-                            <SelectTrigger id="quote-city" className="mt-1.5 h-10 w-full">
+                            <SelectTrigger id="quote-city" className="mt-1 h-9 w-full">
                               <SelectValue placeholder="Select a city" />
                             </SelectTrigger>
                             <SelectContent>
@@ -1147,6 +1187,13 @@ export default function ServicesPage() {
                             </SelectContent>
                           </Select>
                         </div>
+
+                        <label htmlFor="quote-notes" className="sm:col-span-2">
+                          <span className="block text-xs font-medium text-slate-800">Anything else? (optional)</span>
+                          <Textarea id="quote-notes" value={contactNotes} onChange={event => setContactNotes(event.target.value)}
+                            placeholder="Area size, rooms, timeline" rows={2} maxLength={1000}
+                            className="mt-1 min-h-12 resize-y" />
+                        </label>
 
                         {city === 'Other' && (
                           <div className="sm:col-span-2">
@@ -1171,32 +1218,68 @@ export default function ServicesPage() {
 
                   {step === 5 && (
                     <div>
+                      {submitStatus === 'success' ? (
+                        <div role="status">
+                          <div className="rounded-xl bg-brand px-5 py-6 text-center text-white sm:px-8">
+                            <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-white text-brand">
+                              <CheckCircle2 className="size-7" aria-hidden />
+                            </span>
+                            <h3 className="mt-3 text-xl font-semibold">Thank you{contactName.trim() ? `, ${contactName.trim()}` : ''}</h3>
+                            <p className="mt-1 text-sm text-white/90">Your quote request is with our team.</p>
+                          </div>
+
+                          <div className="mt-4 grid gap-4 sm:grid-cols-[1.15fr_0.85fr]">
+                            <section aria-label="What happens next" className="px-1 py-2">
+                              <h4 className="text-sm font-semibold text-neutral-900">What happens next</h4>
+                              <ol className="mt-3 space-y-3">
+                                {[
+                                  ['Request received', 'Just now'],
+                                  ['We message you on WhatsApp', `Within one working day, on ${phone.trim()}`],
+                                  ['Details or site visit', 'We confirm measurements and needs'],
+                                  ['Your quotation', 'Sent to you for review'],
+                                ].map(([title, description], index) => (
+                                  <li key={title} className="relative flex gap-2.5 text-xs">
+                                    <span aria-hidden className={cn('relative mt-0.5 flex size-3 shrink-0 rounded-full border', index === 0 ? 'border-brand bg-brand' : 'border-brand bg-white')} />
+                                    <span><strong className="block font-semibold text-neutral-900">{title}</strong><span className="mt-0.5 block leading-snug text-neutral-600">{description}</span></span>
+                                  </li>
+                                ))}
+                              </ol>
+                            </section>
+                            <section aria-label="Your request" className="rounded-xl bg-slate-100 p-4">
+                              <h4 className="text-sm font-semibold text-neutral-900">Your request</h4>
+                              <dl className="mt-2 space-y-2 text-xs">
+                                {[
+                                  ['Project', fullValue(projectType, projectTypeOther)],
+                                  ['Services', fullList(selectedRequirements, requirementOther)],
+                                  ['Stage', fullValue(stage, stageOther)],
+                                  ['City', city ? fullValue(city, cityOther) : 'Not specified'],
+                                ].map(([label, value]) => (
+                                  <div key={label}><dt className="text-neutral-500">{label}</dt><dd className="mt-0.5 font-medium text-neutral-900">{value}</dd></div>
+                                ))}
+                              </dl>
+                            </section>
+                          </div>
+
+                          <div className="mt-5 flex flex-wrap justify-center gap-2">
+                            <a href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hi Axion, I have sent a quotation request for ${fullValue(projectType, projectTypeOther)}. I would like to share photos or plans.`)}`}
+                              target="_blank" rel="noopener noreferrer"
+                              className="inline-flex min-h-10 items-center rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                              Send photos or plans on WhatsApp
+                            </a>
+                            <button type="button" onClick={resetWizard}
+                              className="inline-flex min-h-10 items-center rounded-md border border-slate-200 px-4 text-xs font-semibold text-neutral-900 hover:bg-slate-50">
+                              Start another request
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                      <>
                       <h3 className="text-xl font-semibold tracking-tight text-neutral-900 sm:text-2xl">
-                        {submitStatus === 'success'
-                          ? 'Quotation request sent'
-                          : 'Review quotation request'}
+                        Review quotation request
                       </h3>
                       <p className="mt-1.5 text-sm text-neutral-600">
-                        {submitStatus === 'success'
-                          ? submitMessage
-                          : 'Confirm your details below, then send your request to our sales team.'}
+                        Confirm your details below, then send your request to our sales team.
                       </p>
-
-                      {submitStatus === 'success' && (
-                        <div
-                          role="status"
-                          className="mt-5 flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
-                        >
-                          <CheckCircle2
-                            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
-                            aria-hidden
-                          />
-                          <span>
-                            We’ve emailed your request to our team. We’ll follow up on{' '}
-                            <span className="font-semibold">{phone.trim()}</span>.
-                          </span>
-                        </div>
-                      )}
 
                       <div className="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-slate-50/70">
                         <dl className="divide-y divide-slate-200">
@@ -1228,7 +1311,6 @@ export default function ServicesPage() {
                       )}
 
                       <div className="mt-6 flex flex-wrap items-center gap-3">
-                        {submitStatus !== 'success' && (
                           <Button
                             type="button"
                             variant="brand"
@@ -1249,8 +1331,9 @@ export default function ServicesPage() {
                               </>
                             )}
                           </Button>
-                        )}
                       </div>
+                      </>
+                      )}
                     </div>
                   )}
                 </div>
