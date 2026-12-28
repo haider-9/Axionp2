@@ -56,6 +56,33 @@ const serviceStats = [
   { value: '1-year', label: 'Warranty', appearance: 'border-neutral-950 bg-white text-neutral-950' },
 ];
 
+const lightingOrganizations = [
+  {
+    name: 'International Commission on Illumination',
+    abbreviation: 'CIE',
+    logo: '/services/clients/CIE.png',
+    href: 'https://www.cie.co.at/',
+  },
+  {
+    name: 'International Electrotechnical Commission',
+    abbreviation: 'IEC',
+    logo: '/services/clients/IEC.png',
+    href: 'https://www.iec.ch/',
+  },
+  {
+    name: 'Illuminating Engineering Society',
+    abbreviation: 'IES',
+    logo: '/services/clients/IES.png',
+    href: 'https://ies.org/',
+  },
+  {
+    name: 'National Energy Efficiency & Conservation Authority',
+    abbreviation: 'NEECA',
+    logo: '/services/clients/NEECA.png',
+    href: 'https://neeca.gov.pk/',
+  },
+];
+
 const quoteProjectTypes = [
   'Residential',
   'Commercial',
@@ -665,6 +692,34 @@ export default function ServicesClient({ serviceList, projects, servicesFaqs }: 
 
       <LightingStandardsSection />
       <DeliveredProjectsSection projects={projects} />
+
+      <section aria-labelledby="lighting-organizations-heading" className="catalog-container py-14 sm:py-16">
+        <div className="mx-auto max-w-2xl text-center">
+          <h2
+            id="lighting-organizations-heading"
+            className="text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl"
+          >
+            Organizations
+          </h2>
+        </div>
+        <ul className="mx-auto mt-8 grid max-w-5xl grid-cols-2 items-center gap-x-5 gap-y-6 sm:mt-10 sm:grid-cols-4 sm:gap-8">
+          {lightingOrganizations.map(({ name, abbreviation, logo, href }) => (
+            <li key={abbreviation}>
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${name} (${abbreviation}), opens official website in a new tab`}
+                className="flex h-24 items-center justify-center rounded-md px-3 py-2 opacity-80 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-4 sm:h-28 sm:px-5"
+              >
+                <span className="relative block h-full w-full max-w-28 sm:max-w-36">
+                  <Image src={logo} alt="" fill sizes="(min-width: 640px) 112px, 40vw" className="object-contain" />
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {/* Why Axion */}
       <section
