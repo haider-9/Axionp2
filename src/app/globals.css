@@ -40,7 +40,7 @@
   /* Muted secondary text */
   --color-primary-accent: #E1B857;
   /* Golden accent */
-  --color-main-text: #0C1E33;
+  --color-main-text: var(--color-logo);
   --invoice-foreground: #000000;
   --invoice-secondary: #444444;
   --invoice-muted: #666666;
@@ -54,7 +54,7 @@
   --card-foreground: var(--color-text);
   --popover: var(--color-background);
   --popover-foreground: var(--color-text);
-  --primary: var(--color-primary);
+  --primary: var(--color-logo);
   --primary-foreground: #ffffff;
   --secondary: var(--color-surface);
   --secondary-foreground: var(--color-text);

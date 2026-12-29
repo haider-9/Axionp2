@@ -447,11 +447,11 @@ Please provide me with a detailed quote. Thank you!`,
       <div className="w-full bg-white">
         <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
           <div className="text-sm sm:text-md mt-8 font-semibold capitalize">
-            <Link href="/" className="text-gray-500 hover:text-[var(--color-primary)] transition-colors">
+            <Link href="/" className="text-gray-500 hover:text-brand transition-colors">
               Home
             </Link>
             <span className="mx-2 text-gray-400">/</span>
-            <Link href="/products" className="text-gray-500 hover:text-[var(--color-primary)] transition-colors">
+            <Link href="/products" className="text-gray-500 hover:text-brand transition-colors">
               Products
             </Link>
             <span className="mx-2 text-gray-400">/</span>
@@ -840,7 +840,10 @@ Please provide me with a detailed quote. Thank you!`,
                 [&_code]:text-xs [&_code]:bg-gray-100 [&_code]:px-1 [&_code]:rounded
                 [&_pre]:text-xs [&_pre]:bg-gray-900 [&_pre]:text-gray-100 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:my-3
                 [&_blockquote]:text-sm [&_blockquote]:border-l-4 [&_blockquote]:border-gray-300 [&_blockquote]:pl-4 [&_blockquote]:text-gray-600 [&_blockquote]:italic [&_blockquote]:my-2
-              " dangerouslySetInnerHTML={{ __html: product.description || '' }} />
+              "
+                style={{ '--tw-prose-links': 'var(--color-logo)', '--tw-prose-headings': 'var(--color-logo)' } as React.CSSProperties}
+                dangerouslySetInnerHTML={{ __html: product.description || '' }}
+              />
               </div>
             )}
 
@@ -875,7 +878,7 @@ Please provide me with a detailed quote. Thank you!`,
                         <Button type="button" variant="brand">Write a review</Button>
                       </DialogTrigger>
                       <DialogContent
-                        overlayClassName="bg-slate-950/20 backdrop-blur-sm"
+                        overlayClassName="bg-black/20 backdrop-blur-sm"
                         className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
                       >
                         <DialogHeader>
@@ -1046,7 +1049,7 @@ Please provide me with a detailed quote. Thank you!`,
 
             {/* Review Detail Dialog */}
             <Dialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
-              <DialogContent overlayClassName="bg-slate-950/20 backdrop-blur-sm" className="sm:max-w-xl max-h-[80vh] p-0">
+              <DialogContent overlayClassName="bg-black/20 backdrop-blur-sm" className="sm:max-w-xl max-h-[80vh] p-0">
                 {selectedReview && (
                   <ScrollArea className="max-h-[80vh] p-6">
                     <div className="space-y-4">

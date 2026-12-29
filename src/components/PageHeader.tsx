@@ -45,7 +45,7 @@ const PageHeader = ({ title, titleHighlight, subtitle, breadcrumbs }: PageHeader
                 {crumb.href && !isLast ? (
                   <Link
                     href={crumb.href}
-                    className="text-gray-500 hover:text-[var(--color-primary)] transition-colors"
+                    className="text-gray-500 hover:text-brand transition-colors"
                   >
                     {crumb.name}
                   </Link>
