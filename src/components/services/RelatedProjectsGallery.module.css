@@ -89,7 +89,7 @@
     bottom: 0;
     display: block;
     height: 25%;
-    background: rgb(0 0 0 / 42%);
+    background: color-mix(in srgb, var(--color-black) 42%, transparent);
     opacity: 0;
     transition: opacity 350ms ease;
     pointer-events: none;

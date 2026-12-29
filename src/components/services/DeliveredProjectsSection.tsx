@@ -85,7 +85,7 @@ export default function DeliveredProjectsSection({ projects }: { projects: Proje
                     <Link
                       key={project.slug}
                       href={`/projects/${encodeURIComponent(project.slug)}`}
-                      className="relative isolate flex aspect-[18/25] min-w-0 flex-col justify-end overflow-hidden rounded-[1.25rem] bg-brand-ink text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+                      className="relative isolate flex aspect-[18/25] min-w-0 flex-col justify-end overflow-hidden rounded-[1.25rem] bg-brand text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
                     >
                       {project.images?.[0] && (
                         <Image
@@ -98,7 +98,7 @@ export default function DeliveredProjectsSection({ projects }: { projects: Proje
                       )}
                       <div
                         aria-hidden="true"
-                        className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_35%,rgba(5,12,24,0.15)_48%,rgba(5,12,24,0.90)_70%,#050c18_100%)]"
+                        className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent_35%,color-mix(in_srgb,var(--color-black)_15%,transparent)_48%,color-mix(in_srgb,var(--color-black)_90%,transparent)_70%,var(--color-black)_100%)]"
                       />
                       <div className="relative p-4 [overflow-wrap:anywhere]">
                         <h3 className="line-clamp-2 text-lg font-bold leading-tight tracking-tight">

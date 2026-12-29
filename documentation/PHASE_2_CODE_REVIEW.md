@@ -32,7 +32,7 @@
 
 | Finding | Proposed fix |
 | --- | --- |
-| Generic blue accents and independent styles make related screens look inconsistent. | Use Axion blue (`#0077B6`) through shared brand tokens for controls, links, and focus states. Apply shared text selection and scrollbar thumb colors. Keep color swatches tied to catalog data. |
+| Generic blue accents and independent styles make related screens look inconsistent. | Use Axion blue (`#0B3567`) through shared brand tokens for controls, links, and focus states. Apply shared text selection and scrollbar thumb colors. Keep color swatches tied to catalog data. |
 | The mobile menu needs a dependable scrolling region, and smooth scrolling needs to respect user preferences. | Keep the menu header fixed and place links and footer inside a ScrollArea with a hidden scrollbar. Use Lenis through the shared layout with reduced-motion support. Keep the footer free of theme controls under the agreed light-only scope. |
 | The search overlay is narrow and its background reads as bright white. | Widen it within the viewport, give the surface a muted tint, keep the search input accessible while scrolling, and let the category grid use the added width. |
 | Homepage category links need to resolve to valid category pages. | Link tiles to the verified `/category/[slug]` routes, including Track Lighting and Chandelier. Keep `/products?category=…` available for filtered browsing with the selected filter shown and canonical metadata preserved. |

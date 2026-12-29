@@ -140,7 +140,7 @@ export default function ServiceSectionsRenderer({
           return (
             <section
               key={section.id}
-              className="relative isolate flex min-h-[38rem] items-center overflow-hidden bg-brand-ink text-white sm:min-h-[41.25rem]"
+              className="relative isolate flex min-h-[38rem] items-center overflow-hidden bg-brand text-white sm:min-h-[41.25rem]"
             >
               {heroImage && (
                 <picture className="absolute inset-0 -z-20 block">
@@ -369,7 +369,7 @@ export default function ServiceSectionsRenderer({
           return (
             <section key={section.id} className="catalog-container grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-10 sm:py-16 lg:block">
               <h2 className="text-2xl font-semibold leading-tight tracking-tight text-neutral-900 sm:text-3xl lg:mt-3">
-                Why choose <span className="block text-[#0573b6]">Us</span>
+                Why choose <span className="block text-brand">Us</span>
               </h2>
 
               {/* Body */}
@@ -426,7 +426,7 @@ export default function ServiceSectionsRenderer({
           if (!data.quote?.trim()) return null;
           return (
             <section key={section.id} className="catalog-container py-6 sm:py-8">
-              <figure className="rounded-lg bg-[var(--color-logo)] px-6 py-12 text-center text-white sm:px-12 sm:py-16">
+              <figure className="rounded-lg bg-brand px-6 py-12 text-center text-white sm:px-12 sm:py-16">
                 <blockquote className="mx-auto max-w-6xl text-lg font-semibold leading-snug sm:text-xl">
                   <p>“{data.quote}”</p>
                 </blockquote>
@@ -538,12 +538,12 @@ export default function ServiceSectionsRenderer({
                       key={product.slug}
                       href={`/product/${encodeURIComponent(product.slug)}`}
                       prefetch={false}
-                      className="group flex min-h-12 items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-slate-900 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2 sm:min-h-14 sm:px-6 sm:py-3"
+                      className="group flex min-h-12 items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-slate-900 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:min-h-14 sm:px-6 sm:py-3"
                     >
                       <span className="line-clamp-2 text-sm font-medium leading-snug sm:text-base">
                         {productNames.get(product.slug)?.trim() || product.name}
                       </span>
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white sm:size-8">
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-white sm:size-8">
                         <ArrowUpRight
                           className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5 sm:size-4"
                           aria-hidden
@@ -556,12 +556,12 @@ export default function ServiceSectionsRenderer({
                       key={product.id}
                       href={product.href}
                       prefetch={false}
-                      className="group flex min-h-12 items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-slate-900 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2 sm:min-h-14 sm:px-6 sm:py-3"
+                      className="group flex min-h-12 items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-slate-900 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:min-h-14 sm:px-6 sm:py-3"
                     >
                       <span className="line-clamp-2 text-sm font-medium leading-snug sm:text-base">
                         {product.name}
                       </span>
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-950 text-white sm:size-8">
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-white sm:size-8">
                         <ArrowUpRight
                           className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:size-4"
                           aria-hidden
@@ -573,7 +573,7 @@ export default function ServiceSectionsRenderer({
                 <div className="mt-6 flex justify-start sm:mt-8 sm:justify-center">
                   <Link
                     href="/products"
-                    className="group inline-flex items-center gap-2 border-b border-sky-700 pb-1 text-sm font-medium text-sky-800 transition-colors hover:border-sky-950 hover:text-sky-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2"
+                    className="group inline-flex items-center gap-2 border-b border-brand pb-1 text-sm font-medium text-brand transition-colors hover:border-brand-strong hover:text-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                   >
                     Explore our lighting range
                     <ArrowUpRight
@@ -598,7 +598,7 @@ export default function ServiceSectionsRenderer({
         }
         if (section.type === 'cta') {
           return (
-            <section key={section.id} className="bg-brand-ink text-white">
+            <section key={section.id} className="bg-brand text-white">
               <div className="catalog-container flex flex-col gap-5 py-12 sm:flex-row sm:items-center sm:justify-between">
                 <div className="*:text-white/80">
                   <SectionHeading section={section} service={service} />

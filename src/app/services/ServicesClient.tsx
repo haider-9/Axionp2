@@ -49,10 +49,10 @@ const projectTypes = [
 
 const projectsDelivered = '700+';
 const serviceStats = [
-  { value: '15+', label: 'Years of experience', appearance: 'col-span-2 border-brand-strong bg-brand-strong text-white' },
+  { value: '15+', label: 'Years of experience', appearance: 'col-span-2 border-brand bg-brand text-white' },
   { value: projectsDelivered, label: 'Projects delivered', appearance: 'border-neutral-950 bg-white text-neutral-950' },
-  { value: '200+', label: 'Products in our range', appearance: 'border-neutral-950 bg-neutral-950 text-white' },
-  { value: '24/7', label: 'Support', appearance: 'border-neutral-950 bg-neutral-950 text-white' },
+  { value: '200+', label: 'Products in our range', appearance: 'border-neutral-950 bg-brand text-white' },
+  { value: '24/7', label: 'Support', appearance: 'border-neutral-950 bg-brand text-white' },
   { value: '1-year', label: 'Warranty', appearance: 'border-neutral-950 bg-white text-neutral-950' },
 ];
 
@@ -245,7 +245,7 @@ function ImageOptionCard({
         className={cn(
           'absolute inset-0 transition-colors duration-200',
           selected
-            ? 'bg-gradient-to-t from-brand-ink/85 via-brand-ink/45 to-brand-ink/25'
+            ? 'bg-gradient-to-t from-black/85 via-black/45 to-black/25'
             : 'bg-gradient-to-t from-black/75 via-black/35 to-black/15 group-hover:from-black/80 group-hover:via-black/40',
         )}
       />
@@ -488,7 +488,7 @@ export default function ServicesClient({ serviceList, projects, servicesFaqs }: 
 
   return (
     <div className="bg-white text-slate-900">
-      {/* Hero — clean neutral black shade overlay */}
+      {/* Hero — black shade overlay */}
       <section className="relative isolate overflow-hidden bg-black text-white">
         <div className="absolute inset-0">
           <Image
@@ -742,7 +742,7 @@ export default function ServicesClient({ serviceList, projects, servicesFaqs }: 
               <Link
                 href="/about"
                 aria-label="Learn more about Axion"
-                className="ml-3 inline-flex size-11 items-center justify-center rounded-full bg-neutral-950 align-middle text-white hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand lg:size-14"
+                className="ml-3 inline-flex size-11 items-center justify-center rounded-full bg-brand align-middle text-white hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand lg:size-14"
               >
                 <ArrowRight className="size-5 lg:size-7" aria-hidden />
               </Link>
@@ -785,7 +785,7 @@ export default function ServicesClient({ serviceList, projects, servicesFaqs }: 
       <section
         id="quote-wizard"
         aria-labelledby="quote-heading"
-        className="scroll-mt-16 bg-brand-ink text-white"
+        className="scroll-mt-16 bg-brand text-white"
       >
         <div className="catalog-container py-16 sm:py-20">
           <div className="mx-auto max-w-2xl text-center">
@@ -848,7 +848,7 @@ export default function ServicesClient({ serviceList, projects, servicesFaqs }: 
                   <div className="mt-3 grid grid-cols-3 gap-2">
                     {['Residential', 'Commercial', 'Hospitality'].map(type => (
                       <button key={type} type="button" onClick={() => openWizard(type)}
-                        className="relative flex aspect-[1.5] items-end overflow-hidden rounded-md bg-brand-ink p-2 text-left text-xs font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                        className="relative flex aspect-[1.5] items-end overflow-hidden rounded-md bg-brand p-2 text-left text-xs font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                         <Image src={projectTypeImages[type]} alt="" fill sizes="100px" className="object-cover" />
                         <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
                         <span className="relative">{type}</span>
@@ -884,10 +884,10 @@ export default function ServicesClient({ serviceList, projects, servicesFaqs }: 
               <div
                 id="quote-form-panel"
                 aria-label="Project quotation wizard"
-                className="grid max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-[#0b0c0e] text-slate-900 lg:grid-cols-[195px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)]"
+                className="grid max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-brand text-slate-900 lg:grid-cols-[195px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)]"
               >
               {/* Left split rail — vertical step tracker & live summary */}
-              <aside className="flex flex-col justify-between border-b border-slate-200 bg-[#0b0c0e] p-4 text-white sm:p-5 lg:border-b-0 lg:border-r lg:border-slate-200 lg:p-5">
+              <aside className="flex flex-col justify-between border-b border-white/20 bg-brand p-4 text-white sm:p-5 lg:border-b-0 lg:border-r lg:border-white/20 lg:p-5">
                 <div>
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold text-white">
@@ -911,8 +911,8 @@ export default function ServicesClient({ serviceList, projects, servicesFaqs }: 
                               isActive
                                 ? 'bg-brand-tint font-semibold text-neutral-900'
                                 : isComplete
-                                  ? 'font-medium text-neutral-700 hover:bg-slate-100'
-                                  : 'cursor-default text-slate-400',
+                                  ? 'font-medium text-white/85 hover:bg-white/15 hover:text-white'
+                                  : 'cursor-default text-white/45',
                             )}
                           >
                             <span
@@ -944,7 +944,7 @@ export default function ServicesClient({ serviceList, projects, servicesFaqs }: 
                   <p>Prefer to talk directly?</p>
                   <a
                     href="tel:+923174411140"
-                    className="mt-1 inline-block font-semibold text-white hover:text-brand"
+                    className="mt-1 inline-block font-semibold text-white hover:text-brand-soft"
                   >
                     +92 317 4411140
                   </a>
@@ -1075,7 +1075,7 @@ export default function ServicesClient({ serviceList, projects, servicesFaqs }: 
                             onClick={() => { setStage(s); if (s !== 'Other') setStageOther(''); }}
                             className={cn(
                               'flex min-h-[50px] flex-col justify-center rounded-lg border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
-                              stage === s ? 'border-brand bg-sky-100/80 ring-1 ring-brand' : 'border-slate-200 bg-white hover:border-slate-300',
+                              stage === s ? 'border-brand bg-brand-tint ring-1 ring-brand' : 'border-slate-200 bg-white hover:border-slate-300',
                             )}>
                             <span className="text-sm font-medium leading-snug text-neutral-900">{s === 'Finished Space' ? 'Finished space' : s}</span>
                             <span className="mt-0.5 text-xs leading-snug text-neutral-500">{stageDescriptions[s]}</span>

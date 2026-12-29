@@ -30,8 +30,8 @@
   /* Red */
 
   /* Project-specific brand tokens */
-  --color-logo: #0077B6;
-  /* Brand teal used across buttons/links */
+  --color-logo: #0B3567;
+  /* Brand blue used across buttons/links */
   --color-primary-dark: #050B1B;
   /* Dark hero/section background */
   --color-warm-white: #F5F3EB;
@@ -82,11 +82,11 @@
   --sidebar-border: var(--color-border);
   --sidebar-ring: var(--color-accent);
 
-  --color-brand-hover: #005a8a;
-  --brand-ink: #073952;
-  --brand-tint: #f0f7fb;
-  --brand-soft: #e0f0f8;
-  --brand-border: #afd4e8;
+  --color-brand-hover: #08284E;
+  --brand-ink: #061C38;
+  --brand-tint: #F0F4FA;
+  --brand-soft: #DCE7F5;
+  --brand-border: #B3CBE6;
   --color-collection-gradient-end: var(--brand-ink);
   --color-collection-gradient-mid: var(--color-brand-hover);
   --color-collection-gradient-start: var(--color-logo);

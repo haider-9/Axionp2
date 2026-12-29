@@ -43,7 +43,7 @@ export default function LightingStandardsSection({
   standards = defaultStandards,
 }: LightingStandardsSectionProps) {
   return (
-    <section aria-labelledby="lighting-standards-heading" className="w-full bg-brand/80 text-white">
+    <section aria-labelledby="lighting-standards-heading" className="w-full bg-brand text-white">
       <div className="catalog-container  py-16 sm:py-20">
         <div className="mx-auto w-full">
           <h2

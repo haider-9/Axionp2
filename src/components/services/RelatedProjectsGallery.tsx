@@ -90,7 +90,7 @@ export default function RelatedProjectsGallery({ projects }: RelatedProjectsGall
                   onMouseEnter={() => setActiveProjectIndex(index)}
                   onFocus={() => setActiveProjectIndex(index)}
                   aria-label={`${project.title}${isActive ? ', expanded' : ''}`}
-                  className={`${styles.card} ${styles.desktopCard} group relative isolate flex min-w-0 overflow-hidden rounded-lg bg-slate-800 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2`}
+                  className={`${styles.card} ${styles.desktopCard} group relative isolate flex min-w-0 overflow-hidden rounded-lg bg-brand text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2`}
                 >
                   {project.image && (
                     <Image
@@ -115,7 +115,7 @@ export default function RelatedProjectsGallery({ projects }: RelatedProjectsGall
                     >
                       <div className="overflow-hidden">
                         {(project.application || project.location) && (
-                          <p className="mt-2 hidden border-l-2 border-sky-400 pl-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-sky-300 sm:block sm:text-xs">
+                          <p className="mt-2 hidden border-l-2 border-brand-border pl-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-soft sm:block sm:text-xs">
                             {project.application || project.location}
                           </p>
                         )}
@@ -124,7 +124,7 @@ export default function RelatedProjectsGallery({ projects }: RelatedProjectsGall
                             {project.overview}
                           </p>
                         )}
-                        <span className="mt-2 hidden items-center gap-1 text-xs font-semibold text-sky-300 sm:inline-flex sm:text-sm">
+                        <span className="mt-2 hidden items-center gap-1 text-xs font-semibold text-brand-soft sm:inline-flex sm:text-sm">
                           View project
                           <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5" aria-hidden />
                         </span>
@@ -149,7 +149,7 @@ export default function RelatedProjectsGallery({ projects }: RelatedProjectsGall
                 onClick={() => scrollToProject(index)}
                 aria-label={`Show project ${index + 1}: ${project.title}`}
                 aria-current={activeProjectIndex === index ? 'true' : undefined}
-                className={`size-2 rounded-full transition-colors ${activeProjectIndex === index ? 'bg-sky-700' : 'bg-slate-300'}`}
+                className={`size-2 rounded-full transition-colors ${activeProjectIndex === index ? 'bg-brand' : 'bg-slate-300'}`}
               />
             ))}
           </div>
@@ -158,7 +158,7 @@ export default function RelatedProjectsGallery({ projects }: RelatedProjectsGall
         <div className="mt-6 flex justify-center sm:mt-7">
           <Link
             href="/projects"
-            className="group inline-flex items-center gap-2 border-b border-sky-700 pb-1 text-sm font-semibold text-sky-800 transition-colors hover:border-sky-950 hover:text-sky-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
+            className="group inline-flex items-center gap-2 border-b border-brand pb-1 text-sm font-semibold text-brand transition-colors hover:border-brand-strong hover:text-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
           >
             Explore All Projects
             <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:-translate-y-0.5" aria-hidden />

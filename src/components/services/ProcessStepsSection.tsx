@@ -67,7 +67,7 @@ export default function ProcessStepsSection({
   return (
     <div ref={sectionRef} className="relative">
       <div className="sticky top-0">
-        <section className="h-[min(72svh,40rem)] overflow-y-auto bg-brand-ink text-white">
+        <section className="h-[min(72svh,40rem)] overflow-y-auto bg-brand text-white">
           <div className="catalog-container grid min-h-full content-center gap-3 py-5 sm:gap-5 sm:py-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-16 lg:py-8">
             {/* Active step image: first on mobile, right column on desktop */}
             <div className="order-1 lg:order-2">
@@ -140,7 +140,7 @@ export default function ProcessStepsSection({
                     >
                       <span
                         className={`pt-0.5 text-sm font-semibold tabular-nums ${
-                          isActive ? 'text-sky-300' : 'text-sky-200/50'
+                          isActive ? 'text-brand-soft' : 'text-brand-soft/55'
                         }`}
                       >
                         {String(index + 1).padStart(2, '0')}
