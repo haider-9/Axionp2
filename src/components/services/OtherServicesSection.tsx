@@ -8,8 +8,8 @@ export default function OtherServicesSection({ services }: { services: ServiceIt
   if (!otherServices.length) return null;
 
   return (
-    <section aria-labelledby="other-services" className="catalog-container py-14 sm:py-16">
-      <h2 id="other-services" className="text-left text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">
+    <section aria-labelledby="other-services" className="catalog-container py-12 sm:py-14 lg:py-16">
+      <h2 id="other-services" className="text-left text-[1.625rem] font-semibold leading-tight tracking-tight text-neutral-900 sm:text-3xl">
         Other services
       </h2>
       <div className="mt-3 flex justify-start">
@@ -28,7 +28,7 @@ export default function OtherServicesSection({ services }: { services: ServiceIt
             <Link
               key={service.slug}
               href={`/services/${encodeURIComponent(service.slug)}`}
-              className="group flex h-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="group flex h-full flex-col overflow-hidden rounded-md border border-slate-200 bg-white transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-200">
                 {image && (

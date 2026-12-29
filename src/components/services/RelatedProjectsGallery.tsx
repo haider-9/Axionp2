@@ -50,16 +50,16 @@ export default function RelatedProjectsGallery({ projects }: RelatedProjectsGall
     <section
       aria-labelledby="related-projects-heading"
     >
-      <div className="catalog-container py-10 sm:py-16">
+      <div className="catalog-container py-12 sm:py-14 lg:py-16">
         <div>
           <h2
             id="related-projects-heading"
-            className="text-2xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-4xl"
+            className="text-[1.625rem] font-semibold leading-tight tracking-tight text-slate-950 sm:text-3xl"
           >
             <span className="sm:hidden">Lighting Projects That Inspire</span>
             <span className="hidden sm:inline">Projects that shape the experience</span>
           </h2>
-          <p className="mt-2 max-w-sm text-sm text-slate-600 sm:mt-3 sm:max-w-none sm:text-base">
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600 sm:mt-3 sm:text-base">
             <span className="sm:hidden">Explore some of our architectural lighting installations.</span>
             <span className="hidden sm:inline">A selection of architectural lighting projects.</span>
           </p>
@@ -68,11 +68,11 @@ export default function RelatedProjectsGallery({ projects }: RelatedProjectsGall
         <div
           ref={carouselRef}
           onScroll={updateActiveProject}
-          className={`${styles.carouselViewport} mt-6 pb-2 sm:mt-8`}
+          className={`${styles.carouselViewport} mt-5 pb-2 sm:mt-7`}
           aria-label="Featured lighting projects"
         >
           <div
-            className={`${styles.track} ${styles.desktopTrack} h-[300px] gap-3 transition-[grid-template-columns] duration-500 ease-in-out sm:h-[min(448px,70vh)] sm:min-h-[360px] sm:gap-2`}
+            className={`${styles.track} ${styles.desktopTrack} h-[270px] gap-3 transition-[grid-template-columns] duration-500 ease-in-out sm:h-[min(380px,58vh)] sm:min-h-[320px] sm:gap-2`}
             style={{
               '--desktop-columns': desktopColumns,
               '--desktop-min-width': desktopMinWidth,

@@ -29,7 +29,6 @@ export default function ProcessStepsSection({
   const [activeIndex, setActiveIndex] = useState(0);
   const sectionRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
-  // The spacer provides the pin distance independently of the content height.
   const pinDistance = steps.length > 1 ? steps.length * 240 : 0;
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -39,7 +38,7 @@ export default function ProcessStepsSection({
   useMotionValueEvent(scrollYProgress, 'change', (progress) => {
     if (!pinDistance) return;
     const position = progress * steps.length;
-    setActiveIndex(current => {
+    setActiveIndex((current) => {
       if (position >= current - 0.1 && position <= current + 1.1) return current;
       return Math.max(0, Math.min(steps.length - 1, Math.floor(position)));
     });
@@ -56,7 +55,6 @@ export default function ProcessStepsSection({
   };
 
   const activeStep = steps[activeIndex] ?? steps[0];
-
   if (!activeStep) return null;
 
   const activeImage = activeStep.image || image;
@@ -67,11 +65,11 @@ export default function ProcessStepsSection({
   return (
     <div ref={sectionRef} className="relative">
       <div className="sticky top-0">
-        <section className="h-[min(72svh,40rem)] overflow-y-auto bg-brand text-white">
-          <div className="catalog-container grid min-h-full content-center gap-3 py-5 sm:gap-5 sm:py-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center lg:gap-16 lg:py-8">
-            {/* Active step image: first on mobile, right column on desktop */}
+        <section className="bg-brand text-white">
+          {/* Keep scrolling on the page so the pinned steps follow the same scroll position. */}
+          <div className="catalog-container grid min-h-[min(68svh,36rem)] content-center gap-5 py-6 sm:gap-7 sm:py-8 lg:grid-cols-2 lg:items-center lg:gap-10 lg:py-10">
             <div className="order-1 lg:order-2">
-              <div className="relative aspect-[16/9] max-h-[40svh] w-full overflow-hidden rounded-md bg-white/10">
+              <div className="relative aspect-[4/3] max-h-[28svh] w-full overflow-hidden rounded-md bg-white/10 lg:max-h-[42svh]">
                 <AnimatePresence initial={false}>
                   {activeImage && (
                     <motion.div
@@ -93,15 +91,13 @@ export default function ProcessStepsSection({
                   )}
                 </AnimatePresence>
               </div>
-
-              {/* Share a grid cell so longer descriptions don't shift the image while scrolling. */}
               <div className="hidden lg:grid">
                 {steps.map((step, index) =>
                   step.text ? (
                     <p
                       key={`${step.title}-${index}`}
                       aria-hidden={index !== activeIndex}
-                      className={`col-start-1 row-start-1 mt-4 text-base leading-relaxed text-white/75 transition-[opacity,visibility] duration-200 ${
+                      className={`col-start-1 row-start-1 mt-3 text-sm leading-relaxed text-white/80 transition-[opacity,visibility] duration-200 sm:mt-4 sm:text-base ${
                         index === activeIndex ? 'visible opacity-100' : 'invisible opacity-0'
                       }`}
                     >
@@ -112,54 +108,46 @@ export default function ProcessStepsSection({
               </div>
             </div>
 
-            {/* Heading and steps */}
             <div className="order-2 lg:order-1">
-              <h2 className="max-w-3xl text-xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
+              <h2 className="max-w-3xl text-[1.625rem] font-semibold leading-tight tracking-tight text-white sm:text-3xl">
                 {heading}
               </h2>
-
               {intro && (
-                <p className="mt-2 max-w-2xl text-xs leading-relaxed text-white/75 sm:mt-4 sm:text-base">
+                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/80 sm:mt-3 sm:text-base">
                   {intro}
                 </p>
               )}
 
-              <div className="mt-2 sm:mt-8">
+              <div className="mt-4 sm:mt-6">
                 {steps.map((step, index) => {
                   const isActive = index === activeIndex;
-
                   return (
                     <button
                       key={`${step.title}-${index}`}
                       type="button"
                       aria-current={isActive ? 'step' : undefined}
                       onClick={() => handleStepClick(index)}
-                      className={`group relative grid w-full grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-3 border-t border-white/10 py-2 text-left transition-colors duration-300 first:border-t-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:py-3.5 ${
-                        isActive ? 'text-white' : 'text-white/55'
+                      className={`group relative grid w-full grid-cols-[2rem_minmax(0,1fr)] items-start gap-3 border-t border-l-2 border-white/15 px-3 py-2.5 text-left transition-colors first:border-t-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:py-3 ${
+                        isActive ? 'border-l-white bg-white/15 text-white' : 'border-l-transparent text-white/70 hover:bg-white/10'
                       }`}
                     >
-                      <span
-                        className={`pt-0.5 text-sm font-semibold tabular-nums ${
-                          isActive ? 'text-brand-soft' : 'text-brand-soft/55'
-                        }`}
-                      >
+                      <span className="pt-0.5 text-xs font-semibold tabular-nums text-white/75 sm:text-sm">
                         {String(index + 1).padStart(2, '0')}
                       </span>
-
                       <span className="min-w-0">
-                        <span className="block text-sm font-semibold sm:text-base">{step.title}</span>
+                        <span className="block text-sm font-semibold leading-snug sm:text-base">
+                          {step.title}
+                        </span>
                         {step.text && (
                           <span
                             className={`grid transition-[grid-template-rows,opacity,margin] duration-200 lg:hidden ${
                               isActive
-                                ? 'mt-1.5 grid-rows-[1fr] opacity-100 sm:mt-2'
-                                : 'grid-rows-[0fr] opacity-0 group-hover:mt-1.5 group-hover:grid-rows-[1fr] group-hover:opacity-100 group-focus-visible:mt-1.5 group-focus-visible:grid-rows-[1fr] group-focus-visible:opacity-100 sm:group-hover:mt-2'
+                                ? 'mt-1.5 grid-rows-[1fr] opacity-100'
+                                : 'grid-rows-[0fr] opacity-0 group-hover:mt-1.5 group-hover:grid-rows-[1fr] group-hover:opacity-100 group-focus-visible:mt-1.5 group-focus-visible:grid-rows-[1fr] group-focus-visible:opacity-100'
                             }`}
                           >
-                            <span className="overflow-hidden">
-                              <span className="block max-w-2xl text-xs leading-relaxed text-white/75 sm:text-sm">
-                                {step.text}
-                              </span>
+                            <span className="overflow-hidden text-xs leading-relaxed text-white/80 sm:text-sm">
+                              {step.text}
                             </span>
                           </span>
                         )}

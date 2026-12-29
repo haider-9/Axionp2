@@ -22,7 +22,7 @@ export default function ServiceSectionsPage({
   return (
     <>
       {service.sections && !service.sections.some(section => section.visible && section.type === 'hero') && (
-        <h1 className="catalog-container pt-10 text-3xl font-semibold sm:text-5xl">{service.name}</h1>
+        <h1 className="catalog-container pt-10 text-3xl font-semibold leading-tight tracking-tight sm:pt-12 sm:text-4xl lg:text-[2.75rem]">{service.name}</h1>
       )}
       <ServiceSectionsRenderer
         service={service}

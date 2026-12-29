@@ -1,3 +1,5 @@
+import styles from '@/app/services/Services.module.css';
+
 export type LightingStandard = {
   number: string;
   title: string;
@@ -44,34 +46,32 @@ export default function LightingStandardsSection({
 }: LightingStandardsSectionProps) {
   return (
     <section aria-labelledby="lighting-standards-heading" className="w-full bg-brand text-white">
-      <div className="catalog-container  py-16 sm:py-20">
-        <div className="mx-auto w-full">
+      <div className={`${styles.wrap} ${styles.section}`}>
+        <div>
           <h2
             id="lighting-standards-heading"
-            className="text-3xl font-semibold tracking-tight sm:text-4xl"
+            className="text-[clamp(1.625rem,2.5vw,2.125rem)] font-semibold leading-tight tracking-tight"
           >
             {heading}
           </h2>
-          <p className="mx-auto mt-4 w-full text-base leading-relaxed text-white/85">
+          <p className="mt-6 max-w-[54rem] text-base leading-relaxed text-white/95 sm:text-lg">
             {description}
           </p>
         </div>
 
-        <div className="mt-10 grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-2 lg:mt-12 lg:grid-cols-4 lg:gap-5">
+        <div className="mt-9 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {standards.map((standard) => (
             <article
               key={standard.number}
-              className="rounded-lg border border-white/20 bg-white/[0.06] p-6 transition-colors duration-200 hover:border-white/35 hover:bg-white/10 sm:p-7"
+              className="rounded-md border border-white/20 bg-white/[0.08] p-6 lg:p-[1.875rem]"
             >
-              <p className="text-3xl font-semibold tabular-nums text-white" aria-hidden="true">
+              <p className="text-2xl tabular-nums" aria-hidden="true">
                 {standard.number}
               </p>
               <h3 className="mt-4 text-lg font-semibold leading-snug text-white">
                 {standard.title}
               </h3>
-              <p className="mt-3 text-sm leading-relaxed text-white/85 sm:text-[15px]">
-                {standard.description}
-              </p>
+              <p className="mt-3 text-base leading-relaxed text-white/95">{standard.description}</p>
             </article>
           ))}
         </div>

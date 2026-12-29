@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { sendQuotationRequestEmail } from '@/lib/email';
 
@@ -25,6 +26,8 @@ export async function POST(request: NextRequest) {
     const stage = cleanString(body.stage, 150);
     const phone = cleanString(body.phone, 40);
     const city = cleanString(body.city, 120);
+    const name = cleanString(body.name, 120);
+    const notes = cleanString(body.notes, 1000);
     const requirements = Array.isArray(body.requirements)
       ? body.requirements
           .map((item) => cleanString(item, 200))
@@ -46,12 +49,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const reference = `AX-${randomUUID().slice(0, 8).toUpperCase()}`;
     const result = await sendQuotationRequestEmail({
+      reference,
       projectType,
       requirements,
       stage,
       phone,
       city: city || undefined,
+      name: name || undefined,
+      notes: notes || undefined,
     });
 
     if (!result.success) {
@@ -63,6 +70,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      reference,
       message: 'Quotation request sent. Our team will contact you shortly.',
     });
   } catch (error) {

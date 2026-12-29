@@ -16,7 +16,7 @@ type SharedSettings = Awaited<ReturnType<typeof getServiceSettings>>;
 
 function SectionHeading({ section, service }: { section: ServiceSection; service: ServiceItem }) {
   return (
-    <h2 className="text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">
+    <h2 className="text-[1.625rem] font-semibold leading-tight tracking-tight text-neutral-900 sm:text-3xl">
       {section.heading || `${service.name} ${section.type}`}
     </h2>
   );
@@ -26,22 +26,21 @@ function safeHref(value: string) {
   return isServiceLink(value) ? value : '';
 }
 
-const whyChooseUsImage = '/pics/gallery_project.webp';
-
-// Keep the next section against the bottom edge while the process panel is pinned.
 function pairProcessSections(elements: (ReactElement | null)[]) {
-  const visible = elements.filter(element => element !== null);
+  const visible = elements.filter((element): element is ReactElement => element !== null);
   const result: ReactElement[] = [];
+
   for (let index = 0; index < visible.length; index++) {
-    const element = visible[index];
+    const current = visible[index];
     const next = visible[index + 1];
-    if (element.type === ProcessStepsSection && next && next.type !== ProcessStepsSection) {
-      result.push(cloneElement(element, undefined, next));
+    if (current.type === ProcessStepsSection && next && next.type !== ProcessStepsSection) {
+      result.push(cloneElement(current, undefined, next));
       index++;
     } else {
-      result.push(element);
+      result.push(current);
     }
   }
+
   return result;
 }
 
@@ -140,7 +139,7 @@ export default function ServiceSectionsRenderer({
           return (
             <section
               key={section.id}
-              className="relative isolate flex min-h-[38rem] items-center overflow-hidden bg-brand text-white sm:min-h-[41.25rem]"
+              className="relative isolate flex min-h-[20rem] items-center overflow-hidden bg-brand text-white sm:min-h-[22rem] lg:min-h-[24rem]"
             >
               {heroImage && (
                 <picture className="absolute inset-0 -z-20 block">
@@ -158,18 +157,15 @@ export default function ServiceSectionsRenderer({
                 </picture>
               )}
               <div className="absolute inset-0 -z-10 bg-black/55" aria-hidden="true" />
-              <div className="catalog-container relative w-full py-14 sm:py-16">
-                <p className="mb-6 text-sm font-semibold uppercase text-white/90 sm:text-base">
-                  {service.name}
-                </p>
-                <Heading className="max-w-3xl text-4xl font-semibold leading-tight text-white sm:text-5xl">
+              <div className="catalog-container relative w-full py-10 sm:py-12">
+                <Heading className="max-w-3xl text-3xl font-semibold leading-[1.08] tracking-tight text-white sm:text-4xl lg:text-[2.75rem]">
                   {service.mainHeading || service.name}
                 </Heading>
-                <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/90 sm:text-lg">
+                <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/90 sm:text-base">
                   {service.shortDescription}
                 </p>
-                <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <Button asChild variant="brand" size="lg" className="h-11 px-6">
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <Button asChild variant="brand" size="lg" className="h-10 px-5 text-sm">
                     <Link
                       href={ctaHref}
                       target={number ? '_blank' : undefined}
@@ -185,24 +181,21 @@ export default function ServiceSectionsRenderer({
                         asChild
                         variant="outline"
                         size="lg"
-                        className="h-11 border-white/70 bg-transparent px-6 text-white hover:bg-white/10 hover:text-white"
+                        className="h-10 border-white/70 bg-transparent px-5 text-sm text-white hover:bg-white/10 hover:text-white"
                       >
                         <Link href={data.secondaryButtonHref}>{data.secondaryButtonText}</Link>
                       </Button>
                     )}
                 </div>
               </div>
-              <p className="absolute right-6 top-6 max-w-[40%] text-right text-xs text-white/80 sm:right-8 sm:top-8 sm:text-sm">
-                {service.imageAlt}
-              </p>
             </section>
           );
         }
         if (section.type === 'description') {
           return (
-            <section key={section.id} className="catalog-container py-14 sm:py-16">
+            <section key={section.id} className="catalog-container border-b border-slate-100 py-12 sm:py-14 lg:py-16">
               <SectionHeading section={section} service={service} />
-              <div className="mt-5 max-w-4xl whitespace-pre-wrap text-base leading-relaxed text-neutral-600">
+              <div className="mt-4 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-neutral-600 sm:text-base sm:leading-7">
                 {data.text || service.description}
               </div>
             </section>
@@ -210,22 +203,22 @@ export default function ServiceSectionsRenderer({
         }
         if (section.type === 'standards') {
           return (
-            <section key={section.id} className="catalog-container bg-white py-10 sm:py-12">
-              <div className="mb-8">
+            <section key={section.id} className="catalog-container border-b border-slate-100 bg-white py-10 sm:py-12 lg:py-14">
+              <div className="mb-7 sm:mb-8">
                 <SectionHeading section={section} service={service} />
               </div>
-              <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 xl:gap-x-12">
+              <div className="grid gap-x-7 gap-y-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-8">
                 {standards.map((item, index) => (
                   <article key={index} className="min-w-0  [overflow-wrap:anywhere]">
                     <StandardIcon
                       name={item.icon}
                       icons={settings.icons}
-                      className="size-11 sm:size-12 xl:size-10"
+                      className="size-7 sm:size-8"
                     />
-                    <h3 className="mt-5 text-xl font-semibold leading-tight tracking-tight text-slate-900 xl:mt-7 ">
+                    <h3 className="mt-3 text-base font-semibold leading-snug tracking-tight text-slate-900">
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-base leading-relaxed text-slate-600 text-md">
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
                       {item.text}
                     </p>
                   </article>
@@ -235,51 +228,45 @@ export default function ServiceSectionsRenderer({
           );
         }
         if (section.type === 'designGuide') {
-          const guideItems = (data.items || []).filter((item) => item.title || item.text);
-          const guidePoints = (data.points || []).filter(Boolean);
+          const guideItems = (data.items || []).filter((item) => item.title?.trim() || item.text?.trim());
+          const guideSteps = guideItems.length
+            ? guideItems
+            : (data.points || []).filter((point) => point?.trim()).map((text) => ({ title: '', text }));
           return (
-            <section key={section.id} className="catalog-container py-14 sm:py-16">
-              <div className="mb-8">
+            <section key={section.id} className="catalog-container py-12 sm:py-14 lg:py-16">
+              <div className="mb-6 sm:mb-8">
                 <SectionHeading section={section} service={service} />
                 {data.intro && (
-                  <p className="mt-2 text-base leading-relaxed text-neutral-600">{data.intro}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-600 sm:text-base">{data.intro}</p>
                 )}
               </div>
-              <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-11">
+              <div className={`grid items-start gap-7 lg:gap-11 ${data.image && guideSteps.length ? 'lg:grid-cols-2' : ''}`}>
                 {data.image && (
-                  <div className="relative aspect-[1.72] overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-sm">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-slate-100 sm:aspect-[5/4]">
                     <Image
                       src={data.image}
                       alt={data.imageAlt || ''}
                       fill
                       sizes="(min-width: 1024px) 50vw, 100vw"
-                      className="object-contain"
+                      className="object-cover"
                     />
                   </div>
                 )}
-                <div className="divide-y divide-slate-200 border-y border-slate-200">
-                  {guideItems.length > 0
-                    ? guideItems.map((item, index) => (
-                        <article key={`${section.id}-${index}`} className="py-4">
-                          {item.title && (
-                            <h3 className="font-semibold text-neutral-900">{item.title}</h3>
-                          )}
-                          {item.text && (
-                            <p className="mt-1.5 text-sm leading-relaxed text-neutral-600 sm:text-base">
-                              {item.text}
-                            </p>
-                          )}
-                        </article>
-                      ))
-                    : guidePoints.map((point, index) => (
-                        <p
-                          key={`${section.id}-${index}`}
-                          className="py-4 text-sm leading-relaxed text-neutral-700 sm:text-base"
-                        >
-                          {point}
-                        </p>
-                      ))}
-                </div>
+                {guideSteps.length > 0 && (
+                  <ol className="self-start divide-y divide-slate-200 border-y border-slate-200">
+                    {guideSteps.map(({ title, text }, index) => (
+                      <li key={`${section.id}-${index}`} className="grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-x-3 py-4">
+                        <span aria-hidden="true" className="pt-0.5 text-xs font-semibold tabular-nums text-brand">
+                          {String(index + 1).padStart(2, '0')}
+                        </span>
+                        <div className="space-y-1.5">
+                          {title && <h3 className="font-semibold leading-snug text-neutral-900">{title}</h3>}
+                          {text && <p className="text-sm leading-relaxed text-neutral-600 sm:text-base">{text}</p>}
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </div>
             </section>
           );
@@ -293,22 +280,22 @@ export default function ServiceSectionsRenderer({
               heading={section.heading || `${service.name} process`}
               intro={data.intro}
               steps={processItems}
-              image={data.image}
-              imageAlt={data.imageAlt}
+              image={data.image || service.mainImage || service.image || service.cardImage}
+              imageAlt={data.image ? data.imageAlt : service.imageAlt}
             />
           );
         }
         if (section.type === 'deliverables') {
           return (
-            <section key={section.id} className="catalog-container py-14 sm:py-16">
-              <div className="grid gap-8 lg:grid-cols-2">
+            <section key={section.id} className="catalog-container border-b border-slate-100 py-12 sm:py-14 lg:py-16">
+              <div className="grid items-center gap-7 lg:grid-cols-2 lg:gap-11">
                 <div>
                   <SectionHeading section={section} service={service} />
-                  <ul className="mt-5 space-y-3">
+                  <ul className="mt-4 space-y-3 sm:mt-5">
                     {(data.points || []).filter(Boolean).map((point, index) => (
                       <li
                         key={`${section.id}-${index}`}
-                        className="flex gap-3 text-sm leading-relaxed text-neutral-700"
+                        className="flex gap-3 text-sm leading-6 text-neutral-700"
                       >
                         <Check className="mt-1 size-4 shrink-0 text-brand" />
                         {point}
@@ -317,7 +304,7 @@ export default function ServiceSectionsRenderer({
                   </ul>
                 </div>
                 {data.image && (
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-sm">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-slate-100">
                     <Image
                       src={data.image}
                       alt={data.imageAlt || ''}
@@ -335,88 +322,53 @@ export default function ServiceSectionsRenderer({
           const specificationRows = (data.rows || []).filter((row) => row.label || row.value);
           if (!specificationRows.length) return null;
           return (
-            <section key={section.id} className="catalog-container py-16 sm:py-20">
-              <div className="mx-auto max-w-5xl">
-                <h2 className="mb-8 text-left text-2xl font-semibold tracking-tight text-neutral-900 sm:mb-10 sm:text-3xl">
+            <section key={section.id} className="catalog-container py-12 sm:py-14 lg:py-16">
+              <div>
+                <h2 className="mb-6 text-left text-[1.625rem] font-semibold tracking-tight text-neutral-900 sm:mb-8 sm:text-3xl">
                   {section.heading || `${service.name} Specifications`}
                 </h2>
-                <dl className="border border-slate-200">
-                  {specificationRows.map((row, index) => (
-                    <div
-                      key={`${section.id}-${index}`}
-                      className={`grid grid-cols-1 gap-1 border-b border-slate-200 px-4 py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-6 sm:px-5 sm:py-4 ${
-                        index % 2 === 0 ? 'bg-slate-100' : 'bg-white'
-                      }`}
-                    >
-                      <dt className="font-semibold text-neutral-900">{row.label}</dt>
-                      <dd className="leading-relaxed text-neutral-600">{row.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <table className="w-full border-collapse border-y border-slate-300 text-left">
+                  <thead>
+                    <tr className="border-b border-slate-200">
+                      <th scope="col" className="w-[35%] px-4 py-3 text-[11px] font-semibold text-neutral-900 sm:px-5">
+                        Specification
+                      </th>
+                      <th scope="col" className="px-4 py-3 text-[11px] font-semibold text-neutral-900 sm:px-5">
+                        Description
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {specificationRows.map((row, index) => (
+                      <tr
+                        key={`${section.id}-${index}`}
+                        className={`border-b border-slate-100 last:border-b-0 ${index % 2 === 0 ? 'bg-[#f5f4f1]' : 'bg-white'}`}
+                      >
+                        <th scope="row" className="w-[35%] px-4 py-4 text-left text-xs font-normal text-neutral-800 sm:px-5 sm:py-[1.05rem] sm:text-sm">
+                          {row.label}
+                        </th>
+                        <td className="px-4 py-4 text-xs leading-relaxed text-neutral-600 sm:px-5 sm:py-[1.05rem] sm:text-sm">
+                          {row.value}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </section>
           );
         }
         if (section.type === 'whyChooseUs') {
-          const splitIndex = Math.ceil(whyChooseUs.length / 2);
-          const columns = [
-            { items: whyChooseUs.slice(0, splitIndex), start: 0, position: 'order-2 lg:order-1' },
-            { items: whyChooseUs.slice(splitIndex), start: splitIndex, position: 'order-3' },
-          ];
-
-          const clipId = `why-clip-${section.id}`;
-
           return (
-            <section key={section.id} className="catalog-container grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-10 sm:py-16 lg:block">
-              <h2 className="text-2xl font-semibold leading-tight tracking-tight text-neutral-900 sm:text-3xl lg:mt-3">
-                Why choose <span className="block text-brand">Us</span>
-              </h2>
-
-              {/* Body */}
-              <div className="contents lg:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-12">
-                {/* Four-tile image shape */}
-                <svg aria-hidden="true" className="absolute h-0 w-0">
-                  <clipPath id={clipId} clipPathUnits="objectBoundingBox">
-                    <path d="M0,0.2 Q0,0 0.2,0 H0.46 Q0.485,0 0.485,0.025 V0.46 Q0.485,0.485 0.46,0.485 H0.025 Q0,0.485 0,0.46 Z" />
-                    <path d="M0.54,0 H0.975 Q1,0 1,0.025 V0.46 Q1,0.485 0.975,0.485 H0.54 Q0.515,0.485 0.515,0.46 V0.025 Q0.515,0 0.54,0 Z" />
-                    <path d="M0.025,0.515 H0.46 Q0.485,0.515 0.485,0.54 V0.975 Q0.485,1 0.46,1 H0.025 Q0,1 0,0.975 V0.54 Q0,0.515 0.025,0.515 Z" />
-                    <path d="M0.54,0.515 H0.975 Q1,0.515 1,0.54 V0.8 Q1,1 0.8,1 H0.54 Q0.515,1 0.515,0.975 V0.54 Q0.515,0.515 0.54,0.515 Z" />
-                  </clipPath>
-                </svg>
-
-                <div
-                  className="relative order-1 mb-4 aspect-square w-24 sm:w-32 lg:order-2 lg:mb-0 lg:w-full"
-                  style={{ clipPath: `url(#${clipId})` }}
-                >
-                  <Image
-                    src={whyChooseUsImage}
-                    alt="Architectural lighting integrated into a modern interior"
-                    fill
-                    sizes="(min-width: 1024px) 36vw, (min-width: 640px) 128px, 96px"
-                    className="object-cover"
-                  />
-                </div>
-
-                {columns.map((column) => (
-                  <div
-                    key={column.position}
-                    className={`${column.position} contents lg:grid lg:content-start lg:gap-6`}
-                  >
-                    {column.items.map((item, index) => (
-                      <article
-                        key={`${item.title}-${column.start + index}`}
-                        className="order-2 col-span-2 grid min-w-0 grid-cols-[2ch_minmax(0,1fr)] gap-x-4 border-t border-slate-200 py-4 lg:block lg:border-t-0 lg:border-b lg:pt-0 lg:pb-6 lg:last:border-0 lg:last:pb-0"
-                      >
-                        <p className="row-span-2 pt-0.5 text-sm tabular-nums text-brand lg:pt-0 lg:text-neutral-400">
-                          {String(column.start + index + 1).padStart(2, '0')}
-                        </p>
-                        <h3 className="text-lg font-semibold leading-snug text-neutral-900 [overflow-wrap:anywhere] lg:mt-1.5">
-                          {item.title}
-                        </h3>
-                        <p className="col-start-2 mt-1 text-sm leading-relaxed text-neutral-600 [overflow-wrap:anywhere] lg:mt-2">{item.text}</p>
-                      </article>
-                    ))}
-                  </div>
+            <section key={section.id} className="catalog-container border-b border-slate-100 py-12 sm:py-14 lg:py-16">
+              <SectionHeading section={section} service={service} />
+              <div className="mt-6 grid gap-x-8 sm:grid-cols-2">
+                {whyChooseUs.map((item, index) => (
+                  <article key={`${item.title}-${index}`} className="border-t border-slate-200 py-4 sm:py-5">
+                    <p className="text-xs font-semibold tabular-nums text-brand">{String(index + 1).padStart(2, '0')}</p>
+                    <h3 className="mt-2 text-base font-semibold leading-snug text-neutral-900">{item.title}</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">{item.text}</p>
+                  </article>
                 ))}
               </div>
             </section>
@@ -426,12 +378,12 @@ export default function ServiceSectionsRenderer({
           if (!data.quote?.trim()) return null;
           return (
             <section key={section.id} className="catalog-container py-6 sm:py-8">
-              <figure className="rounded-lg bg-brand px-6 py-12 text-center text-white sm:px-12 sm:py-16">
-                <blockquote className="mx-auto max-w-6xl text-lg font-semibold leading-snug sm:text-xl">
+              <figure className="rounded-md bg-brand px-6 py-10 text-center text-white sm:px-12 sm:py-12">
+                <blockquote className="mx-auto max-w-6xl text-base font-semibold leading-snug sm:text-lg">
                   <p>“{data.quote}”</p>
                 </blockquote>
                 {data.attribution && (
-                  <figcaption className="mt-6 text-base font-medium text-white/90 sm:text-lg">
+                  <figcaption className="mt-4 text-sm font-medium text-white/90 sm:mt-5 sm:text-base">
                     {data.attribution}
                   </figcaption>
                 )}
@@ -448,14 +400,14 @@ export default function ServiceSectionsRenderer({
           }
           if (!photos.length) return null;
           return (
-            <section key={section.id} className="catalog-container py-16 sm:py-20">
-              <h2 className="text-left text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl">
+            <section key={section.id} className="catalog-container py-12 sm:py-14 lg:py-16">
+              <h2 className="text-left text-[1.625rem] font-semibold leading-tight tracking-tight text-neutral-900 sm:text-3xl">
                 {section.heading || `${service.name} ${section.type}`}
               </h2>
-              <div className="mt-8 grid grid-cols-2 justify-start gap-x-6 gap-y-8 sm:mt-10 lg:grid-cols-4">
+              <div className="mt-6 grid grid-cols-2 justify-start gap-x-4 gap-y-6 sm:mt-8 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-4">
                 {photos.map((photo, index) => (
                   <figure key={`${section.id}-${index}`}>
-                    <div className="relative aspect-[1/2] w-full max-w-[300px] overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-sm">
+                    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-slate-100">
                       <Image
                         src={photo.image}
                         alt={photo.alt}
@@ -465,7 +417,7 @@ export default function ServiceSectionsRenderer({
                       />
                     </div>
                     {photo.caption && (
-                      <figcaption className="mt-3 text-base font-semibold text-neutral-900">
+                      <figcaption className="mt-2 text-xs font-semibold leading-snug text-neutral-900 sm:text-sm">
                         {photo.caption}
                       </figcaption>
                     )}
@@ -523,9 +475,9 @@ export default function ServiceSectionsRenderer({
           if (!selected.length && !customProducts.length) return null;
           return (
             <section key={section.id} className="bg-white">
-              <div className="catalog-container py-14 sm:py-16">
+              <div className="catalog-container py-12 sm:py-14 lg:py-16">
                 <div className="max-w-3xl">
-                  <h2 className="text-[1.65rem] font-semibold leading-tight tracking-tight text-slate-950 sm:text-4xl">
+                  <h2 className="text-[1.625rem] font-semibold leading-tight tracking-tight text-slate-950 sm:text-3xl">
                     Lighting solutions for every space.
                   </h2>
                   <p className="mt-2 text-sm text-slate-600 sm:mt-3 sm:text-base">
@@ -538,7 +490,7 @@ export default function ServiceSectionsRenderer({
                       key={product.slug}
                       href={`/product/${encodeURIComponent(product.slug)}`}
                       prefetch={false}
-                      className="group flex min-h-12 items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-slate-900 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:min-h-14 sm:px-6 sm:py-3"
+                      className="group flex min-h-12 items-center justify-between gap-4 rounded-md border border-slate-200 bg-white px-4 py-2.5 text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:min-h-14 sm:px-6 sm:py-3"
                     >
                       <span className="line-clamp-2 text-sm font-medium leading-snug sm:text-base">
                         {productNames.get(product.slug)?.trim() || product.name}
@@ -556,7 +508,7 @@ export default function ServiceSectionsRenderer({
                       key={product.id}
                       href={product.href}
                       prefetch={false}
-                      className="group flex min-h-12 items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-slate-900 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:min-h-14 sm:px-6 sm:py-3"
+                      className="group flex min-h-12 items-center justify-between gap-4 rounded-md border border-slate-200 bg-white px-4 py-2.5 text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:min-h-14 sm:px-6 sm:py-3"
                     >
                       <span className="line-clamp-2 text-sm font-medium leading-snug sm:text-base">
                         {product.name}
@@ -619,18 +571,18 @@ export default function ServiceSectionsRenderer({
         }
         if (section.type === 'custom') {
           return (
-            <section key={section.id} className="catalog-container py-14 sm:py-16">
-              <div className="grid items-center gap-8 lg:grid-cols-2">
+            <section key={section.id} className="catalog-container py-12 sm:py-14 lg:py-16">
+              <div className="grid items-center gap-7 lg:grid-cols-2 lg:gap-11">
                 <div>
                   <SectionHeading section={section} service={service} />
-                  <p className="mt-4 whitespace-pre-wrap leading-relaxed text-neutral-600">
+                  <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-neutral-600 sm:mt-4 sm:text-base">
                     {data.text}
                   </p>
                 </div>
                 {data.video ? (
-                  <video src={data.video} controls className="w-full rounded-lg" />
+                  <video src={data.video} controls className="w-full rounded-md" />
                 ) : data.image ? (
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-slate-200 shadow-sm">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-slate-100">
                     <Image
                       src={data.image}
                       alt={data.imageAlt || ''}

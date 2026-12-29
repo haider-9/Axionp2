@@ -70,11 +70,14 @@ export const sendVerificationEmail = async (email: string, otp: string) => {
 };
 
 export interface QuotationRequestPayload {
+  reference: string;
   projectType: string;
   requirements: string[];
   stage: string;
   phone: string;
   city?: string;
+  name?: string;
+  notes?: string;
 }
 
 const escapeHtml = (value: string) =>
@@ -208,11 +211,14 @@ export const sendQuotationRequestEmail = async (payload: QuotationRequestPayload
   }
 
   const rows: [string, string][] = [
+    ['Reference', payload.reference],
     ['Project type', payload.projectType],
     ['Requirements', payload.requirements.join(', ')],
     ['Project stage', payload.stage],
+    ...(payload.name ? [['Name', payload.name] as [string, string]] : []),
     ['Phone / WhatsApp', payload.phone],
     ...(payload.city ? [['City', payload.city] as [string, string]] : []),
+    ...(payload.notes ? [['Notes', payload.notes] as [string, string]] : []),
   ];
 
   const htmlRows = rows
@@ -234,7 +240,7 @@ export const sendQuotationRequestEmail = async (payload: QuotationRequestPayload
   const mailOptions = {
     from: fromEmail,
     to: toEmail,
-    subject: `New Quotation Request — ${payload.projectType}`,
+    subject: `New Quotation Request ${payload.reference} — ${payload.projectType}`,
     text: textBody,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #0f172a;">
