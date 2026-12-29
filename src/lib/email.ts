@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { BRAND_BLUE } from './brandColors';
 
 const getTransporter = () =>
   nodemailer.createTransport({
@@ -143,7 +144,7 @@ export const sendOrderPlacedEmails = async (order: OrderPlacedEmailPayload) => {
   ].join('\n');
   const customerHtml = `
     <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; color: #0f172a;">
-      <h2 style="color: #061C38;">Thank you for your order</h2>
+      <h2 style="color: ${BRAND_BLUE};">Thank you for your order</h2>
       <p>Hi ${safeFullName}, we’ve received your order <strong>${safeOrderId}</strong>.</p>
       ${itemsTable}
       <p>${totals}</p>
@@ -165,7 +166,7 @@ export const sendOrderPlacedEmails = async (order: OrderPlacedEmailPayload) => {
   ].join('\n');
   const storeHtml = `
     <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; color: #0f172a;">
-      <h2 style="color: #061C38;">A new order was placed</h2>
+      <h2 style="color: ${BRAND_BLUE};">A new order was placed</h2>
       <p>Order <strong>${safeOrderId}</strong> has been submitted.</p>
       <h3>Customer</h3>
       <p>${safeFullName}<br />${safeCustomerEmail}<br />${safePhone}</p>
@@ -237,7 +238,7 @@ export const sendQuotationRequestEmail = async (payload: QuotationRequestPayload
     text: textBody,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #0f172a;">
-        <h2 style="margin: 0 0 16px; color: #061C38;">New Quotation Request</h2>
+        <h2 style="margin: 0 0 16px; color: ${BRAND_BLUE};">New Quotation Request</h2>
         <p style="margin: 0 0 16px; font-size: 14px; color: #475569;">
           Submitted via the Axion Lights Services page.
         </p>

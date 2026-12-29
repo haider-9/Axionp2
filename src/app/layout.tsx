@@ -1,6 +1,7 @@
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import type { Metadata, Viewport } from 'next';
 import { getSiteUrl } from '@/lib/sitemap';
+import { BRAND_BLUE } from '@/lib/brandColors';
 import { Poppins } from 'next/font/google';
 import { GoogleAnalytics } from '@next/third-parties/google';
 import Script from 'next/script';
@@ -22,7 +23,7 @@ const poppins = Poppins({
 });
 
 export const viewport: Viewport = {
-  themeColor: '#0f172a',
+  themeColor: BRAND_BLUE,
 };
 
 export const metadata: Metadata = {
