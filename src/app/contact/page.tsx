@@ -2,6 +2,8 @@ import { getSiteUrl } from '@/lib/sitemap';
 import { serializeJsonLd } from '@/lib/serializeJsonLd';
 import { Suspense } from 'react';
 import ContactClient from './ContactClient';
+import QuotationSection from '../services/QuotationSection';
+import { getPublishedServices, serviceCard } from '@/lib/servicesServer';
 import { contactFaqs } from './faqs';
 import Loading from '@/loading';
 import { pageMetadata } from '@/lib/pageMetadata';
@@ -11,6 +13,14 @@ export const metadata = pageMetadata({
   title: 'Contact Axion Lights | Lighting Quotes & Islamabad Office',
   description: 'Call or WhatsApp Axion Lights for LED lighting quotes, bulk orders and installation. Find our Islamabad office in I-9/4 and check our opening hours.',
 });
+
+async function ContactQuotation() {
+  const services = await getPublishedServices().catch(error => {
+    console.error('Unable to load quotation images', error);
+    return [];
+  });
+  return <QuotationSection services={services.map(serviceCard)} placement="contact" />;
+}
 
 // Main Server Component
 export default async function ContactPage() {
@@ -125,7 +135,13 @@ export default async function ContactPage() {
       />
 
       <Suspense fallback={<Loading />}>
-        <ContactClient />
+        <ContactClient
+          quotation={
+            <Suspense fallback={<Loading inline />}>
+              <ContactQuotation />
+            </Suspense>
+          }
+        />
       </Suspense>
     </>
   );

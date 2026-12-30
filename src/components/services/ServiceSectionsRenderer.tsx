@@ -2,7 +2,7 @@ import { cloneElement, type ReactElement } from 'react';
 import Image from 'next/image';
 import { isServiceLink } from '@/lib/serviceMedia';
 import Link from 'next/link';
-import { ArrowUpRight, Check } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import StandardIcon from './StandardIcon';
 import { Button } from '@/components/ui/button';
 import type { ServiceItem, ServiceSection, ServiceStandard } from '@/lib/services';
@@ -203,13 +203,13 @@ export default function ServiceSectionsRenderer({
         }
         if (section.type === 'standards') {
           return (
-            <section key={section.id} className="catalog-container border-b border-slate-100 bg-white py-10 sm:py-12 lg:py-14">
-              <div className="mb-7 sm:mb-8">
+            <section key={section.id} className="catalog-container border-b border-slate-100 bg-white py-12 sm:py-14">
+              <div className="mb-6 sm:mb-8">
                 <SectionHeading section={section} service={service} />
               </div>
-              <div className="grid gap-x-7 gap-y-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-8">
+              <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-4 lg:gap-x-8">
                 {standards.map((item, index) => (
-                  <article key={index} className="min-w-0  [overflow-wrap:anywhere]">
+                  <article key={index} className="min-w-0 [overflow-wrap:anywhere]">
                     <StandardIcon
                       name={item.icon}
                       icons={settings.icons}
@@ -297,7 +297,7 @@ export default function ServiceSectionsRenderer({
                         key={`${section.id}-${index}`}
                         className="flex gap-3 text-sm leading-6 text-neutral-700"
                       >
-                        <Check className="mt-1 size-4 shrink-0 text-brand" />
+                        <span aria-hidden="true" className="mx-[5px] mt-[9px] size-1.5 shrink-0 rounded-full bg-brand" />
                         {point}
                       </li>
                     ))}
@@ -405,24 +405,34 @@ export default function ServiceSectionsRenderer({
                 {section.heading || `${service.name} ${section.type}`}
               </h2>
               <div className="mt-6 grid grid-cols-2 justify-start gap-x-4 gap-y-6 sm:mt-8 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-4">
-                {photos.map((photo, index) => (
-                  <figure key={`${section.id}-${index}`}>
-                    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-md bg-slate-100">
-                      <Image
-                        src={photo.image}
-                        alt={photo.alt}
-                        fill
-                        sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-                        className="object-cover"
-                      />
-                    </div>
-                    {photo.caption && (
-                      <figcaption className="mt-2 text-xs font-semibold leading-snug text-neutral-900 sm:text-sm">
-                        {photo.caption}
-                      </figcaption>
-                    )}
-                  </figure>
-                ))}
+                {photos.map((photo, index) => {
+                  const fullWidth = photos.length === 3 && index === 2;
+                  return (
+                    <figure
+                      key={`${section.id}-${index}`}
+                      className={fullWidth ? 'col-span-2 lg:col-span-1' : undefined}
+                    >
+                      <div className={`relative w-full overflow-hidden rounded-md bg-slate-100 ${
+                        fullWidth ? 'aspect-[3/2] lg:aspect-[3/4]' : 'aspect-[3/4]'
+                      }`}>
+                        <Image
+                          src={photo.image}
+                          alt={photo.alt}
+                          fill
+                          sizes={fullWidth
+                            ? '(min-width: 1024px) 25vw, 100vw'
+                            : '(min-width: 1024px) 25vw, 50vw'}
+                          className="object-cover"
+                        />
+                      </div>
+                      {photo.caption && (
+                        <figcaption className="mt-2 text-xs font-semibold leading-snug text-neutral-900 sm:text-sm">
+                          {photo.caption}
+                        </figcaption>
+                      )}
+                    </figure>
+                  );
+                })}
               </div>
             </section>
           );

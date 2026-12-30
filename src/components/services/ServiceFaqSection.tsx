@@ -1,31 +1,45 @@
-import type { ServiceItem } from '@/lib/services';
+import { Minus, Plus } from 'lucide-react';
+import styles from '@/app/services/Services.module.css';
 
-export default function ServiceFaqSection({ faqs }: { faqs: NonNullable<ServiceItem['faqs']> }) {
+export default function ServiceFaqSection({
+  faqs,
+  headingId = 'service-faqs-heading',
+  className = `${styles.wrap} ${styles.section}`,
+}: {
+  faqs: { question: string; answer: string }[];
+  headingId?: string;
+  className?: string;
+}) {
   if (!faqs.length) return null;
 
   return (
-    <section aria-labelledby="service-faqs-heading" className="catalog-container py-12 sm:py-14 lg:py-16">
-      <div className="max-w-[63rem]">
-        <h2
-          id="service-faqs-heading"
-          className="text-[1.625rem] font-semibold leading-tight tracking-tight text-neutral-900 sm:text-3xl"
-        >
-          Frequently asked questions
-        </h2>
-        <div className="mt-6 divide-y divide-slate-200 border-y border-slate-200 sm:mt-8">
-          {faqs.map((faq, index) => (
-            <details key={faq.question} open={index === 0} className="py-4 sm:py-5">
-              <summary className="cursor-pointer text-sm font-semibold leading-snug text-neutral-900 sm:text-base">
-                {faq.question}
-              </summary>
-              {faq.answer && (
-                <p className="mt-2 text-sm leading-relaxed text-neutral-600 sm:mt-3 sm:text-base">
-                  {faq.answer}
-                </p>
-              )}
-            </details>
-          ))}
-        </div>
+    <section
+      aria-labelledby={headingId}
+      className={`${styles.page} ${className}`}
+    >
+      <h2 id={headingId} className={styles.heading}>
+        Frequently asked questions
+      </h2>
+      <div className="mt-8 divide-y divide-[var(--services-line)] border-y border-[var(--services-line)]">
+        {faqs.map(({ question, answer }, index) => (
+          <details key={`${index}-${question}`} open={index === 0} className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-5 text-base font-semibold sm:text-lg [&::-webkit-details-marker]:hidden">
+              {question}
+              <span
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-white sm:size-9"
+                aria-hidden
+              >
+                <Plus size={16} className="group-open:hidden" />
+                <Minus size={16} className="hidden group-open:block" />
+              </span>
+            </summary>
+            {answer && (
+              <p className="max-w-[52rem] pb-5 leading-relaxed text-[var(--services-muted)]">
+                {answer}
+              </p>
+            )}
+          </details>
+        ))}
       </div>
     </section>
   );

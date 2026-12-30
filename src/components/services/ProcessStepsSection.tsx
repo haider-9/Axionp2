@@ -27,6 +27,7 @@ export default function ProcessStepsSection({
   children?: ReactNode;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const scrollIndex = useRef(0);
   const sectionRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
   const pinDistance = steps.length > 1 ? steps.length * 240 : 0;
@@ -38,13 +39,20 @@ export default function ProcessStepsSection({
   useMotionValueEvent(scrollYProgress, 'change', (progress) => {
     if (!pinDistance) return;
     const position = progress * steps.length;
-    setActiveIndex((current) => {
-      if (position >= current - 0.1 && position <= current + 1.1) return current;
-      return Math.max(0, Math.min(steps.length - 1, Math.floor(position)));
-    });
+    // Keep a tapped step open until scrolling actually reaches another step.
+    const current = scrollIndex.current;
+    if (position >= current - 0.1 && position <= current + 1.1) return;
+    const next = Math.max(0, Math.min(steps.length - 1, Math.floor(position)));
+    if (next === current) return;
+    scrollIndex.current = next;
+    setActiveIndex(next);
   });
 
   const handleStepClick = (index: number) => {
+    if (!window.matchMedia('(min-width: 64rem)').matches) {
+      setActiveIndex(index);
+      return;
+    }
     const section = sectionRef.current;
     if (!section || !pinDistance) return;
     const top = section.getBoundingClientRect().top + window.scrollY;
@@ -67,7 +75,7 @@ export default function ProcessStepsSection({
       <div className="sticky top-0">
         <section className="bg-brand text-white">
           {/* Keep scrolling on the page so the pinned steps follow the same scroll position. */}
-          <div className="catalog-container grid min-h-[min(68svh,36rem)] content-center gap-5 py-6 sm:gap-7 sm:py-8 lg:grid-cols-2 lg:items-center lg:gap-10 lg:py-10">
+          <div className="catalog-container grid min-h-[min(68svh,36rem)] content-center gap-6 py-12 sm:gap-8 sm:py-14 lg:grid-cols-2 lg:items-center lg:gap-10 lg:py-10">
             <div className="order-1 lg:order-2">
               <div className="relative aspect-[4/3] max-h-[28svh] w-full overflow-hidden rounded-md bg-white/10 lg:max-h-[42svh]">
                 <AnimatePresence initial={false}>
@@ -118,7 +126,7 @@ export default function ProcessStepsSection({
                 </p>
               )}
 
-              <div className="mt-4 sm:mt-6">
+              <div className="mt-6">
                 {steps.map((step, index) => {
                   const isActive = index === activeIndex;
                   return (
@@ -126,8 +134,9 @@ export default function ProcessStepsSection({
                       key={`${step.title}-${index}`}
                       type="button"
                       aria-current={isActive ? 'step' : undefined}
+                      aria-expanded={step.text ? isActive : undefined}
                       onClick={() => handleStepClick(index)}
-                      className={`group relative grid w-full grid-cols-[2rem_minmax(0,1fr)] items-start gap-3 border-t border-l-2 border-white/15 px-3 py-2.5 text-left transition-colors first:border-t-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:py-3 ${
+                      className={`relative grid min-h-11 w-full grid-cols-[2rem_minmax(0,1fr)] items-start gap-3 border-t border-l-2 border-white/15 px-3 py-2.5 text-left transition-colors first:border-t-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:py-3 ${
                         isActive ? 'border-l-white bg-white/15 text-white' : 'border-l-transparent text-white/70 hover:bg-white/10'
                       }`}
                     >
@@ -140,10 +149,11 @@ export default function ProcessStepsSection({
                         </span>
                         {step.text && (
                           <span
-                            className={`grid transition-[grid-template-rows,opacity,margin] duration-200 lg:hidden ${
+                            aria-hidden={!isActive}
+                            className={`grid transition-[grid-template-rows,opacity,margin] duration-200 motion-reduce:transition-none lg:hidden ${
                               isActive
                                 ? 'mt-1.5 grid-rows-[1fr] opacity-100'
-                                : 'grid-rows-[0fr] opacity-0 group-hover:mt-1.5 group-hover:grid-rows-[1fr] group-hover:opacity-100 group-focus-visible:mt-1.5 group-focus-visible:grid-rows-[1fr] group-focus-visible:opacity-100'
+                                : 'grid-rows-[0fr] opacity-0'
                             }`}
                           >
                             <span className="overflow-hidden text-xs leading-relaxed text-white/80 sm:text-sm">

@@ -199,15 +199,17 @@ function Confirmation({
         </section>
       </div>
       <div className="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
-        <Button asChild className={`${action} h-auto min-h-11 whitespace-normal text-center`}>
-          <a
-            target="_blank"
-            rel="noopener noreferrer"
-            href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`}
-          >
-            Send photos or plans on WhatsApp
-          </a>
-        </Button>
+        {whatsapp && (
+          <Button asChild className={`${action} h-auto min-h-11 whitespace-normal text-center`}>
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`}
+            >
+              Send photos or plans on WhatsApp
+            </a>
+          </Button>
+        )}
         <Button type="button" variant="outline" className={`${action} ${back}`} onClick={onReset}>
           Start another request
         </Button>
@@ -319,7 +321,7 @@ export default function QuotationWizard({
       });
       const result = await response.json();
       if (!response.ok || !result?.success || !result.reference) {
-        setError('We couldn’t send your request. Try again or contact us on WhatsApp.');
+        setError('We couldn’t send your request. Please try again.');
         return;
       }
       setReference(result.reference);
@@ -603,7 +605,7 @@ export default function QuotationWizard({
               {error && (
                 <p role="alert" className="mt-4 text-sm text-destructive">
                   {error}{' '}
-                  {reviewing && (
+                  {reviewing && whatsapp && (
                     <a
                       className="underline"
                       href={`https://wa.me/${whatsapp}`}

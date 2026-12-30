@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import ServiceCarousel from './ServiceCarousel';
 import type { ServiceItem } from '@/lib/services';
 
 export default function OtherServicesSection({ services }: { services: ServiceItem[] }) {
@@ -21,38 +22,37 @@ export default function OtherServicesSection({ services }: { services: ServiceIt
           <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
       </div>
-      <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {otherServices.map((service) => {
-          const image = service.cardImage || service.mainImage || service.image;
-          return (
-            <Link
-              key={service.slug}
-              href={`/services/${encodeURIComponent(service.slug)}`}
-              className="group flex h-full flex-col overflow-hidden rounded-md border border-slate-200 bg-white transition-shadow duration-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-200">
-                {image && (
-                  <Image
-                    src={image}
-                    alt={service.imageAlt || service.name}
-                    fill
-                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                    className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-[1.02]"
-                  />
-                )}
-              </div>
-              <div className="flex flex-1 flex-col p-4 sm:p-5">
-                <h3 className="text-base font-semibold leading-snug text-neutral-900">
-                  {service.mainHeading || service.name}
-                </h3>
-                <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-neutral-600">
-                  {service.shortDescription}
-                </p>
-              </div>
-            </Link>
-          );
-        })}
-      </div>
+      <ServiceCarousel
+        id="other-service-cards"
+        label="Other services"
+        className="mt-6 md:mt-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3"
+      >
+        {otherServices.map((service) => (
+          <Link
+            key={service.slug}
+            href={`/services/${encodeURIComponent(service.slug)}`}
+            className="group flex w-[82%] shrink-0 snap-center flex-col overflow-hidden rounded-md bg-white transition-shadow duration-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand md:w-auto md:border md:border-slate-200 md:hover:shadow-md"
+          >
+            <div className="relative aspect-[3/4] overflow-hidden rounded-md bg-brand-tint md:aspect-[4/3] md:rounded-none md:bg-slate-200">
+              <Image
+                src={service.cardImage || service.mainImage || service.image || '/Living_Room_Modern1.jpg'}
+                alt={service.imageAlt || service.name}
+                fill
+                sizes="(min-width: 1024px) 33vw, (min-width: 768px) 46vw, 78vw"
+                className="object-cover motion-safe:transition-transform motion-safe:duration-300 group-hover:scale-[1.025]"
+              />
+            </div>
+            <div className="flex flex-1 flex-col pt-4 md:p-5">
+              <h3 className="text-base font-semibold leading-normal tracking-tight text-neutral-900 group-hover:text-brand md:leading-snug md:tracking-normal">
+                {service.mainHeading || service.name}
+              </h3>
+              <p className="mt-2 hidden text-sm leading-relaxed text-neutral-600 md:line-clamp-2">
+                {service.shortDescription}
+              </p>
+            </div>
+          </Link>
+        ))}
+      </ServiceCarousel>
     </section>
   );
 }

@@ -2,7 +2,8 @@
 
 import { contactFaqs } from './faqs';
 import Loading from '@/loading';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import ServiceFaqSection from '@/components/services/ServiceFaqSection';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,7 +22,7 @@ import { Phone, Mail, MapPin, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 
-export default function ContactClient() {
+export default function ContactClient({ quotation }: { quotation: ReactNode }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const phone = process.env.NEXT_PUBLIC_PHONE || '';
@@ -306,26 +307,13 @@ export default function ContactClient() {
           </CardContent>
         </Card>
 
-        <section aria-labelledby="contact-faq-heading" className="mx-auto w-full max-w-[63rem]">
-          <h2
-            id="contact-faq-heading"
-            className="text-2xl font-semibold tracking-tight text-neutral-900 sm:text-3xl"
-          >
-            Frequently asked questions
-          </h2>
-          <div className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
-            {contactFaqs.map(({ question, answer }, index) => (
-              <details key={question} open={index === 0} className="py-5">
-                <summary className="cursor-pointer text-base font-semibold leading-snug text-neutral-900 sm:text-lg">
-                  {question}
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-neutral-600 sm:text-base">
-                  {answer}
-                </p>
-              </details>
-            ))}
-          </div>
-        </section>
+        {quotation}
+
+        <ServiceFaqSection
+          faqs={contactFaqs}
+          headingId="contact-faq-heading"
+          className="mx-auto w-full max-w-[80rem]"
+        />
 
         <section className="relative py-24 rounded-3xl overflow-hidden shadow-2xl">
           <div className="absolute inset-0">
@@ -347,7 +335,7 @@ export default function ContactClient() {
               Tell us about your next great lighting project and let Axion help you shine.
             </p>
             <Link
-              href="/contact"
+              href="#quote-wizard"
               className="bg-[var(--color-logo)] text-white px-8 py-4 rounded-lg font-semibold text-lg shadow-lg hover:bg-[var(--color-brand-hover)] transition"
             >
               Start Your Project

@@ -7,6 +7,7 @@ import { GoogleAnalytics } from '@next/third-parties/google';
 import Script from 'next/script';
 
 import Layout from '@/components/Layout';
+import Footer from '@/components/Footer';
 import { Providers } from './providers';
 
 import 'lenis/dist/lenis.css';
@@ -138,7 +139,7 @@ export default function RootLayout({
         />
 
         <Providers>
-          <Layout>{children}</Layout>
+          <Layout footer={<Footer />}>{children}</Layout>
         </Providers>
         <FloatingIcon />
         {trackingEnabled && process.env.NEXT_PUBLIC_GA_ID && <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_ID} />}

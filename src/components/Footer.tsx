@@ -1,9 +1,94 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
+import { getStorefrontCategories } from '@/features/catalog/server/storefront';
+import { getPublishedServices } from '@/lib/servicesServer';
+import { PROJECT_APPLICATIONS, projectApplicationPath } from '@/lib/projectApplications';
 import { Phone, Mail, MapPin, Instagram, Facebook } from 'lucide-react';
 import Image from 'next/image';
 
+type FooterLink = { name: string; href: string; children?: FooterLink[] };
+
+const supportLinks = [
+  { name: 'Privacy Policy', href: '/privacy-policy' },
+  { name: 'Terms & Conditions', href: '/terms-conditions' },
+  { name: 'Shipping & Return Policy', href: '/shipping-policy' },
+  { name: 'Dealers & Distributors', href: '/dealers' },
+];
+
+const projectLinks = PROJECT_APPLICATIONS.slice(0, 4).map(application => ({
+  name: application,
+  href: projectApplicationPath(application),
+}));
+
+function LinkGroup({ title, links }: { title: string; links: FooterLink[] }) {
+  return (
+    <nav aria-label={title} className="min-w-0 [overflow-wrap:anywhere]">
+      <h3 className="mb-3 text-base font-bold sm:mb-4 sm:text-lg">{title}</h3>
+      <ul className="space-y-1 sm:space-y-2">
+        {links.map(link => (
+          <li key={link.href}>
+            <Link href={link.href} className="text-sm hover:text-brand hover:underline sm:text-base">
+              {link.name}
+            </Link>
+            {!!link.children?.length && (
+              <ul className="my-1.5 space-y-1 border-l border-brand/30 pl-3 text-sm text-slate-600">
+                {link.children.map(child => (
+                  <li key={child.href}>
+                    <Link href={child.href} prefetch={false} className="hover:text-brand hover:underline">
+                      {child.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function QuickLinks({ categories, services }: {
+  categories?: FooterLink[];
+  services?: FooterLink[];
+}) {
+  return (
+    <LinkGroup title="Quick Links" links={[
+      { name: 'Home', href: '/' },
+      { name: 'Products', href: '/products', children: categories },
+      { name: 'Services', href: '/services', children: services },
+      { name: 'Projects', href: '/projects', children: projectLinks },
+      { name: 'Blog', href: '/blog' },
+      { name: 'About Us', href: '/about' },
+      { name: 'Contact', href: '/contact' },
+    ]} />
+  );
+}
+
+async function CatalogQuickLinks() {
+  const [categories, services] = await Promise.all([
+    getStorefrontCategories(),
+    getPublishedServices().catch(error => {
+      console.error('Unable to load footer services', error);
+      return [];
+    }),
+  ]);
+
+  return (
+    <QuickLinks
+      categories={categories.slice(0, 4).map(category => ({
+        name: category.name,
+        href: `/category/${encodeURIComponent(category.slug)}`,
+      }))}
+      services={services.slice(0, 4).map(service => ({
+        name: service.name,
+        href: `/services/${encodeURIComponent(service.slug)}`,
+      }))}
+    />
+  );
+}
+
 const Footer = () => {
-  // Ensure consistent values between server and client
   const phone = process.env.NEXT_PUBLIC_PHONE || '';
   const email = process.env.NEXT_PUBLIC_EMAIL || '';
 
@@ -12,9 +97,9 @@ const Footer = () => {
       {/* Main Footer Content */}
       <div className="w-full px-4 sm:px-6 lg:px-8 ">
         <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 text-start gap-6 sm:gap-8 w-full">
+          <div className="grid w-full grid-cols-1 gap-6 text-start sm:grid-cols-2 sm:gap-8 lg:grid-cols-4">
             {/* Column 1: Brand Information */}
-            <div className="space-y-4 sm:space-y-6 flex flex-col items-start col-span-1 sm:col-span-2 lg:col-span-1">
+            <div className="col-span-full flex items-center justify-between gap-4 lg:col-span-1 lg:flex-col lg:items-start lg:justify-start lg:gap-6">
               <div className="size-20 sm:size-24 lg:size-28 overflow-hidden flex items-center justify-start">
                 <Link href={'/'} aria-label="Axion Lights home">
                   <Image
@@ -46,111 +131,13 @@ const Footer = () => {
               </div>
             </div>
 
-            {/* Column 2: Quick Links */}
-            <div className="space-y-3 sm:space-y-4 flex flex-col items-start">
-              <h3 className="text-base sm:text-lg font-bold mb-2 sm:mb-4">Quick Links</h3>
-              <ul className="space-y-1 sm:space-y-2">
-                <li>
-                  <Link
-                    href="/"
-                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
-                  >
-                    Home
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/products"
-                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
-                  >
-                    Products
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/services"
-                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
-                  >
-                    Services
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/projects"
-                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
-                  >
-                    Projects
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/blog"
-                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
-                  >
-                    Blog
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/about"
-                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
-                  >
-                    About Us
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/contact"
-                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
-                  >
-                    Contact
-                  </Link>
-                </li>
-              </ul>
-            </div>
+            <Suspense fallback={<QuickLinks />}>
+              <CatalogQuickLinks />
+            </Suspense>
+            <LinkGroup title="Support" links={supportLinks} />
 
-            {/* Column 3: Support */}
-            <div className="space-y-3 sm:space-y-4 flex flex-col items-start">
-              <h3 className="text-base sm:text-lg font-bold mb-2 sm:mb-4">Support</h3>
-              <ul className="space-y-1 sm:space-y-2">
-                <li>
-                  <Link
-                    href="/privacy-policy"
-                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
-                  >
-                    Privacy Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/terms-conditions"
-                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
-                  >
-                    Terms & Conditions
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/shipping-policy"
-                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
-                  >
-                    Shipping & Return Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/dealers"
-                    className="text-sm sm:text-base text-black hover:text-gray-600 transition-colors"
-                  >
-                    Dealers & Distributors
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Column 4: Contact Us */}
-            <div className="space-y-3 sm:space-y-4 flex flex-col items-start">
-              <h3 className="text-base sm:text-lg font-bold mb-2 sm:mb-4">Contact Us</h3>
+            <div className="min-w-0 [overflow-wrap:anywhere]">
+              <h3 className="mb-3 text-base font-bold sm:mb-4 sm:text-lg">Contact Us</h3>
               <div className="space-y-2 sm:space-y-3 w-full">
                 <a
                   href={`tel:+${phone}`}

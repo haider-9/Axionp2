@@ -3,23 +3,17 @@
 import { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 
-import Footer from './Footer';
 import Header from './Header';
 interface LayoutProps {
   children: ReactNode;
+  footer: ReactNode;
 }
 
-const Layout = ({ children }: LayoutProps) => {
+const Layout = ({ children, footer }: LayoutProps) => {
   const pathname = usePathname();
 
   const isAdminWorkspace = pathname === '/dashboard' || pathname?.startsWith('/admin/')
     || pathname === '/category/new' || pathname === '/projects/new' || /^\/projects\/[^/]+\/edit$/.test(pathname ?? '');
-
-  // Hide padding on full-bleed pages — fallback to '/' to avoid SSR null mismatch on Vercel
-  const hidePadding =
-    (pathname ?? '/') === '/' ||
-    (pathname?.startsWith('/services') ?? false) ||
-    isAdminWorkspace;
 
   return (
     <div className={`site-shell relative flex min-h-dvh w-full flex-col`}>
@@ -36,7 +30,7 @@ const Layout = ({ children }: LayoutProps) => {
       <div className="flex w-full flex-1 flex-col">
         <main id="main-content" tabIndex={-1} className="relative w-full flex-1 overflow-x-clip">{children}</main>
       </div>
-      {!isAdminWorkspace && <Footer />}
+      {!isAdminWorkspace && footer}
     </div>
   );
 };

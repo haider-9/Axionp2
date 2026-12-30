@@ -62,24 +62,17 @@
   border-radius: var(--radius-md);
 }
 
+/* Crop only the centered white margins in the 1600 × 1000 WebP assets. */
 .logos img {
+  width: 100%;
   height: auto;
-  object-fit: contain;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
 }
 
-/* The CIE and NEECA files contain white margins around the printed marks. */
-.cie {
-  width: 86%;
-}
-.ies {
-  width: 84%;
-}
-.iec {
-  width: 51%;
-}
-.neeca {
-  width: 38%;
-  translate: 0 5%;
+.logos .neeca {
+  width: 46%;
+  aspect-ratio: 1;
 }
 
 @media (max-width: 47.99rem) {
@@ -87,9 +80,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-block: 1.75rem 0;
     gap: 1.5rem 1rem;
-  }
-  .logos img {
-    max-height: 7rem;
   }
   .hero {
     padding-block: 1.5rem;
