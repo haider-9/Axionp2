@@ -562,7 +562,7 @@ export default function ServiceSectionsRenderer({
           return (
             <section key={section.id} className="bg-brand text-white">
               <div className="catalog-container flex flex-col gap-5 py-12 sm:flex-row sm:items-center sm:justify-between">
-                <div className="*:text-white/80">
+                <div className="*:text-white">
                   <SectionHeading section={section} service={service} />
                   <p className="mt-2 max-w-2xl text-sm ">{data.text}</p>
                 </div>

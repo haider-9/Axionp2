@@ -6,6 +6,7 @@ export { default as FeaturedProducts } from './FeaturedProducts';
 export { default as HeroSection } from './HeroSection';
 export { default as HowItWorksSection } from './HowItWorksSection';
 export { default as NewsletterSection } from './NewsletterSection';
+export { default as RecentProjectsSection } from './RecentProjectsSection';
 export { default as OnSale } from './OnSale';
 
 export { default as TestimonialsSection } from './TestimonialsSection';

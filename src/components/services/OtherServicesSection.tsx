@@ -33,7 +33,7 @@ export default function OtherServicesSection({ services }: { services: ServiceIt
             href={`/services/${encodeURIComponent(service.slug)}`}
             className="group flex w-[82%] shrink-0 snap-center flex-col overflow-hidden rounded-md bg-white transition-shadow duration-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand md:w-auto md:border md:border-slate-200 md:hover:shadow-md"
           >
-            <div className="relative aspect-[3/4] overflow-hidden rounded-md bg-brand-tint md:aspect-[4/3] md:rounded-none md:bg-slate-200">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-md bg-brand-tint md:rounded-none md:bg-slate-200">
               <Image
                 src={service.cardImage || service.mainImage || service.image || '/Living_Room_Modern1.jpg'}
                 alt={service.imageAlt || service.name}

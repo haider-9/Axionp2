@@ -1,252 +1,48 @@
-'use client';
-import React, { useEffect, useState } from 'react';
-import { Tag, BookOpen, Headphones } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Button } from './ui/button';
-import { AnimatePresence, motion } from 'framer-motion';
+import Link from 'next/link';
+import { Box, MessageSquareText, Tag, Truck } from 'lucide-react';
 
-// Gallery images and videos
-const galleryImages = [
-  {
-    id: 1,
-    url: '/smart-light.webp',
-    type: 'image',
-    title: 'Smart Lighting',
-    description: 'Experience the future with our smart lighting solutions and automation systems for your home and business.',
-  },
-  {
-    id: 2,
-    url: '/services-1.jpg', // Replace with your Cloudinary video URL
-    type: 'video',
-    title: 'Product Showcase',
-    description: 'Watch our premium lighting products in action and see the quality that sets us apart.',
-  },
-  {
-    id: 3,
-    url: '/consultation.avif',
-    type: 'image',
-    title: 'Lighting Consultation',
-    description: 'Get expert guidance from our lighting specialists to create the perfect ambiance for your space.',
-  },
-  {
-    id: 4,
-    url: '/landscapping.webp',
-    type: 'image',
-    title: 'Landscape Lighting',
-    description: 'Transform your outdoor spaces with our professional landscape lighting design and installation.',
-  },
+const benefits = [
+  { label: 'Quantity rates', icon: Tag },
+  { label: 'One supplier', icon: Box },
+  { label: 'Product guidance', icon: MessageSquareText },
+  { label: 'Delivery across Pakistan', icon: Truck },
 ];
 
-export default function ServicesSection() {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedImage, setSelectedImage] = useState(0);
-  const [isMobile, setIsMobile] = useState(false);
-  console.log(isMobile);
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 720);
-    };
-
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setSelectedImage((prev) => (prev + 1) % galleryImages.length);
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const bulkOrderNumber = process.env.NEXT_PUBLIC_CONTACT_BULK_ORDER || '';
-  const servicesNumber = process.env.NEXT_PUBLIC_CONTACT_OTHER_SERVICES || '';
-
-  const servicesMessage = encodeURIComponent(
-    "Hi! I'm interested in your lighting services. Could you please provide more information about your consultation and installation services?",
+export default function BulkOrders() {
+  const bulkOrderNumber = (process.env.NEXT_PUBLIC_CONTACT_BULK_ORDER || '').replace(/\D/g, '');
+  const message = encodeURIComponent(
+    "Hi! I'm interested in placing a bulk order for lighting products. Please share your quantity rates and help me prepare a quote.",
   );
-  const servicesWhatsappLink = `https://wa.me/${servicesNumber}?text=${servicesMessage}`;
-
-  const bulkOrderMessage = encodeURIComponent(
-    "Hi! I'm interested in placing a bulk order for lighting products. Could you please provide me with bulk pricing and discount information? I would like to discuss quantities and get a customized quote.",
-  );
-  const bulkOrderWhatsappLink = `https://wa.me/${bulkOrderNumber}?text=${bulkOrderMessage}`;
+  const quoteHref = bulkOrderNumber
+    ? `https://wa.me/${bulkOrderNumber}?text=${message}`
+    : '/contact';
 
   return (
-    <div className="p-2">
-      <div className="w-full mx-auto">
-        <div className="flex flex-col-reverse md:flex-row gap-8 md:items-start">
-          {/* Image Gallery - Now appears first on mobile/tablet */}
-          <div className="flex gap-1 sm:gap-2 md:gap-1 flex-1 md:justify-start lg:justify-end overflow-x-auto md:overflow-x-visible order-1 md:order-2">
-            {galleryImages.map((image, index) => (
-              <div
-                key={image.id}
-                className={`relative cursor-pointer transition-all duration-500 ease-in-out flex-shrink-0 rounded-2xl overflow-hidden ${
-                  selectedImage === index
-                    ? 'w-60 sm:w-72 md:w-96 lg:w-[32rem] h-64 sm:h-72 md:h-80 lg:h-96'
-                    : 'w-8 sm:w-10 md:w-12 h-64 sm:h-72 md:h-80 lg:h-96'
-                }`}
-              >
-                <div
-                  className="w-full h-full bg-cover bg-center relative"
-                  style={{ backgroundImage: `url(${image.url}) ` }}
-                >
-                  <div className="absolute inset-0 bg-black/40"></div>
-                  <AnimatePresence>
-                    {selectedImage === index && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{
-                          opacity: 0,
-                          transition: { duration: 0 },
-                        }}
-                        transition={{
-                          duration: 0.6,
-                          delay: 0.3,
-                        }}
-                        className="absolute bottom-4 left-4 right-4 text-white z-10"
-                      >
-                        <h3 className="text-base sm:text-lg md:text-xl font-bold mb-2">
-                          {image.title}
-                        </h3>
-                        <p className="text-white/90 text-xs sm:text-sm leading-relaxed">
-                          {image.description}
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </div>
-            ))}
+    <section aria-labelledby="bulk-orders-heading" className="my-8 bg-[#081f3d] px-6 py-8 text-white sm:my-10 sm:px-8 sm:py-9">
+      <div className="mx-auto max-w-7xl">
+        <div className="flex flex-col gap-5 border-b border-white/10 pb-6 md:flex-row md:items-center md:justify-between md:gap-8">
+          <div>
+            <h2 id="bulk-orders-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">Buying in bulk?</h2>
+            <p className="mt-1.5 text-sm text-slate-300 sm:text-base">For contractors, dealers and businesses. Send your list and we’ll quote it.</p>
           </div>
-
-          {/* Text and Buttons - Now appears second on mobile/tablet */}
-          <div className="flex-shrink-0 flex flex-col justify-center w-full md:max-w-md lg:max-w-xl order-2 md:order-1">
-            <h2 className="text-2xl sm:text-3xl font-semibold text-gray-900 mb-4">Core Services</h2>
-            <p className="text-gray-600 mb-6 sm:mb-8 text-sm sm:text-base">
-              Discover our range of professional lighting solutions designed to elevate every space.
-              From expert consultation to seamless installation, we bring brilliance, precision, and
-              innovation to every project we deliver.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Button
-                variant="outline"
-                className="px-6 sm:px-8 py-3 hover:bg-(--color-logo)/90"
-                asChild
-              >
-                <a href={servicesWhatsappLink} target="_blank" rel="noopener noreferrer">
-                  Book a Service
-                </a>
-              </Button>
-              <Button
-                onClick={() => setIsDialogOpen(true)}
-                variant="brand"
-                className="px-6 sm:px-8 py-3"
-              >
-                Bulk Order
-              </Button>
-            </div>
+          <div className="flex flex-wrap gap-2.5">
+            <a href={quoteHref} target={bulkOrderNumber ? '_blank' : undefined} rel={bulkOrderNumber ? 'noopener noreferrer' : undefined} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-white px-5 text-sm font-semibold text-[#081f3d] transition-colors hover:bg-slate-100">
+              Request a bulk quote
+            </a>
+            <Link href="/dealers" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/30 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10">
+              Become a dealer
+            </Link>
           </div>
         </div>
+        <ul className="grid grid-cols-2 gap-x-5 gap-y-4 pt-5 sm:grid-cols-4 sm:gap-5">
+          {benefits.map(({ label, icon: Icon }) => (
+            <li key={label} className="flex items-center gap-2.5 text-xs font-semibold sm:text-sm">
+              <Icon size={18} strokeWidth={1.8} className="shrink-0" aria-hidden="true" />
+              <span>{label}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-      {/* Dialog for Bulk Orders */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-6xl min-w-fit max-h-[90vh] p-0">
-          <ScrollArea className="max-h-[90vh]">
-            <div className="p-8">
-              <DialogHeader className="text-center">
-                <DialogTitle className="text-3xl text-center font-bold">
-                  Bulk Order Benefits
-                </DialogTitle>
-                <DialogDescription className="text-base text-gray-600 text-center">
-                  Unlock exclusive advantages when ordering in larger quantities
-                </DialogDescription>
-              </DialogHeader>
-
-              <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-8">
-                {/* Exclusive Discount */}
-                <div className="text-center space-y-3">
-                  <div className="flex justify-center">
-                    <div className="w-12 h-12 bg-brand-tint rounded-lg flex items-center justify-center">
-                      <Tag className="w-6 h-6 text-brand" />
-                    </div>
-                  </div>
-                  <h3 className="font-semibold text-lg">Exclusive Discount</h3>
-                  <p className="text-sm text-gray-600 leading-relaxed">
-                    If you order in bulk, we will give you special discount rates that scale with
-                    your order volume. The more you order, the more you save!
-                  </p>
-                </div>
-
-                {/* Priority Processing */}
-                <div className="text-center space-y-3">
-                  <div className="flex justify-center">
-                    <div className="w-12 h-12 bg-brand-tint rounded-lg flex items-center justify-center">
-                      <BookOpen className="w-6 h-6 text-brand" />
-                    </div>
-                  </div>
-                  <h3 className="font-semibold text-lg">Priority Processing</h3>
-                  <p className="text-sm text-gray-600 leading-relaxed">
-                    Your bulk orders will be prioritized in our production queue, ensuring faster
-                    turnaround times and expedited delivery.
-                  </p>
-                </div>
-
-                {/* Dedicated Support */}
-                <div className="text-center space-y-3">
-                  <div className="flex justify-center">
-                    <div className="w-12 h-12 bg-brand-tint rounded-lg flex items-center justify-center">
-                      <Headphones className="w-6 h-6 text-brand" />
-                    </div>
-                  </div>
-                  <h3 className="font-semibold text-lg">Dedicated Support</h3>
-                  <p className="text-sm text-gray-600 leading-relaxed">
-                    Get assigned a dedicated account manager who will handle your bulk order from
-                    start to finish, providing personalized assistance
-                  </p>
-                </div>
-              </div>
-
-              {/* CTA Section with Background Image */}
-              <div
-                className="mt-8 rounded-2xl overflow-hidden relative"
-                style={{
-                  backgroundImage: 'url(/bulk-order.jpg)',
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                  minHeight: '250px',
-                }}
-              >
-                <div className="absolute inset-0 bg-black/50"></div>
-                <div className="relative z-10 flex flex-col items-center justify-center text-center py-12 px-6">
-                  <h4 className="text-3xl font-bold text-white mb-3">Ready to Get Started?</h4>
-                  <p className="text-white/90 text-sm max-w-2xl mb-6">
-                    Contact us today to discuss your bulk order requirements and receive a
-                    customized quote tailored to your needs.
-                  </p>
-                  <Button
-                    asChild
-                    className="bg-(--color-logo) hover:bg-(--color-logo)/90 text-white px-8 py-6 text-base font-semibold rounded-lg transition-colors"
-                  >
-                    <a href={bulkOrderWhatsappLink} target="_blank" rel="noopener noreferrer">
-                      Get in Touch
-                    </a>
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </ScrollArea>
-        </DialogContent>
-      </Dialog>
-    </div>
+    </section>
   );
 }

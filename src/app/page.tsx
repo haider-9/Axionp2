@@ -12,6 +12,7 @@ import {
   HowItWorksSection,
   NewsletterSection,
   OnSale as SaleSection,
+  RecentProjectsSection,
   TestimonialsSection,
 } from '@/features/landing-page';
 import type { Metadata } from 'next';
@@ -74,6 +75,7 @@ export default function App() {
         <ExploreSection />
         <Collections />
       </div>
+      <RecentProjectsSection />
       <Suspense fallback={<SectionFallback label="featured products" />}>
         <Featured />
       </Suspense>
