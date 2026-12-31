@@ -6,6 +6,7 @@ import SalePopup from '@/components/SalePopup';
 import {
   BlogSection,
   CollectionSection as Collections,
+  CoreServicesSection,
   ExploreSection,
   FeaturedProducts as Featured,
   HeroSection,
@@ -75,6 +76,7 @@ export default function App() {
         <ExploreSection />
         <Collections />
       </div>
+      <CoreServicesSection />
       <RecentProjectsSection />
       <Suspense fallback={<SectionFallback label="featured products" />}>
         <Featured />

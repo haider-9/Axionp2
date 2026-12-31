@@ -1,6 +1,7 @@
 // Landing page feature exports
 export { default as BlogSection } from './BlogSection';
 export { default as CollectionSection } from './CollectionSection';
+export { default as CoreServicesSection } from './CoreServicesSection';
 export { default as ExploreSection } from './ExploreSection';
 export { default as FeaturedProducts } from './FeaturedProducts';
 export { default as HeroSection } from './HeroSection';
