@@ -89,8 +89,6 @@ export default function ProjectsClient({
                 type={project.technicalSpecs?.projectType}
                 image={project.images?.[0] || '/404-error-page.jpg'}
                 title={project.title}
-                application={project.application}
-                style={project.style}
                 location={project.location}
                 date={project.date}
               />

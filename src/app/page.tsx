@@ -1,6 +1,5 @@
 import { getSiteUrl } from '@/lib/sitemap';
 // Landing page components
-import BulkOrder from '@/components/BulkOrders';
 import ClientsMarquee from '@/components/ClientsMarquee';
 import SalePopup from '@/components/SalePopup';
 import {
@@ -73,31 +72,29 @@ export default function App() {
       <SalePopup />
       <HeroSection />
       <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
-        <ExploreSection />
+        {/* <ExploreSection /> */}
         <Collections />
       </div>
-      <CoreServicesSection />
-      <RecentProjectsSection />
       <Suspense fallback={<SectionFallback label="featured products" />}>
         <Featured />
       </Suspense>
+      <CoreServicesSection />
+      <RecentProjectsSection />
+      
       <Suspense fallback={<SectionFallback label="sale products" />}>
         <SaleSection />
       </Suspense>
       <TestimonialsSection />
       <ClientsMarquee />
       <HowItWorksSection />
-      <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
-        <BulkOrder />
-      </div>
       <Suspense fallback={<SectionFallback label="blog posts" />}>
         <BlogSection />
       </Suspense>
       {/* <TeamSection /> */}
-      <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
+      {/* <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
         <NewsletterSection />
-        {/* <SaleDialog /> */}
-      </div>
+        <SaleDialog />
+      </div> */}
     </>
   );
 }

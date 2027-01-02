@@ -1,8 +1,7 @@
 'use client';
 
-import Image from 'next/image';
-import { ArrowLeft, ArrowRight, Star } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { ArrowLeft, ArrowRight, Globe, Star } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 interface Testimonial {
   _id: string;
@@ -10,232 +9,176 @@ interface Testimonial {
   title: string;
   rating: number;
   text: string;
-  image: string;
-  featured?: boolean;
-  approved?: boolean;
 }
 
-// Fallback testimonials in case API fails or no testimonials exist
-const fallbackTestimonials: Testimonial[] = [
+const featuredReviews: Testimonial[] = [
   {
-    _id: '1',
-    name: 'Ahmed Raza',
-    title: 'Verified Customer',
-    rating: 4,
-    text: 'I bought a living room lamp from Axion Lights and the experience was great. The light is soft, creates a nice ambience, and the delivery was right on time. Very satisfied!',
-    image: '/prodcut-1.jpg'
+    _id: 'ali',
+    name: 'Ali',
+    title: 'Google review',
+    rating: 5,
+    text: 'Had a great experience with Axion Lights. They worked on the lighting of one floor of my plaza in DHA, including silicon LED lighting and hanging lights. The lighting setup gave the space a modern and elegant look.',
   },
   {
-    _id: '2',
-    name: 'Fatima Khan',
-    title: 'Verified Customer',
+    _id: 'naveed',
+    name: 'Naveed Ahmed',
+    title: 'Instagram',
     rating: 5,
-    text: 'Axion’s customer service is excellent. The lights I ordered for my bedroom turned out to be perfect in both design and quality. It makes me proud to see a Pakistani brand delivering at such a high standard.',
-    image: '/prodcut-3.jpg'
+    text: 'Really loved the star ceiling kit from Axion Lights! Such a cool upgrade for my car. It adds a completely different vibe to the interior, especially at night. Great to see brands bringing creative automotive lighting products to Pakistan.',
   },
   {
-    _id: '3',
-    name: 'Bilal Ahmed',
-    title: 'Verified Customer',
+    _id: 'waheed',
+    name: 'Waheed Khan',
+    title: 'On website',
     rating: 5,
-    text: 'I installed their solar garden lights and noticed a clear reduction in my electricity bill. The garden looks beautiful at night, and the build quality is impressive. I’ll definitely recommend Axion to my friends and family.',
-    image: '/prodcut-2.jpg'
-  }
+    text: "We had a great experience working with Axion Lights on our plaza's smart staircase lighting project in Lahore. Their team was professional, cooperative, and attentive to detail. The final installation added a modern touch to the space. Highly recommended for professional lighting solutions.",
+  },
+  {
+    _id: 'pervaiz',
+    name: 'Pervaiz Abbassi',
+    title: 'Google review',
+    rating: 5,
+    text: 'They are one of the best electric stores in Islamabad, and they have outstanding service absolutely satisfied. Best electric store and best electric wholesale supplier in Islamabad/Rawalpindi.',
+  },
+  {
+    _id: 'ahmed',
+    name: 'Ahmed Khan',
+    title: 'Google review',
+    rating: 5,
+    text: 'I bought these lights to brighten up my living room, and the warm glow makes the space feel so cozy.',
+  },
+  {
+    _id: 'aleena',
+    name: 'Aleena',
+    title: 'Google review',
+    rating: 5,
+    text: 'I did my office lighting from them, and the experience was excellent. The customer service really stood out they were polite, patient, and answered all my questions in detail.',
+  },
 ];
 
+function GoogleMark() {
+  return (
+    <span className="grid size-10 place-items-center rounded-full border border-neutral-100 shadow-xs" aria-hidden="true">
+      <svg viewBox="0 0 48 48" className="size-6">
+        <path fill="#4285F4" d="M46 24.5c0-1.6-.14-3.1-.4-4.5H24v8.5h12.36a10.55 10.55 0 0 1-4.58 6.94v5.62h7.42C43.54 37.06 46 31.3 46 24.5Z" />
+        <path fill="#34A853" d="M24 47c6.2 0 11.4-2.05 15.2-5.94l-7.42-5.62A13.8 13.8 0 0 1 24 37.7c-6.04 0-11.16-4.07-13-9.55H3.35A23 23 0 0 0 24 47Z" />
+        <path fill="#FBBC05" d="M11 28.15a13.8 13.8 0 0 1 0-8.3v-5.93H3.35a23 23 0 0 0 0 20.23Z" />
+        <path fill="#EA4335" d="M24 10.3c3.5 0 6.65 1.2 9.12 3.56l6.75-6.75A22.5 22.5 0 0 0 24 1 23 23 0 0 0 3.35 13.92L11 19.85c1.84-5.48 6.96-9.55 13-9.55Z" />
+      </svg>
+    </span>
+  );
+}
 
-const TestimonialsSection = () => {
+const arrowClass = 'grid size-11 cursor-pointer place-items-center rounded-full border border-neutral-500 bg-white text-neutral-950 transition-colors hover:bg-neutral-900 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4';
+
+export default function TestimonialsSection() {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [testimonials, setTestimonials] = useState<Testimonial[]>(fallbackTestimonials);
-  // Transition state
-  const [phase, setPhase] = useState<'idle' | 'leaving' | 'entering'>('idle');
-  const [direction, setDirection] = useState<'next' | 'prev'>('next');
-  // Touch state for swipe
-  const touchStartX = useRef<number | null>(null);
-  const touchCurrentX = useRef<number | null>(null);
-
-  const fetchTestimonials = async () => {
-    try {
-      const response = await fetch('/api/testimonials?featured=true&limit=10');
-      const result = await response.json();
-
-      if (result.success && result.data && result.data.length > 0) {
-        setTestimonials(result.data as Testimonial[]);
-      } else {
-        // Use fallback testimonials if no data from API
-        setTestimonials(fallbackTestimonials);
-      }
-    } catch (error) {
-      console.error('Error fetching testimonials:', error);
-      // Use fallback testimonials on error
-      setTestimonials(fallbackTestimonials);
-    } finally {
-    }
-  };
+  const [testimonials, setTestimonials] = useState(featuredReviews);
+  const touchStart = useRef<number | null>(null);
 
   useEffect(() => {
-    fetchTestimonials();
+    const controller = new AbortController();
+    async function loadReviews() {
+      try {
+        const response = await fetch('/api/testimonials?featured=true&limit=10', { signal: controller.signal });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (result.success && Array.isArray(result.data) && result.data.length) {
+          const additional = result.data.filter((review: Testimonial) =>
+            !featuredReviews.some(item => item.text.trim() === review.text.trim())
+          );
+          setTestimonials([...featuredReviews, ...additional]);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) console.error('Error fetching testimonials:', error);
+      }
+    }
+    void loadReviews();
+    return () => controller.abort();
   }, []);
 
-  const nextTestimonial = () => {
-    if (phase !== 'idle') return;
-    setDirection('next');
-    setPhase('leaving');
-    setTimeout(() => {
-      setCurrentIndex((prev) => (prev + 1) % testimonials.length);
-      setPhase('entering');
-      setTimeout(() => setPhase('idle'), 300);
-    }, 150);
-  };
-
-  const prevTestimonial = () => {
-    if (phase !== 'idle') return;
-    setDirection('prev');
-    setPhase('leaving');
-    setTimeout(() => {
-      setCurrentIndex((prev) => (prev - 1 + testimonials.length) % testimonials.length);
-      setPhase('entering');
-      setTimeout(() => setPhase('idle'), 300);
-    }, 150);
-  };
-
-  const goToTestimonial = (index: number) => {
-    if (phase !== 'idle' || index === currentIndex) return;
-    setDirection(index > currentIndex ? 'next' : 'prev');
-    setPhase('leaving');
-    setTimeout(() => {
-      setCurrentIndex(index);
-      setPhase('entering');
-      setTimeout(() => setPhase('idle'), 300);
-    }, 150);
-  };
-
-  const currentTestimonial = testimonials[currentIndex];
-
-  // Swipe handlers
-  const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchCurrentX.current = e.touches[0].clientX;
-  };
-
-  const onTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    touchCurrentX.current = e.touches[0].clientX;
-  };
-
-  const onTouchEnd = () => {
-    if (touchStartX.current == null || touchCurrentX.current == null) return;
-    const delta = touchCurrentX.current - touchStartX.current;
-    const threshold = 50; // px
-    if (delta > threshold) {
-      prevTestimonial();
-    } else if (delta < -threshold) {
-      nextTestimonial();
-    }
-    touchStartX.current = null;
-    touchCurrentX.current = null;
-  };
-
-  const slideClass = () => {
-    const base = 'transition-all duration-300 ease-out';
-    if (phase === 'leaving') {
-      return `${base} ${direction === 'next' ? '-translate-x-4' : 'translate-x-4'} opacity-0`;
-    }
-    if (phase === 'entering') {
-      return `${base} ${direction === 'next' ? 'translate-x-4' : '-translate-x-4'} opacity-0`;
-    }
-    return `${base} translate-x-0 opacity-100`;
-  };
+  const count = testimonials.length;
+  function move(step: number) {
+    setCurrentIndex(index => (index + step + count) % count);
+  }
 
   return (
-    <section className="py-12 md:py-20 bg-[var(--color-testimonial-surface)]">
-      <div className="max-w-[85rem] mx-auto px-4 sm:px-6">
-        {/* Section Header */}
-        <div className="text-center mb-8 md:mb-16">
-          <h2 className="text-2xl md:text-3xl font-bold text-black mb-2 md:mb-3">
-            What Our Customer Say
+    <section aria-labelledby="reviews-heading" className="bg-neutral-50 py-12 sm:py-14">
+      <div className="mx-auto max-w-[85rem] px-4 sm:px-6 lg:px-8">
+        <div className="mb-8 text-center">
+          <h2 id="reviews-heading" className="text-2xl font-bold text-black sm:text-3xl">
+            What Our Customers Say
           </h2>
-          <p className="text-sm md:text-base text-gray-600">Trusted by thousands of lighting lovers worldwide.</p>
+          <p className="mt-3 text-sm text-neutral-500 sm:text-base">
+            Experiences shared by our residential and commercial clients.
+          </p>
         </div>
 
-        {/* Testimonial Card with side arrows */}
-        <div className="relative max-w-5xl mx-auto" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-          {/* Card */}
-          <div className={`rounded-2xl overflow-hidden shadow-xl ${slideClass()}`}>
-            <div className="grid grid-cols-1 md:grid-cols-2 md:h-full">
-              {/* Left: Gradient content */}
-              <div className="order-2 md:order-1 p-6 md:py-14 lg:py-24 lg:px-8 bg-gradient-to-br from-[var(--color-testimonial-gradient-start)] to-[var(--color-testimonial-gradient-end)] text-white flex flex-col justify-between h-full md:h-auto">
-                <div className="flex-1 flex flex-col">
-                  <div className="text-base md:text-lg font-semibold mb-3">Client Feedback</div>
-                  <blockquote className="text-sm md:text-lg text-pretty text-white/90 leading-relaxed italic flex-1 flex items-center">
-                    {`"${currentTestimonial.text}"`}
-                  </blockquote>
-                </div>
-                <div className="mt-5">
-                  <div className="flex items-center gap-3 md:gap-4 mb-3">
-                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/20 flex items-center justify-center ring-2 ring-white/30">
-                      <span className="font-bold">{currentTestimonial.name.charAt(0)}</span>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-sm md:text-base">{currentTestimonial.name}</h3>
-                      <p className="text-xs md:text-sm text-white/80">{currentTestimonial.title}</p>
-                    </div>
-                  </div>
-                  <div className="flex gap-1">
-                    {[...Array(currentTestimonial.rating)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 md:w-5 md:h-5 fill-[var(--color-golden)] text-[var(--color-golden)]" />
+        <div
+          className="flex touch-pan-y justify-center gap-4 lg:gap-6"
+          aria-live="polite"
+          onTouchStart={event => { touchStart.current = event.touches[0].clientX; }}
+          onTouchCancel={() => { touchStart.current = null; }}
+          onTouchEnd={event => {
+            if (touchStart.current === null) return;
+            const delta = event.changedTouches[0].clientX - touchStart.current;
+            touchStart.current = null;
+            if (Math.abs(delta) > 50) move(delta < 0 ? 1 : -1);
+          }}
+        >
+          {testimonials.slice(0, 3).map((_, offset) => {
+            const review = testimonials[(currentIndex + offset) % count];
+            const visibility = ['flex', 'hidden sm:flex', 'hidden min-[840px]:flex'][offset];
+            return (
+              <article
+                key={review._id}
+                className={`${visibility} min-h-80 min-w-0 flex-1 flex-col rounded-2xl border border-neutral-200/80 bg-white p-5 text-neutral-950 lg:min-h-[22rem] lg:p-6`}
+              >
+                <div className="flex h-10 items-center justify-between">
+                  <div role="img" aria-label={`${review.rating} out of 5 stars`} className="flex gap-1">
+                    {[1, 2, 3, 4, 5].map(star => (
+                      <Star key={star} aria-hidden="true" size={16} className={star <= review.rating ? 'fill-current' : 'text-neutral-300'} />
                     ))}
                   </div>
+                  {/google/i.test(review.title) && <GoogleMark />}
+                  {review.title === 'Instagram' && (
+                    <span className="grid size-10 place-items-center rounded-full border border-neutral-100 shadow-xs" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" className="size-6 fill-none stroke-current text-pink-600" strokeWidth="2">
+                        <rect x="3" y="3" width="18" height="18" rx="5" />
+                        <circle cx="12" cy="12" r="4" />
+                        <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none" />
+                      </svg>
+                    </span>
+                  )}
+                  {review.title === 'On website' && (
+                    <span className="grid size-10 place-items-center rounded-full border border-neutral-100 shadow-xs" aria-hidden="true">
+                      <Globe size={23} strokeWidth={1.75} />
+                    </span>
+                  )}
                 </div>
-              </div>
-              {/* Right: Image */}
-              <div className="order-1 md:order-2 relative h-56 sm:h-72 md:h-full">
-                <Image
-                  src={currentTestimonial.image}
-                  alt="Lighting fixture"
-                  fill
-                  className="object-cover object-top"
-                  sizes="(max-width: 768px) 100vw, 600px"
-                  priority
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Side arrows */}
-          <button
-            aria-label="Previous"
-            onClick={prevTestimonial}
-            className="hidden sm:flex absolute left-8 md:left-[-1.25rem]  top-1/2 -translate-y-1/2  -translate-x-10 w-8 h-8 md:w-9 md:h-9 rounded-full bg-[var(--color-logo)] text-white items-center justify-center shadow-md hover:bg-[var(--color-brand-hover)]"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <button
-            aria-label="Next"
-            onClick={nextTestimonial}
-            className="hidden sm:flex absolute right-8 md:right-[-1.25rem] top-1/2 -translate-y-1/2 translate-x-10 w-8 h-8 md:w-9 md:h-9 rounded-full bg-[var(--color-logo)] text-white items-center justify-center shadow-md hover:bg-[var(--color-brand-hover)]"
-          >
-            <ArrowRight className="w-4 h-4" />
-          </button>
+                <blockquote className="mt-4 mb-8 flex-1 text-[15px] leading-7 text-black [overflow-wrap:anywhere]">
+                  {review.text}
+                </blockquote>
+                <footer className="border-t border-neutral-100 pt-4">
+                  <h3 className="font-semibold text-black">{review.name}</h3>
+                  <p className="text-xs text-neutral-600">{review.title}</p>
+                </footer>
+              </article>
+            );
+          })}
         </div>
 
-        {/* Dots */}
-        <div className="flex items-center justify-center gap-2 mt-6">
-          {testimonials.map((_, index) => (
-            <button
-              key={index}
-              onClick={() => goToTestimonial(index)}
-              type="button"
-              className="group grid size-8 place-items-center rounded-full"
-              aria-label={`Go to testimonial ${index + 1}`}
-              aria-current={index === currentIndex ? 'true' : undefined}
-            >
-              <span aria-hidden="true" className={`rounded-full transition-colors ${index === currentIndex ? 'size-3 bg-brand' : 'size-2 bg-gray-400 group-hover:bg-gray-600'}`} />
+        {count > 1 && (
+          <div className="mt-6 flex justify-center gap-3">
+            <button type="button" aria-label="Previous review" onClick={() => move(-1)} className={arrowClass}>
+              <ArrowLeft size={18} />
             </button>
-          ))}
-        </div>
+            <button type="button" aria-label="Next review" onClick={() => move(1)} className={arrowClass}>
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
-};
-
-export default TestimonialsSection;
+}

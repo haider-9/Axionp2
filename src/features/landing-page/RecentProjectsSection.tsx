@@ -20,12 +20,12 @@ export default async function RecentProjectsSection() {
       <div className="mx-auto max-w-[85rem] px-5 sm:px-6 lg:px-8">
         <div className="mb-7 flex items-end justify-between gap-4 sm:mb-8">
           <div>
-            <p className="mb-2 text-sm font-medium text-slate-500">Selected work</p>
-            <h2 id="recent-projects-heading" className="text-2xl font-bold tracking-tight text-[#102642] sm:text-3xl">
+            <p className="mb-2 text-sm font-medium text-neutral-500">Selected work</p>
+            <h2 id="recent-projects-heading" className="text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
               Recent lighting projects
             </h2>
           </div>
-          <Link href="/projects" className="mb-1 inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-[#102642] hover:underline">
+          <Link href="/projects" className="mb-1 inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-neutral-950 hover:underline">
             View all projects <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
@@ -36,9 +36,7 @@ export default async function RecentProjectsSection() {
               href={`/projects/${encodeURIComponent(project.slug)}`}
               image={project.images?.[0] || '/404-error-page.jpg'}
               title={project.title}
-              application={project.application}
               type={project.technicalSpecs?.projectType}
-              style={project.style}
               location={project.location}
               date={project.date}
             />

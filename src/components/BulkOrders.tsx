@@ -18,18 +18,18 @@ export default function BulkOrders() {
     : '/contact';
 
   return (
-    <section aria-labelledby="bulk-orders-heading" className="my-8 bg-[#081f3d] px-6 py-8 text-white sm:my-10 sm:px-8 sm:py-9">
+    <section aria-labelledby="bulk-orders-heading" className="my-8 rounded-xl bg-[#081f3d] px-6 py-8 text-white sm:my-10 sm:px-8 sm:py-9">
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-col gap-5 border-b border-white/10 pb-6 md:flex-row md:items-center md:justify-between md:gap-8">
           <div>
             <h2 id="bulk-orders-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">Buying in bulk?</h2>
-            <p className="mt-1.5 text-sm text-slate-300 sm:text-base">For contractors, dealers and businesses. Send your list and we’ll quote it.</p>
+            <p className="mt-1.5 text-sm text-neutral-200 sm:text-base">For contractors, dealers and businesses. Send your list and we’ll quote it.</p>
           </div>
           <div className="flex flex-wrap gap-2.5">
-            <a href={quoteHref} target={bulkOrderNumber ? '_blank' : undefined} rel={bulkOrderNumber ? 'noopener noreferrer' : undefined} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-white px-5 text-sm font-semibold text-[#081f3d] transition-colors hover:bg-slate-100">
+            <a href={quoteHref} target={bulkOrderNumber ? '_blank' : undefined} rel={bulkOrderNumber ? 'noopener noreferrer' : undefined} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-white px-5 text-sm font-semibold text-neutral-950 transition-colors hover:bg-slate-100">
               Request a bulk quote
             </a>
-            <Link href="/dealers" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/30 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10">
+            <Link href="#dealer-inquiry" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/30 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10">
               Become a dealer
             </Link>
           </div>

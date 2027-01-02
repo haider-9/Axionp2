@@ -26,8 +26,7 @@ const NewsletterSection = () => {
           Let&apos;s get started
         </h2>
         <p className="text-base text-pretty sm:text-md  text-white/90 mb-8  max-w-xl sm:max-w-2xl mx-auto px-4">
-          Contact us today to discuss your bulk order requirements and receive a customized quote
-          tailored to your needs.
+          Tell us about your space and we’ll help you choose the right lighting.
         </p>
         <Button asChild size="lg" className="bg-(--color-logo) hover:bg-(--color-logo)/90 ">
           <Link href={'/contact'}>Get in touch</Link>

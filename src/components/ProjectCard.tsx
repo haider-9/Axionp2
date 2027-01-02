@@ -8,8 +8,6 @@ export interface ProjectCardProps {
   href: string;
   image: string;
   title: string;
-  application?: string;
-  style?: string;
   location?: string;
   type?: string;
   date?: string;
@@ -17,12 +15,9 @@ export interface ProjectCardProps {
 }
 
 const ProjectCard: React.FC<ProjectCardProps> = ({
-  href, image, title, application, style, location, type, date, className,
+  href, image, title, location, type, date, className,
 }) => {
-  const category = [application, type, ...(style?.split(',') ?? [])]
-    .map((value) => value?.trim())
-    .filter(Boolean)
-    .join(' · ');
+  const projectType = type?.trim();
   const formattedDate = date
     ? new Date(date).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
     : '';
@@ -48,10 +43,10 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
       </div>
 
       <div className="px-6 pb-6 pt-7">
-        {category && <p className="mb-1.5 truncate text-sm text-slate-500">{category}</p>}
-        <h3 className="line-clamp-2 text-lg font-bold leading-snug text-[#102642]">{title}</h3>
+        {projectType && <p className="mb-1.5 truncate text-sm text-neutral-500">{projectType}</p>}
+        <h3 className="line-clamp-2 text-lg font-bold leading-snug text-neutral-950">{title}</h3>
         {(location || formattedDate) && (
-          <p className="mt-2.5 truncate text-sm text-slate-500">
+          <p className="mt-2.5 truncate text-sm text-neutral-500">
             {location}{location && formattedDate ? ' · ' : ''}{formattedDate}
           </p>
         )}

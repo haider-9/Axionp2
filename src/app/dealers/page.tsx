@@ -1,6 +1,7 @@
 import { breadcrumbList, pageMetadata } from '@/lib/pageMetadata';
 import StructuredData from '@/components/StructuredData';
 import { makeUrl } from '@/lib/sitemap';
+import BulkOrders from '@/components/BulkOrders';
 import DealerCard from '@/components/DealerCard';
 import Link from 'next/link';
 import { ArrowRight, MapPin } from 'lucide-react';
@@ -71,7 +72,7 @@ export default function DealersPage() {
           <div className="mt-5 divide-y border-y">
             {locations.map(({ city, dealers }) => (
               <div key={city} className="grid gap-3 py-5 sm:grid-cols-[8rem_minmax(0,1fr)]">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-brand-ink">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-neutral-950">
                   <MapPin className="size-4 text-brand" aria-hidden /> {city}
                 </h3>
                 <ul className="grid gap-3">
@@ -85,6 +86,8 @@ export default function DealersPage() {
             ))}
           </div>
         </section>
+
+        <BulkOrders />
 
         <section
           id="dealer-inquiry"
