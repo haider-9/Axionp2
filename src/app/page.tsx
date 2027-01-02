@@ -85,8 +85,8 @@ export default function App() {
         <SaleSection />
       </Suspense>
       <TestimonialsSection />
-      <ClientsMarquee />
       <HowItWorksSection />
+      <ClientsMarquee />
       <Suspense fallback={<SectionFallback label="blog posts" />}>
         <BlogSection />
       </Suspense>

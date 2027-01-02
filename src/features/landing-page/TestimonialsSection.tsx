@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, Globe, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Star } from 'lucide-react';
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 
 interface Testimonial {
@@ -58,18 +59,28 @@ const featuredReviews: Testimonial[] = [
 
 function GoogleMark() {
   return (
-    <span className="grid size-10 place-items-center rounded-full border border-neutral-100 shadow-xs" aria-hidden="true">
+    <span className="grid size-10 place-items-center" aria-hidden="true">
       <svg viewBox="0 0 48 48" className="size-6">
-        <path fill="#4285F4" d="M46 24.5c0-1.6-.14-3.1-.4-4.5H24v8.5h12.36a10.55 10.55 0 0 1-4.58 6.94v5.62h7.42C43.54 37.06 46 31.3 46 24.5Z" />
-        <path fill="#34A853" d="M24 47c6.2 0 11.4-2.05 15.2-5.94l-7.42-5.62A13.8 13.8 0 0 1 24 37.7c-6.04 0-11.16-4.07-13-9.55H3.35A23 23 0 0 0 24 47Z" />
+        <path
+          fill="#4285F4"
+          d="M46 24.5c0-1.6-.14-3.1-.4-4.5H24v8.5h12.36a10.55 10.55 0 0 1-4.58 6.94v5.62h7.42C43.54 37.06 46 31.3 46 24.5Z"
+        />
+        <path
+          fill="#34A853"
+          d="M24 47c6.2 0 11.4-2.05 15.2-5.94l-7.42-5.62A13.8 13.8 0 0 1 24 37.7c-6.04 0-11.16-4.07-13-9.55H3.35A23 23 0 0 0 24 47Z"
+        />
         <path fill="#FBBC05" d="M11 28.15a13.8 13.8 0 0 1 0-8.3v-5.93H3.35a23 23 0 0 0 0 20.23Z" />
-        <path fill="#EA4335" d="M24 10.3c3.5 0 6.65 1.2 9.12 3.56l6.75-6.75A22.5 22.5 0 0 0 24 1 23 23 0 0 0 3.35 13.92L11 19.85c1.84-5.48 6.96-9.55 13-9.55Z" />
+        <path
+          fill="#EA4335"
+          d="M24 10.3c3.5 0 6.65 1.2 9.12 3.56l6.75-6.75A22.5 22.5 0 0 0 24 1 23 23 0 0 0 3.35 13.92L11 19.85c1.84-5.48 6.96-9.55 13-9.55Z"
+        />
       </svg>
     </span>
   );
 }
 
-const arrowClass = 'grid size-11 cursor-pointer place-items-center rounded-full border border-neutral-500 bg-white text-neutral-950 transition-colors hover:bg-neutral-900 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4';
+const arrowClass =
+  'grid size-11 cursor-pointer place-items-center rounded-full border border-neutral-500 bg-white text-neutral-950 transition-colors hover:bg-neutral-900 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4';
 
 export default function TestimonialsSection() {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -80,12 +91,15 @@ export default function TestimonialsSection() {
     const controller = new AbortController();
     async function loadReviews() {
       try {
-        const response = await fetch('/api/testimonials?featured=true&limit=10', { signal: controller.signal });
+        const response = await fetch('/api/testimonials?featured=true&limit=10', {
+          signal: controller.signal,
+        });
         if (!response.ok) return;
         const result = await response.json();
         if (result.success && Array.isArray(result.data) && result.data.length) {
-          const additional = result.data.filter((review: Testimonial) =>
-            !featuredReviews.some(item => item.text.trim() === review.text.trim())
+          const additional = result.data.filter(
+            (review: Testimonial) =>
+              !featuredReviews.some((item) => item.text.trim() === review.text.trim()),
           );
           setTestimonials([...featuredReviews, ...additional]);
         }
@@ -99,7 +113,7 @@ export default function TestimonialsSection() {
 
   const count = testimonials.length;
   function move(step: number) {
-    setCurrentIndex(index => (index + step + count) % count);
+    setCurrentIndex((index) => (index + step + count) % count);
   }
 
   return (
@@ -117,9 +131,13 @@ export default function TestimonialsSection() {
         <div
           className="flex touch-pan-y justify-center gap-4 lg:gap-6"
           aria-live="polite"
-          onTouchStart={event => { touchStart.current = event.touches[0].clientX; }}
-          onTouchCancel={() => { touchStart.current = null; }}
-          onTouchEnd={event => {
+          onTouchStart={(event) => {
+            touchStart.current = event.touches[0].clientX;
+          }}
+          onTouchCancel={() => {
+            touchStart.current = null;
+          }}
+          onTouchEnd={(event) => {
             if (touchStart.current === null) return;
             const delta = event.changedTouches[0].clientX - touchStart.current;
             touchStart.current = null;
@@ -135,15 +153,28 @@ export default function TestimonialsSection() {
                 className={`${visibility} min-h-80 min-w-0 flex-1 flex-col rounded-2xl border border-neutral-200/80 bg-white p-5 text-neutral-950 lg:min-h-[22rem] lg:p-6`}
               >
                 <div className="flex h-10 items-center justify-between">
-                  <div role="img" aria-label={`${review.rating} out of 5 stars`} className="flex gap-1">
-                    {[1, 2, 3, 4, 5].map(star => (
-                      <Star key={star} aria-hidden="true" size={16} className={star <= review.rating ? 'fill-current' : 'text-neutral-300'} />
+                  <div
+                    role="img"
+                    aria-label={`${review.rating} out of 5 stars`}
+                    className="flex gap-1"
+                  >
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        aria-hidden="true"
+                        size={16}
+                        className={star <= review.rating ? 'fill-current' : 'text-neutral-300'}
+                      />
                     ))}
                   </div>
                   {/google/i.test(review.title) && <GoogleMark />}
                   {review.title === 'Instagram' && (
-                    <span className="grid size-10 place-items-center rounded-full border border-neutral-100 shadow-xs" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" className="size-6 fill-none stroke-current text-pink-600" strokeWidth="2">
+                    <span className="grid size-10 place-items-center" aria-hidden="true">
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="size-6 fill-none stroke-current text-pink-600"
+                        strokeWidth="2"
+                      >
                         <rect x="3" y="3" width="18" height="18" rx="5" />
                         <circle cx="12" cy="12" r="4" />
                         <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none" />
@@ -151,8 +182,17 @@ export default function TestimonialsSection() {
                     </span>
                   )}
                   {review.title === 'On website' && (
-                    <span className="grid size-10 place-items-center rounded-full border border-neutral-100 shadow-xs" aria-hidden="true">
-                      <Globe size={23} strokeWidth={1.75} />
+                    <span
+                      className="flex size-10 items-center justify-center overflow-hidden"
+                      aria-hidden="true"
+                    >
+                      <Image
+                        src="/Logo.png"
+                        alt=""
+                        width={46}
+                        height={46}
+                        className="max-w-none p-1 shrink-0"
+                      />
                     </span>
                   )}
                 </div>
@@ -170,10 +210,20 @@ export default function TestimonialsSection() {
 
         {count > 1 && (
           <div className="mt-6 flex justify-center gap-3">
-            <button type="button" aria-label="Previous review" onClick={() => move(-1)} className={arrowClass}>
+            <button
+              type="button"
+              aria-label="Previous review"
+              onClick={() => move(-1)}
+              className={arrowClass}
+            >
               <ArrowLeft size={18} />
             </button>
-            <button type="button" aria-label="Next review" onClick={() => move(1)} className={arrowClass}>
+            <button
+              type="button"
+              aria-label="Next review"
+              onClick={() => move(1)}
+              className={arrowClass}
+            >
               <ArrowRight size={18} />
             </button>
           </div>

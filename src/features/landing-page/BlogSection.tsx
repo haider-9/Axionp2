@@ -12,7 +12,7 @@ const BlogSection = async () => {
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row items-center justify-center mb-8 sm:mb-12 lg:mb-16">
           <div className="text-center mb-4 sm:mb-0">
-            <h2 className="text-2xl sm:text-3xl font-bold text-[var(--color-main-text)] mb-2 sm:mb-4">
+            <h2 className="text-2xl sm:text-3xl font-bold text-black mb-2 sm:mb-4">
               From our Blog
             </h2>
             <p className="text-sm sm:text-base text-[var(--color-secondary-text)]">
